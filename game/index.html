@@ -1164,13 +1164,16 @@
     touch.forEach(s => { s.id = null; s.x = null; });
     $('hud').classList.add('hidden'); clearBanners();
     $('finalScore').textContent = score;
-    const rk = CFG.ranks.find(r => score >= r.min) || CFG.ranks[CFG.ranks.length-1];
-    $('rank').innerHTML = `<span class="medal">${rk.medal}</span>${rk.label}`;
     const total = Object.values(caughtCount).reduce((a,b) => a+b, 0);
     $('finalFish').textContent = `つったお魚：${total}ひき　できたことば：${made.length}こ`;
     $('finalWords').innerHTML = made.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('');
     const entry = { score, words: made.map(w => w.text), fish: total, at: Date.now() };
     const pos = score > 0 ? saveRank(entry) : -1;
+    // Medal follows the ranking so the two never disagree: 1st/2nd/3rd on the
+    // board = gold/silver/bronze. Below that: just a word of praise by score.
+    const MEDALS = CFG.medals || [{medal:'🥇',label:'金メダル'},{medal:'🥈',label:'銀メダル'},{medal:'🥉',label:'銅メダル'}];
+    const praise = (CFG.ranks.find(r => score >= r.min) || CFG.ranks[CFG.ranks.length-1]).label;
+    $('rank').innerHTML = (pos >= 0 && MEDALS[pos]) ? `<span class="medal">${MEDALS[pos].medal}</span>${praise} ${MEDALS[pos].label}` : praise;
     $('rankIn').classList.toggle('hidden', pos < 0);
     if(pos >= 0){ $('rankIn').textContent = pos === 0 ? '👑 きょうの 1位！' : `ランクイン！ ${pos+1}位`; if(RK.scope !== 'day' && pos === 0) $('rankIn').textContent = '👑 さいこう記録！'; confetti(pos === 0 ? 'title' : 'normal'); sfx(pos === 0 ? 'special' : 'word'); }
     $('resultRank').innerHTML = rankHTML(loadRank(), entry.at);

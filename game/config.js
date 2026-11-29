@@ -101,11 +101,18 @@ window.GAME_CONFIG = {
   //            （ファイルの場合、消す前の中身は game/data/ に「ranking-backup-日時.json」として残ります）
   ranking: { size: 5, scope: "day", title: "きょうの ランキング" },
 
-  // 大漁ランク（ふたりの合計点がこれ以上なら）
+  // メダル：ランキングの順位にあわせて出します（1位=金、2位=銀、3位=銅）
+  medals: [
+    { medal: "🥇", label: "金メダル" },
+    { medal: "🥈", label: "銀メダル" },
+    { medal: "🥉", label: "銅メダル" }
+  ],
+
+  // ほめ言葉（ふたりの合計点がこれ以上なら）。メダルの有無に関係なく出ます
   ranks: [
-    { min: 35, label: "大漁！ 金メダル", medal: "🥇" },
-    { min: 20, label: "たくさん釣れた！ 銀メダル", medal: "🥈" },
-    { min: 0,  label: "よく がんばった！ 銅メダル", medal: "🥉" }
+    { min: 35, label: "大漁！" },
+    { min: 20, label: "たくさん釣れた！" },
+    { min: 0,  label: "よく がんばった！" }
   ],
 
   // 画面の文章
