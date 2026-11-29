@@ -112,7 +112,7 @@
   #countNum{ font-size:calc(var(--u)*40); font-weight:900; color:#fff; -webkit-text-stroke:calc(var(--u)*2.4) var(--navy); paint-order:stroke fill; }
   .rank, .promo, button.bigbtn, .resultScore, .bn-name{ word-break:keep-all; overflow-wrap:anywhere; }
   .rank{ font-size:calc(var(--u)*7.5); font-weight:900; color:var(--gold); text-shadow:0 calc(var(--u)*.6) 0 var(--navy); margin:calc(var(--u)*1) 0; }
-  .rank .medal{ font-size:calc(var(--u)*18); display:block; line-height:1.1; }
+  .rank .medal{ font-size:calc(var(--u)*13); display:block; line-height:1.1; }
   .resultScore{ background:#fff; color:var(--navy); border-radius:calc(var(--u)*4); padding:calc(var(--u)*1.5) calc(var(--u)*6);
     font-weight:900; font-size:calc(var(--u)*5); border:calc(var(--u)*1) solid var(--navy); }
   .resultScore #finalScore{ font-size:calc(var(--u)*13); color:var(--red); margin:0 calc(var(--u)*1.5); }
@@ -121,6 +121,32 @@
   .promo img{ width:calc(var(--u)*24); height:auto; border-radius:calc(var(--u)*1.5); }
   .promo b{ color:var(--red); }
 
+  /* ranking */
+  .rankBox{ width:100%; max-width:calc(var(--u)*88); background:rgba(255,255,255,.96); color:var(--navy); border-radius:calc(var(--u)*4);
+    border:calc(var(--u)*1) solid var(--navy); padding:calc(var(--u)*2) calc(var(--u)*3); margin:calc(var(--u)*1.5) 0; }
+  .rankBox h2{ margin:0 0 calc(var(--u)*1); font-size:calc(var(--u)*6); font-weight:900; color:var(--red); }
+  .rankRow{ display:flex; align-items:center; gap:calc(var(--u)*2); padding:calc(var(--u)*1) calc(var(--u)*1.5); border-radius:calc(var(--u)*2);
+    font-weight:900; font-size:calc(var(--u)*4.4); }
+  .rankRow + .rankRow{ border-top:calc(var(--u)*.3) dashed #c9d6e3; }
+  .rankRow .pos{ min-width:calc(var(--u)*14); font-size:calc(var(--u)*5); flex:none; white-space:nowrap; }
+  #staffMsg{ position:absolute; left:50%; top:3%; transform:translateX(-50%); z-index:30; background:#0b2f5e; color:#fff; font-weight:900;
+    font-size:calc(var(--u)*4.5); padding:calc(var(--u)*1.5) calc(var(--u)*4); border-radius:999px; }
+  .rankRow .sc{ width:calc(var(--u)*16); text-align:right; color:var(--red); font-size:calc(var(--u)*6); flex:none; }
+  .rankRow .sc small{ font-size:calc(var(--u)*3.4); color:var(--navy); }
+  .rankRow .wd{ flex:1; text-align:left; font-size:calc(var(--u)*3.2); line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
+  .rankRow .tm{ flex:none; font-size:calc(var(--u)*3); opacity:.6; }
+  .rankRow.me{ background:#fff3a8; animation:pulse .9s ease-in-out infinite; }
+  .rankRow.empty{ opacity:.35; }
+  .rankIn{ font-size:calc(var(--u)*9); font-weight:900; color:#fff; -webkit-text-stroke:calc(var(--u)*1.2) var(--red); paint-order:stroke fill;
+    animation:pulse .6s ease-in-out infinite; margin:calc(var(--u)*.5) 0; }
+  #titleRank{ width:100%; display:flex; justify-content:center; }
+  #titleRank .rankBox{ margin-top:calc(var(--u)*3); }
+  .rankBox h2{ word-break:keep-all; overflow-wrap:anywhere; }
+  #titleRank .rankBox h2{ font-size:calc(var(--u)*8); }
+  #titleRank .rankRow{ font-size:calc(var(--u)*5.5); padding:calc(var(--u)*1.8) calc(var(--u)*1.5); }
+  #titleRank .rankRow .sc{ font-size:calc(var(--u)*7.5); width:calc(var(--u)*20); }
+  #titleRank .rankRow .wd{ font-size:calc(var(--u)*3.8); }
+  .fadeIn{ animation:bnIn .4s ease-out; }
   @keyframes pulse{ 50%{ transform:scale(1.06); } }
   @keyframes pulseBig{ 50%{ transform:scale(1.08); } }
   @keyframes pop{ 0%{transform:scale(.4);} 70%{transform:scale(1.25);} 100%{transform:scale(1);} }
@@ -144,14 +170,18 @@
   </div>
 
   <div id="banner"></div>
+  <div id="staffMsg" class="hidden"></div>
 
   <div class="overlay" id="titleScreen">
+    <div id="titleRank" class="hidden"></div>
+    <div id="titleMain" style="display:flex;flex-direction:column;align-items:center;">
     <div class="ribbon" id="tRibbon"></div>
     <h1 class="logo"><span class="l1" id="tTitle1"></span><span class="l2" id="tTitle2"></span></h1>
     <p class="catch" id="tCatch"></p>
     <div class="steps" id="tSteps"></div>
     <div class="wordsHint" id="tWords"></div>
     <p class="catch small" id="tCoop"></p>
+    </div>
     <button class="bigbtn pulse" id="startBtn"></button>
     <small class="note" id="gpStatus">コントローラー未接続（ボタンを一度おすと認識します）</small>
     <small class="note" id="tKeys"></small>
@@ -166,6 +196,8 @@
     <div class="resultScore">ふたりの合計<span id="finalScore">0</span>点</div>
     <p class="catch small" id="finalFish"></p>
     <div class="wordsHint" id="finalWords"></div>
+    <div id="rankIn" class="rankIn hidden"></div>
+    <div id="resultRank"></div>
     <div class="promo"><img id="promoImg" alt=""><div id="promoText"></div></div>
     <button class="bigbtn pulse" id="retryBtn"></button>
   </div>
@@ -241,32 +273,88 @@
     + NORMALS.slice(0,2).map(w => `<span class="chip">${w.text} +${w.bonus}</span>`).join('');
 
   // ================= sound / rumble =================
-  let actx = null;
+  // Built-in sounds are synthesized (no files needed). Any sound given a
+  // file path in config.js replaces the built-in one.
+  let actx = null, master = null, noiseBuf = null, bgm = null;
   function initAudio(){
-    if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(!actx){
+      try{
+        actx = new (window.AudioContext||window.webkitAudioContext)();
+        master = actx.createGain(); master.gain.value = CFG.volume != null ? CFG.volume : 0.8; master.connect(actx.destination);
+        noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+        const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+      }catch(e){}
+    }
     if(actx && actx.state === 'suspended') actx.resume();
+    if(CFG.sounds && CFG.sounds.bgm && !bgm){ bgm = new Audio(CFG.sounds.bgm); bgm.loop = true; bgm.volume = CFG.bgmVolume != null ? CFG.bgmVolume : .35; bgm.play().catch(()=>{ bgm = null; }); }
   }
   ['keydown','touchstart','mousedown'].forEach(ev => addEventListener(ev, initAudio, {passive:true}));
-  function tone(freq, dur, type, vol, when){
+  function tone(freq, dur, type, vol, when, freq2){
     if(!actx) return;
     const t = actx.currentTime + (when||0), o = actx.createOscillator(), g = actx.createGain();
     o.type = type||'triangle'; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol||0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
-    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+    if(freq2) o.frequency.exponentialRampToValueAtTime(freq2, t+dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol||0.12, t+.008); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.02);
   }
-  function sfx(name){
+  function noise(dur, vol, when, f1, f2, ftype){
+    if(!actx) return;
+    const t = actx.currentTime + (when||0), src = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = noiseBuf; fl.type = ftype||'bandpass'; fl.frequency.setValueAtTime(f1, t);
+    if(f2) fl.frequency.exponentialRampToValueAtTime(f2, t+dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    src.connect(fl); fl.connect(g); g.connect(master); src.start(t); src.stop(t+dur+.02);
+  }
+  function sfx(name, arg){
     if(SND[name]){ try{ const a = SND[name].cloneNode(); a.play().catch(()=>{}); }catch(e){} return; }
     switch(name){
-      case 'cast':  tone(520,.1); tone(820,.1,'triangle',.08,.06); break;
-      case 'bite':  tone(1250,.08,'square',.07); tone(1250,.08,'square',.07,.12); break;
-      case 'hook':  tone(660,.12); break;
-      case 'catch': [523,659,784].forEach((f,i)=>tone(f,.16,'triangle',.12,i*.08)); break;
-      case 'word':  [523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.13,i*.09)); break;
-      case 'miss':  tone(320,.3,'sawtooth',.05); break;
+      case 'cast':   noise(.35,.35,0,2500,400); tone(700,.15,'sine',.06,0,1100); break;
+      case 'splash': noise(.3,.4,0,1500,250,'lowpass'); break;
+      case 'nibble': tone(1500,.04,'sine',.08); break;
+      case 'bite':   tone(1320,.07,'square',.09); tone(1320,.07,'square',.09,.1); tone(1760,.12,'square',.09,.2); noise(.25,.3,0,900,300,'lowpass'); break;
+      case 'hook':   tone(160,.25,'sine',.45,0,60); noise(.25,.45,0,800,200,'lowpass'); tone(880,.1,'triangle',.12,.03); break;
+      case 'reel':   noise(.025,.18,0,3200,null,'bandpass'); break;
+      case 'warn':   tone(520,.09,'square',.07); tone(620,.09,'square',.07,.1); break;
+      case 'tug':    tone(110,.35,'sawtooth',.14,0,55); noise(.35,.35,0,600,150,'lowpass'); break;
+      case 'mash': { const k = Math.min(arg||0, 12); tone(420 + k*45, .07,'square',.09); noise(.06,.15,0,1800); break; }
+      case 'tired':  [784,988,1175].forEach((f,i)=>tone(f,.14,'triangle',.12,i*.07)); break;
+      case 'catch':  noise(.45,.5,0,1800,200,'lowpass'); [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.14,.08+i*.08)); break;
+      case 'word':   [523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.14,i*.09)); tone(1568,.5,'triangle',.12,.5); break;
+      case 'special':[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,.2,'triangle',.15,i*.09)); tone(2093,.7,'triangle',.12,.75); noise(.6,.12,.7,6000,3000,'highpass'); break;
+      case 'miss':   tone(500,.45,'triangle',.1,0,180); break;
+      case 'count':  tone(660,.15,'square',.09); break;
+      case 'go':     tone(990,.4,'square',.1); tone(1320,.4,'triangle',.08); break;
+      case 'tick':   tone(1000,.05,'square',.06); break;
+      case 'end':    tone(1800,.5,'square',.08,0,1500); tone(1800,.5,'square',.08,.55,1300); break;
     }
   }
-  function rumble(gp, ms){
-    try{ if(gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble',{duration:ms||180,strongMagnitude:.9,weakMagnitude:.6}); }catch(e){}
+  function rumble(gp, ms, strong){
+    try{ if(gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble',{duration:ms||180,strongMagnitude:strong!=null?strong:.9,weakMagnitude:.6}); }catch(e){}
+  }
+
+  // ================= screen shake / pop-up text =================
+  let shake = 0, pops = [];
+  const addShake = n => { shake = Math.max(shake, W*n); };
+  function pop(text, x, y, opt){
+    opt = opt || {};
+    pops.push({ text, x, y, t:0, life:opt.life||.9, size:W*(opt.size||.07), color:opt.color||'#ffd43b', stroke:opt.stroke||'#0b2f5e', vy:-(opt.rise!=null?opt.rise:W*.12), rot:opt.rot||0 });
+  }
+  function updatePops(dt){
+    for(const q of pops){ q.t += dt; q.y += q.vy*dt; }
+    pops = pops.filter(q => q.t < q.life);
+    shake = Math.max(0, shake - dt*W*.12);
+  }
+  function drawPops(){
+    for(const q of pops){
+      const k = q.t/q.life, sc = k < .15 ? .5 + k/.15*.7 : 1.2 - Math.min(.2, (k-.15)*.5);
+      ctx.save(); ctx.globalAlpha = k > .7 ? (1-k)/.3 : 1;
+      ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.scale(sc, sc);
+      ctx.font = `900 ${q.size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.lineWidth = q.size*.22; ctx.strokeStyle = q.stroke; ctx.strokeText(q.text, 0, 0);
+      ctx.fillStyle = q.color; ctx.fillText(q.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   // ================= input =================
@@ -367,7 +455,7 @@
   function completeCard(ci){
     const c = cards[ci]; if(!c || c.done || mode !== 'playing') return;
     c.done = true; addScore(c.def.bonus); made.push(c.def);
-    renderCards(); queueBanner({type:'word', def:c.def}); sfx('word'); confetti(c.def.kind);
+    renderCards(); queueBanner({type:'word', def:c.def}); sfx(c.def.kind === 'normal' ? 'word' : 'special'); confetti(c.def.kind); addShake(c.def.kind === 'normal' ? .01 : .02);
     setTimeout(() => {
       if(mode !== 'playing' || cards[ci] !== c) return;
       let def;
@@ -503,13 +591,15 @@
     i, name:pc.name, color:pc.color, cat:loadImg(pc.img), homeX: i === 0 ? .27 : .73,
     x:0, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
     phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
-    hooked:null, thrash:0, thrashCD:0, tension:0, prevHeld:false, msg:'', msgT:0
+    hooked:null, warn:0, pull:0, fightCD:0, fightT:0, hp:1, tired:false, slack:0, combo:0, comboT:0, reelTick:0,
+    jump:0, bounce:0, flyFish:null, prevHeld:false, msg:'', msgT:0
   }));
   function resetPlayer(p){
     if(p.biter) scare(p.biter);
     if(p.hooked) scare(p.hooked);
     Object.assign(p, { x:p.homeX, depth:0, st:'aim', charging:false, charge:0, phase:'idle', biter:null, hooked:null,
-      thrash:0, tension:0, dip:0, msg:'', msgT:0, prevHeld:true });
+      warn:0, pull:0, fightCD:0, fightT:0, hp:1, tired:false, slack:0, combo:0, comboT:0, reelTick:0,
+      jump:0, bounce:0, flyFish:null, dip:0, msg:'', msgT:0, prevHeld:true });
   }
   P.forEach(resetPlayer);
   const say = (p, text, t) => { p.msg = text; p.msgT = t || 1.5; };
@@ -553,7 +643,7 @@
         if(pressed){ p.charging = true; p.charge = 0; }
         if(p.charging){
           if(held) p.charge = Math.min(1, p.charge + dt/CHARGE_TIME);
-          else { p.charging = false; p.castTo = MIN_CAST + p.charge*(MAX_CAST-MIN_CAST); p.castT = 0; p.st = 'cast'; sfx('cast'); }
+          else { p.charging = false; p.castTo = MIN_CAST + p.charge*(MAX_CAST-MIN_CAST); p.castT = 0; p.st = 'cast'; sfx('cast'); p.bounce = 1; }
         }
         break;
       }
@@ -561,7 +651,7 @@
         p.castT += dt;
         const t = Math.min(1, p.castT/CAST_TIME);
         p.depth = p.castTo * (1-(1-t)*(1-t));
-        if(t >= 1){ p.depth = p.castTo; p.st = 'wait'; p.phase = 'idle'; p.idleT = firstDone ? rand(.5,1.2) : .3; splash(p.x, p.depth, 12); }
+        if(t >= 1){ p.depth = p.castTo; p.st = 'wait'; p.phase = 'idle'; p.idleT = firstDone ? rand(.5,1.2) : .3; splash(p.x, p.depth, 14); sfx('splash'); }
         break;
       }
       case 'wait': {
@@ -574,24 +664,26 @@
           if(!f || f.gone){ p.biter = null; p.phase = 'idle'; p.idleT = .3; break; }
           if(held){ scare(f); p.biter = null; p.st = 'retrieve'; break; }
           const dx = p.x - f.x, dd = (p.depth + .015) - f.depth, dist = Math.hypot(dx, dd), sp = .5*dt;
-          if(dist <= sp + .01){ f.x = p.x; f.depth = p.depth + .015; p.phase = 'nibble'; p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2)); p.nibT = .55; }
+          if(dist <= sp + .01){ f.x = p.x; f.depth = p.depth + .015; p.phase = 'nibble'; p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2)); p.nibT = .55; sfx('nibble'); }
           else { f.x += dx/dist*sp; f.depth += dd/dist*sp; if(Math.abs(dx) > .005) f.dir = dx<0?-1:1; }
         } else if(p.phase === 'nibble'){
           const f = p.biter;
-          if(pressed){ scare(f); p.biter = null; p.phase = 'idle'; p.idleT = 1; p.dip = 0; say(p, 'まだ はやい！ しずむまで まってね', 1.8); sfx('miss'); break; }
+          if(pressed){ scare(f); p.biter = null; p.phase = 'idle'; p.idleT = 1; p.dip = 0; say(p, 'まだ はやい！ しずむまで まってね', 1.8); sfx('miss'); splash(p.x, p.depth, 8); break; }
           p.nibT -= dt;
           p.dip = Math.max(0, Math.sin((1 - p.nibT/.55)*Math.PI))*.45;
           if(p.nibT <= 0){
-            if(p.nibbles > 0){ p.nibbles--; p.nibT = .55; }
-            else { p.phase = 'bite'; p.biteT = CLS[f.cls].window; p.dip = 1; sfx('bite'); rumble(gp, 220); splash(p.x, p.depth, 10); }
+            if(p.nibbles > 0){ p.nibbles--; p.nibT = .55; sfx('nibble'); const fp = project(p.x, p.depth); pop('つん', fp.x + rand(-1,1)*W*.05, fp.y - W*.08, {size:.045, color:'#fff', life:.6}); }
+            else { p.phase = 'bite'; p.biteT = CLS[f.cls].window; p.dip = 1; sfx('bite'); rumble(gp, 220); splash(p.x, p.depth, 16); addShake(.01); p.bounce = 1; }
           }
         } else if(p.phase === 'bite'){
           const f = p.biter;
           p.biteT -= dt;
           if(pressed){
             p.hooked = f; f.hooked = true; f.claimedBy = null; p.biter = null; p.st = 'reel'; p.dip = 0;
-            p.thrashCD = rand(.8,1.4); p.thrash = 0; p.tension = 0;
-            say(p, 'かかった！', .8); sfx('hook'); rumble(gp, 120);
+            // first tug comes quickly so the resistance is felt right away
+            p.fightCD = rand(.5,.8); p.pull = 0; p.fightT = 0; p.combo = 0; p.dart = 0; p.dartTo = rand(-1,1); p.dartT = 0; p.splashT = 0;
+            sfx('hook'); rumble(gp, 200); addShake(.025); splash(p.x, p.depth, 22);
+            const fp = project(p.x, p.depth); pop('ガツン！', fp.x, fp.y - W*.1, {size:.11, color:'#ffd43b', life:1});
           } else if(p.biteT <= 0){
             scare(f); p.biter = null; p.phase = 'idle'; p.idleT = .7; p.dip = 0;
             say(p, 'にげられた… しずんだら すぐ おしてね', 1.8); sfx('miss');
@@ -606,43 +698,73 @@
         break;
       }
       case 'reel': {
-        const f = p.hooked, c = CLS[f.cls];
-        if(c.thrash){
-          if(p.thrash > 0){
-            p.thrash -= dt;
-            p.depth = Math.min(1, p.depth + .12*dt);
-            if(held){
-              p.tension += dt;
-              if(p.tension > .6){
-                scare(f); p.hooked = null; p.st = 'aim'; p.depth = 0; p.thrash = 0;
-                say(p, 'いとが きれた！ あばれたら はなしてね', 2); sfx('miss'); break;
-              }
-            } else p.tension = Math.max(0, p.tension - dt*2);
-          } else {
-            p.thrashCD -= dt;
-            if(p.thrashCD <= 0){ p.thrash = .9; p.thrashCD = rand(1,1.8); p.tension = 0; rumble(gp, 300); splash(p.x, p.depth, 8); }
+        // The fight, kept simple: the fish shudders, splashes and darts left
+        // and right, and every so often pulls back hard ("ぐいぐい！").
+        // Holding on (or mashing) during a pull keeps it from dragging the
+        // line back out, but nothing fails: the fish always comes in in the end.
+        const f = p.hooked, c = CLS[f.cls], fi = c.fight || {};
+        const every = fi.every || [1.2,2], pullT = fi.pullTime || .6;
+        const fp = project(f.x, p.depth);
+        p.fightT += dt;
+        if(p.comboT > 0){ p.comboT -= dt; if(p.comboT <= 0) p.combo = 0; }
+        if(p.pull > 0){
+          p.pull -= dt;
+          p.depth = Math.min(1, p.depth + (fi.pull||.12) * (held ? .3 : 1) * dt);
+          if(pressed){
+            p.combo++; p.comboT = .6;
+            p.depth = Math.max(0, p.depth - .03); p.pull -= .05;
+            sfx('mash', p.combo); rumble(gp, 60, .5); addShake(.006); p.bounce = 1;
+            pop(p.combo > 1 ? `グイッ！×${p.combo}` : 'グイッ！', fp.x + rand(-1,1)*W*.08, fp.y - W*.12, {size:.06 + Math.min(p.combo,10)*.004, color:'#fff', stroke:'#e8262b', life:.6, rot:rand(-.2,.2)});
+          }
+          if(p.pull <= 0) p.fightCD = rand(every[0], every[1]);
+        } else {
+          p.fightCD -= dt;
+          if(p.fightCD <= 0){
+            p.pull = pullT; rumble(gp, Math.round(pullT*1000)); splash(f.x, p.depth, 16); sfx('tug'); addShake(.015);
+            pop('ぐいぐい！', fp.x, fp.y - W*.1, {size:.075, color:'#ff9f1c', life:.8});
+          }
+          if(held){
+            p.depth = Math.max(0, p.depth - c.reel*dt);
+            p.reelTick -= dt; if(p.reelTick <= 0){ sfx('reel'); p.reelTick = .07; }
           }
         }
-        if(p.thrash <= 0 && held) p.depth = Math.max(0, p.depth - c.reel*dt);
-        f.x = p.x; f.depth = p.depth + .015;
-        if(p.depth <= 0) landFish(p, f);
+        // dart left and right: pick a new spot every so often and swim to it fast
+        p.dartT -= dt;
+        if(p.dartT <= 0){ p.dartTo = rand(-1,1); p.dartT = rand(.35,.8) * (p.pull > 0 ? .6 : 1); }
+        p.dart += (p.dartTo - p.dart) * Math.min(1, dt*(p.pull > 0 ? 9 : 5));
+        const sway = (fi.sway||.08) * (p.pull > 0 ? 1.4 : 1) * (.5 + .5*Math.min(1, p.depth*2.5)); // calmer right at the boat
+        f.x = clamp(p.x + p.dart*sway, .03, .97);
+        f.dir = (p.dartTo - p.dart) > 0 ? 1 : -1;
+        f.depth = p.depth + .015; f.tug = p.pull > 0;
+        // keep splashing while it struggles
+        p.splashT -= dt;
+        if(p.splashT <= 0){ splash(f.x, p.depth, p.pull > 0 ? 7 : 3); p.splashT = (p.pull > 0 ? .08 : .18) / (fi.splash||1); }
+        if(p.depth <= 0) landFish(p, f, gp);
         break;
       }
     }
     if(!(p.st === 'wait' && (p.phase === 'nibble' || p.phase === 'bite'))) p.dip = 0;
+    if(p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt*4);
+    if(p.jump > 0) p.jump = Math.max(0, p.jump - dt);
+    if(p.flyFish){ p.flyFish.t += dt; if(p.flyFish.t > .8) p.flyFish = null; }
+    p.holding = held;
     p.prevHeld = held;
   }
 
-  function landFish(p, f){
-    f.gone = true; f.hooked = false; p.hooked = null; p.st = 'aim'; p.depth = 0; p.thrash = 0;
+  function landFish(p, f, gp){
+    const from = project(f.x, .02);
+    f.gone = true; f.hooked = false; p.hooked = null; p.st = 'aim'; p.depth = 0; p.pull = 0;
     firstDone = true;
     caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
     const pts = CLS[f.cls].points;
-    addScore(pts); sfx('catch');
+    addScore(pts); sfx('catch'); rumble(gp, 250); addShake(f.cls === 'big' ? .03 : .015);
+    p.jump = .7; p.flyFish = { id:f.id, t:0, x0:from.x, y0:from.y, dir:f.dir };  // fish leaps out of the water into the boat
+    splash(f.x, .02, f.cls === 'big' ? 40 : 24);
+    const b = project(p.x, 0);
+    pop(`+${pts}点`, b.x, b.y - W*.35, {size:.09, color:'#fff', stroke:'#e8262b', life:1.1});
+    pop(f.cls === 'big' ? 'おおもの！' : 'やった！', b.x, b.y - W*.47, {size:.07, color:'#ffd43b', life:1.1});
     queueBanner({ type:'catch', id:f.id, pts });
     placeLetter(f.letter);
-    const b = project(p.x, 0);
-    for(let i=0;i<14;i++) parts.push({ x:b.x, y:b.y - W*.1, vx:rand(-1,1)*W*.2, vy:-rand(.4,1)*W*.4, g:W*.9, life:.7, t:0, size:W*.01, color:'#fff' });
   }
 
   function instruction(p){
@@ -655,7 +777,9 @@
         if(p.phase === 'nibble') return { text:'つんつん… まだだよ', style:'info' };
         return { text:'まってね…', style:'info' };
       case 'retrieve': return { text:'まきもどし中', style:'info' };
-      case 'reel': return p.thrash > 0 ? { text:'あばれてる！ はなして！', style:'alert' } : { text:'おしつづけて まく！', style:'go' };
+      case 'reel':
+        if(p.pull > 0) return { text: p.holding ? 'ふんばれ！ れんだで グイッ！' : 'ひかれてる！ おして ふんばれ！', style:'alert' };
+        return { text:'おしつづけて まく！', style:'go' };
     }
     return { text:'', style:'info' };
   }
@@ -700,7 +824,8 @@
     const p = project(f.x, f.depth), w = fishSize(f, p.s), h = w*sil.height/sil.width;
     ctx.save();
     ctx.globalAlpha = (f.hooked ? .62 : .42) * f.fade * (f.flee > 0 ? Math.min(1, f.flee) : 1);
-    ctx.translate(p.x, p.y + Math.sin(f.bob)*W*.004);
+    const brr = f.hooked ? W*.007*(1 + (f.tug ? 1.2 : 0)) : 0;
+    ctx.translate(p.x + rand(-1,1)*brr, p.y + Math.sin(f.bob)*W*.004 + rand(-1,1)*brr);
     ctx.scale(f.dir, 1);
     ctx.drawImage(sil, -w/2, -h/2, w, h);
     ctx.restore();
@@ -725,7 +850,7 @@
   }
 
   function floatPos(p){
-    const pos = project(p.x, p.depth);
+    const pos = (p.st === 'reel' && p.hooked) ? project(p.hooked.x, p.depth) : project(p.x, p.depth);
     let y = pos.y;
     if(p.st === 'cast'){ const t = Math.min(1, p.castT/CAST_TIME); y -= Math.sin(t*Math.PI)*H*.16; }
     return { x:pos.x, y, s:pos.s };
@@ -771,12 +896,16 @@
     // rod winds back while charging, then points out over the water
     const back = p.charging ? p.charge : 0;
     const handX = bx + side*size*.12, handY = by - size*.45;
-    const tipX = bx + side*size*(.38 - back*.55), tipY = by - size*(1.05 - back*.25);
+    // rod bends toward the water under line tension, and shakes during a tug
+    const bend = p.st === 'reel' ? (p.pull > 0 ? 1 : .5) : 0;
+    const shake = p.st === 'reel' && p.pull > 0 ? Math.sin(now/30)*size*.035 : 0;
+    const tipX = bx + side*size*(.38 - back*.55 + bend*.12) + shake, tipY = by - size*(1.05 - back*.25 - bend*.3);
     ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.5, W*.0035);
     if(p.st !== 'aim'){
       // line to the float: slack while waiting, taut while reeling
       const f = floatPos(p);
       const sag = p.st === 'wait' ? H*.04 : p.st === 'reel' ? -H*.01 : 0;
+      if(p.st === 'reel' && p.pull > 0 && !p.holding) ctx.strokeStyle = '#ff6b6b';
       ctx.beginPath(); ctx.moveTo(tipX, tipY);
       ctx.quadraticCurveTo((tipX+f.x)/2, (tipY+f.y)/2 + sag, f.x, f.y - W*.03*f.s);
       ctx.stroke();
@@ -794,11 +923,37 @@
       ctx.fillStyle = '#fff'; ctx.font = `900 ${size*.11}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText(p.name, bx, by + size*.1);
     }
-    if(ready(p.cat)) ctx.drawImage(p.cat, bx - size*.45, by - size*.85, size*.9, size*.9);
+    // "hang on!" glow while holding against a tug
+    if(p.st === 'reel' && p.pull > 0 && p.holding){
+      ctx.save(); ctx.globalAlpha = .45 + .25*Math.sin(now/60);
+      ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(bx, by - size*.4, size*(.55 + .05*Math.sin(now/50)), 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    // cat: squats while charging, leans back fighting, hops on bites/casts, jumps on a catch
+    if(ready(p.cat)){
+      let sx = 1, sy = 1, rot = 0, oy = 0, ox = 0;
+      if(p.charging){ sy = 1 - .14*p.charge; sx = 1 + .08*p.charge; ox = Math.sin(now/40)*size*.01*p.charge; }
+      if(p.st === 'reel'){ rot = -side*(p.pull > 0 ? .16 : .06); if(p.pull > 0) ox = Math.sin(now/30)*size*.025; }
+      if(p.bounce > 0){ oy -= Math.sin(p.bounce*Math.PI)*size*.06; }
+      if(p.jump > 0){ const k = 1 - p.jump/.7; oy -= Math.sin(k*Math.PI)*size*.35; rot += Math.sin(k*Math.PI*2)*.15; }
+      ctx.save(); ctx.translate(bx + ox, by - size*.4 + oy); ctx.rotate(rot); ctx.scale(sx, sy);
+      ctx.drawImage(p.cat, -size*.45, -size*.45 - (1-sy)*size*.45, size*.9, size*.9);
+      ctx.restore();
+    }
     // rod
     ctx.strokeStyle = '#7a4a1f'; ctx.lineWidth = W*.012; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(handX - side*size*.06, handY + size*.12); ctx.lineTo(tipX, tipY); ctx.stroke();
     ctx.lineCap = 'butt';
+    // the caught fish leaps out of the water and lands in the boat
+    if(p.flyFish){
+      const ff = p.flyFish, k = Math.min(1, ff.t/.8), F = FISH[ff.id];
+      if(ready(F.image)){
+        const x = ff.x0 + (bx - ff.x0)*k, y = ff.y0 + (by - size*.5 - ff.y0)*k - Math.sin(k*Math.PI)*H*.18;
+        const fw = W*CLS[F.cls].size*1.3*(1 - k*.4), fh = fw*F.image.naturalHeight/F.image.naturalWidth;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(k*Math.PI*3)*.5); ctx.scale(ff.dir, 1);
+        ctx.drawImage(F.image, -fw/2, -fh/2, fw, fh); ctx.restore();
+      }
+    }
     // power gauge while charging
     if(p.charging){
       const gx = bx - side*size*.62, gh = size*.75, gw = W*.03, gy = by - gh*.9;
@@ -829,14 +984,14 @@
     let lines = wrapText(ins.text, bw*.9);
     while(lines.some(l => ctx.measureText(l).width > bw*.92) && fs > W*.03){ fs *= .92; ctx.font = `900 ${fs}px sans-serif`; lines = wrapText(ins.text, bw*.9); }
     const bh = fs*(lines.length*1.25 + .7);
-    const sc = ins.style === 'alert' ? 1 + .06*Math.sin(now/80) : 1;
+    const sc = ins.style === 'alert' ? 1 + .06*Math.sin(now/80) : ins.style === 'warn' ? 1 + .03*Math.sin(now/60) : 1;
     ctx.save(); ctx.translate(cx, cy - bh/2); ctx.scale(sc, sc);
-    ctx.fillStyle = ins.style === 'alert' ? '#e8262b' : ins.style === 'go' ? '#ffd43b' : '#ffffff';
+    ctx.fillStyle = ins.style === 'alert' ? '#e8262b' : ins.style === 'warn' ? '#ff9f1c' : ins.style === 'go' ? '#ffd43b' : '#ffffff';
     ctx.strokeStyle = p.color; ctx.lineWidth = W*.008;
     ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(-bw/2, -bh/2, bw, bh, fs*.6); else ctx.rect(-bw/2, -bh/2, bw, bh);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = ins.style === 'alert' ? '#ffffff' : '#0b2f5e';
+    ctx.fillStyle = (ins.style === 'alert' || ins.style === 'warn') ? '#ffffff' : '#0b2f5e';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     lines.forEach((l,k) => ctx.fillText(l, 0, (k - (lines.length-1)/2)*fs*1.25));
     ctx.restore();
@@ -844,6 +999,8 @@
 
   function draw(now){
     ctx.clearRect(0,0,W,H);
+    ctx.save();
+    if(shake > 0) ctx.translate(rand(-1,1)*shake, rand(-1,1)*shake);
     drawWorld(now);
     const need = mode === 'playing' ? focusLetters() : new Set();
     const order = fishes.slice().sort((a,b) => b.depth - a.depth);
@@ -852,6 +1009,8 @@
     P.forEach(p => { if(p.st !== 'aim') drawFloat(p, now); });
     P.forEach(p => drawRig(p, now));
     drawParts();
+    drawPops();
+    ctx.restore();
     if(mode === 'playing') P.forEach(p => drawBubble(p, now));
   }
 
@@ -863,10 +1022,69 @@
   function bumpPlayCount(){ try{ const k = playCountKey(); localStorage.setItem(k, (+localStorage.getItem(k)||0) + 1); }catch(e){} }
   showPlayCount();
 
+  // ---------- ranking ----------
+  // Every finished game is logged as {score, words, fish, at}. When the game
+  // is started through server.py on the signage PC, the log is saved to the
+  // file game/data/ranking.json (survives browser resets / PC restarts).
+  // Otherwise (GitHub Pages, phones) it's kept in this browser.
+  // The top N for "today" (or all-time, per config) is computed from the log.
+  const RK = Object.assign({ size:5, scope:'day', title:'きょうの ランキング' }, CFG.ranking||{});
+  const dayOf = t => { const d = new Date(t); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+  const LOCAL_KEY = 'osakanya-plays';
+  let serverMode = false, playLog = [];
+  function loadLocal(){ try{ const a = JSON.parse(localStorage.getItem(LOCAL_KEY)); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+  function saveLocal(){ try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(playLog.slice(-1000))); }catch(e){} }
+  playLog = loadLocal();
+  fetch('/api/ranking', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(a => {
+    if(Array.isArray(a)){ serverMode = true; playLog = a; refreshBoards(); }
+  }).catch(() => {});
+  function loadRank(){
+    const today = dayOf(Date.now());
+    return playLog.filter(e => RK.scope !== 'day' || dayOf(e.at) === today)
+      .slice().sort((a,b) => b.score - a.score || a.at - b.at).slice(0, RK.size);
+  }
+  function saveRank(entry){
+    playLog.push(entry); saveLocal();
+    if(serverMode) fetch('/api/ranking', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(entry) }).catch(() => {});
+    return loadRank().indexOf(entry);
+  }
+  function resetRanking(){
+    playLog = []; saveLocal();
+    if(serverMode) fetch('/api/ranking/reset', { method:'POST' }).catch(() => {});
+    refreshBoards(); staffMsg('ランキングを リセットしました');
+  }
+  function refreshBoards(){ if(mode === 'title' && attractShowRank) $('titleRank').innerHTML = rankHTML(loadRank()); }
+  function staffMsg(t){ const el = $('staffMsg'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(staffMsg._t); staffMsg._t = setTimeout(() => el.classList.add('hidden'), 3000); }
+  // reset: open the page with ?reset once, or hold the R key for 3 seconds on the title screen
+  if(/reset/.test(location.search)) setTimeout(resetRanking, 600);
+  let rHold = 0;
+  function rankHTML(list, meAt){
+    const medal = ['🥇','🥈','🥉'];
+    let rows = '';
+    for(let i=0;i<RK.size;i++){
+      const e = list[i];
+      if(!e){ rows += `<div class="rankRow empty"><span class="pos">${i+1}位</span><span class="sc">--</span><span class="wd"></span></div>`; continue; }
+      const t = new Date(e.at), tm = (RK.scope === 'day' ? '' : (t.getMonth()+1)+'/'+t.getDate()+' ') + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+      rows += `<div class="rankRow${e.at === meAt ? ' me' : ''}"><span class="pos">${medal[i]||''}${i+1}位</span><span class="sc">${e.score}<small>点</small></span>`
+        + `<span class="wd">${(e.words||[]).join('・')}</span><span class="tm">${tm}</span></div>`;
+    }
+    return `<div class="rankBox"><h2>🏆 ${RK.title}</h2>${rows}</div>`;
+  }
+  // signage attract: alternate the title and the ranking every few seconds
+  let attractT = 0, attractShowRank = false;
+  function setAttract(showRank){
+    attractShowRank = showRank;
+    $('titleMain').classList.toggle('hidden', showRank);
+    $('titleRank').classList.toggle('hidden', !showRank);
+    if(showRank){ $('titleRank').innerHTML = rankHTML(loadRank()); $('titleRank').firstChild.classList.add('fadeIn'); }
+    else $('titleMain').classList.add('fadeIn');
+    attractT = 0;
+  }
+
   function toTitle(){
     clearTimeout(resultTimer);
     $('resultScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden');
-    showPlayCount(); mode = 'title';
+    showPlayCount(); mode = 'title'; setAttract(false);
   }
   function startCountdown(){
     if(mode === 'countdown' || mode === 'playing') return;
@@ -875,12 +1093,12 @@
     $('countdownScreen').classList.remove('hidden');
     mode = 'countdown';
     const seq = ['3','2','1','スタート！']; let i = 0;
-    $('countNum').textContent = seq[0];
+    $('countNum').textContent = seq[0]; sfx('count');
     clearInterval(cdTimer);
     cdTimer = setInterval(() => {
       i++;
       if(i >= seq.length){ clearInterval(cdTimer); $('countdownScreen').classList.add('hidden'); startPlaying(); return; }
-      $('countNum').textContent = seq[i];
+      $('countNum').textContent = seq[i]; sfx(i === seq.length-1 ? 'go' : 'count');
     }, 700);
   }
   function startPlaying(){
@@ -905,6 +1123,11 @@
     const total = Object.values(caughtCount).reduce((a,b) => a+b, 0);
     $('finalFish').textContent = `つったお魚：${total}ひき　できたことば：${made.length}こ`;
     $('finalWords').innerHTML = made.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('');
+    const entry = { score, words: made.map(w => w.text), fish: total, at: Date.now() };
+    const pos = score > 0 ? saveRank(entry) : -1;
+    $('rankIn').classList.toggle('hidden', pos < 0);
+    if(pos >= 0){ $('rankIn').textContent = pos === 0 ? '👑 きょうの 1位！' : `ランクイン！ ${pos+1}位`; if(RK.scope !== 'day' && pos === 0) $('rankIn').textContent = '👑 さいこう記録！'; confetti(pos === 0 ? 'title' : 'normal'); sfx(pos === 0 ? 'special' : 'word'); }
+    $('resultRank').innerHTML = rankHTML(loadRank(), entry.at);
     $('resultScreen').classList.remove('hidden');
     resultAt = performance.now();
     resultTimer = setTimeout(toTitle, 20000); // nobody there → back to the attract screen
@@ -921,11 +1144,16 @@
         const held = anyBtn(gp[i]) || (i === 0 ? keys.Space : keys.Enter) || touch[i].id !== null;
         updatePlayer(p, dt, axisX(gp[i]), !!held, touch[i].x, gp[i]);
       });
+      const before = Math.ceil(timeLeft);
       timeLeft -= dt;
-      const tEl = $('timer'); tEl.textContent = Math.max(0, Math.ceil(timeLeft)); tEl.classList.toggle('hurry', timeLeft <= 10);
-      if(timeLeft <= 0) endGame();
+      const after = Math.max(0, Math.ceil(timeLeft));
+      if(after !== before && after <= 10 && after > 0) sfx('tick');
+      const tEl = $('timer'); tEl.textContent = after; tEl.classList.toggle('hurry', timeLeft <= 10);
+      if(timeLeft <= 0){ sfx('end'); endGame(); }
       prevAny = true;
     } else {
+      if(mode === 'title'){ rHold = keys.KeyR ? rHold + dt : 0; if(rHold > 3){ rHold = -999; resetRanking(); } if(!keys.KeyR && rHold < 0) rHold = 0;
+        attractT += dt; if(attractT > (attractShowRank ? 6 : 8)) setAttract(!attractShowRank); }
       // signage has no mouse: any controller button / key starts
       const any = anyBtn(gp[0]) || anyBtn(gp[1]) || !!keys.Space || !!keys.Enter;
       if(any && !prevAny){
@@ -936,11 +1164,12 @@
     }
     updateFish(dt);
     updateParts(dt);
+    updatePops(dt);
     draw(ts);
     requestAnimationFrame(loop);
   }
 
-  if(/debug/.test(location.search)) window.__game = { P, get mode(){ return mode; }, get score(){ return score; }, get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; } };
+  if(/debug/.test(location.search)) window.__game = { setAttract: v => setAttract(v), P, get pops(){ return pops; }, get mode(){ return mode; }, get score(){ return score; }, get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; } };
   $('startBtn').addEventListener('click', startCountdown);
   $('retryBtn').addEventListener('click', startCountdown);
   requestAnimationFrame(loop);

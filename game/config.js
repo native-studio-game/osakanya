@@ -17,14 +17,24 @@ window.GAME_CONFIG = {
   //   weight : 出てきやすさ（大きいほどよく出る）
   //   window : ウキが沈んでから押せる時間（秒）。長いほどやさしい
   //   reel   : 巻く速さ
-  //   thrash : true だと、巻いている途中で暴れる（はなさないと糸が切れる）
   //   depth  : いる場所の深さ [手前, 奥]（0=手前、1=いちばん奥）
   //   color  : 文字札のふちの色
+  //   fight  : かかった後の抵抗（かかると ブルブルふるえて 水しぶきを上げ、左右に動きまわる。最後は必ず釣れる）
+  //     every    : 「ぐいぐい！」と強く引くまでの間隔（秒）[最短, 最長]
+  //     pullTime : 強く引いている時間（秒）
+  //     pull     : 強く引かれたとき、沖へ戻される速さ（ボタンを押していると 3割に減る）
+  //     sway     : 左右に動きまわる幅
+  //     splash   : 水しぶきの多さ（1 = ふつう）
   classes: {
-    big:   { label: "大物", points: 5, size: 0.26, weight: 1, window: 1.0, reel: 0.35, thrash: true,  depth: [0.6, 1.0],  color: "#e8262b" },
-    mid:   { label: "中物", points: 3, size: 0.20, weight: 2, window: 1.2, reel: 0.45, thrash: false, depth: [0.35, 0.95], color: "#f0a020" },
-    small: { label: "小物", points: 1, size: 0.16, weight: 3, window: 1.4, reel: 0.55, thrash: false, depth: [0.25, 0.85], color: "#24a865" }
+    big:   { label: "大物", points: 5, size: 0.26, weight: 1, window: 1.0, reel: 0.28, depth: [0.6, 1.0],  color: "#e8262b",
+             fight: { every: [0.8, 1.3], pullTime: 0.8, pull: 0.20, sway: 0.13, splash: 1.5 } },
+    mid:   { label: "中物", points: 3, size: 0.20, weight: 2, window: 1.2, reel: 0.36, depth: [0.35, 0.95], color: "#f0a020",
+             fight: { every: [1.0, 1.6], pullTime: 0.6, pull: 0.15, sway: 0.10, splash: 1.2 } },
+    small: { label: "小物", points: 1, size: 0.16, weight: 3, window: 1.4, reel: 0.45, depth: [0.25, 0.85], color: "#24a865",
+             fight: { every: [1.2, 1.9], pullTime: 0.45, pull: 0.10, sway: 0.07, splash: 1 } }
   },
+
+
 
   // 魚（10種類）。letter はうらの文字、tagLetter は札に表示する文字（省略すると letter と同じ）
   fish: [
@@ -66,10 +76,30 @@ window.GAME_CONFIG = {
     promo: "../assets/package-components.png"  // 結果画面の商品写真
   },
 
-  // 効果音（mp3 などのパス。null = 内蔵のピコピコ音）
+  // 音量（0〜1）
+  volume: 0.8,
+  bgmVolume: 0.35,
+
+  // 効果音・BGM（mp3 などのパス。null = 内蔵の音。bgm は null なら流さない）
+  //   cast:投げる splash:着水 nibble:つつく bite:ウキが沈む hook:かかる reel:リールを巻く
+  //   warn:引く予告 tug:強く引く mash:連打 tired:よわった catch:釣れた
+  //   word:ことばボーナス special:すざか/おさかにゃ miss:失敗
+  //   count:カウントダウン go:スタート tick:残り10秒 end:タイムアップ
   sounds: {
-    cast: null, bite: null, hook: null, catch: null, word: null, miss: null
+    bgm: null,
+    cast: null, splash: null, nibble: null, bite: null, hook: null, reel: null,
+    warn: null, tug: null, mash: null, tired: null, catch: null,
+    word: null, special: null, miss: null, count: null, go: null, tick: null, end: null
   },
+
+  // ランキング
+  //   size  : 何位まで表示するか
+  //   scope : "day" = その日ごとのランキング（日付が変わるとリセット） / "all" = ずっと残す
+  //   保存場所：server.py から起動したときは game/data/ranking.json（ファイル）に、
+  //            そうでないとき（スマホなど）はブラウザの中に保存されます
+  //   リセット：タイトル画面で R キーを3秒長押し、または URL の最後に ?reset を付けて一度開く
+  //            （ファイルの場合、消す前の中身は game/data/ に「ranking-backup-日時.json」として残ります）
+  ranking: { size: 5, scope: "day", title: "きょうの ランキング" },
 
   // 大漁ランク（ふたりの合計点がこれ以上なら）
   ranks: [
@@ -87,7 +117,7 @@ window.GAME_CONFIG = {
     steps: [
       { icon: "🎣", text: "ながおしで ためて<br>はなして なげる" },
       { icon: "❗", text: "ウキが しずんだら<br>すぐ おす！" },
-      { icon: "🐟", text: "おしつづけて<br>まいて ゲット！" }
+      { icon: "💪", text: "おしつづけて まく<br>ひかれたら ふんばれ！" }
     ],
     coop: "ふたりの合計で 大漁を めざそう！",
     start: "ボタンを おして スタート！",
