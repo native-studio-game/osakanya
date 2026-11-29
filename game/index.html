@@ -135,6 +135,40 @@
   }
   .result-row.winner{ color:var(--gold); font-size:clamp(26px,5vw,40px); }
   small.note{ opacity:.75; font-size:12px; }
+
+  /* ---- event look: matches the poster (bright sky/sea, bold navy+red) ---- */
+  #stage{ background:linear-gradient(180deg,#cdeeff 0%,#9fdcf7 12%,#45b9ea 21%,#1f93d4 52%,#0c62a3 100%); }
+  .overlay{ background:rgba(10,70,120,.38); backdrop-filter:none; }
+  .overlay h1.logo{ margin:.1em 0 .1em; line-height:1.05; display:flex; flex-direction:column; align-items:center; }
+  .logo span{ color:#0b2f5e; font-weight:900;
+    -webkit-text-stroke:.14em #fff; paint-order:stroke fill; text-shadow:0 .06em 0 rgba(0,0,0,.25); }
+  .logo .l1{ font-size:clamp(46px,17vw,150px); }
+  .logo .l2{ font-size:clamp(34px,12vw,110px); color:#e8262b; }
+  .ribbon{ background:linear-gradient(180deg,#ffe35a,#ffc928); color:#d6141b; font-weight:900;
+    font-size:clamp(18px,5.2vw,44px); padding:.25em 1.4em; border-radius:12px; margin-bottom:.4em;
+    -webkit-text-stroke:.1em #fff; paint-order:stroke fill; box-shadow:0 5px 0 #c99a00, 0 8px 14px rgba(0,0,0,.25); }
+  .overlay p.catch{ font-size:clamp(18px,5vw,40px); font-weight:900; color:#fff; line-height:1.5;
+    text-shadow:0 2px 0 #0b2f5e,0 0 8px rgba(11,47,94,.8); margin:.4em 0; }
+  .overlay p.catch b{ color:#ffe35a; }
+  .overlay p.catch.small{ font-size:clamp(14px,3.4vw,26px); }
+  .steps{ display:flex; gap:clamp(6px,2vw,18px); margin:.6em 0 .4em; justify-content:center; }
+  .step{ background:#fff; color:#0b2f5e; border-radius:18px; padding:.6em .7em; width:clamp(92px,27vw,230px);
+    box-shadow:0 5px 0 rgba(11,47,94,.35); font-weight:900; }
+  .step .ico{ font-size:clamp(24px,7vw,56px); }
+  .step .stepn{ display:inline-block; background:#e8262b; color:#fff; width:1.7em; height:1.7em; line-height:1.7em;
+    border-radius:50%; font-size:clamp(12px,3vw,24px); margin:.1em 0; }
+  .step .stept{ font-size:clamp(12px,3.3vw,26px); line-height:1.35; }
+  button.bigbtn{ font-size:clamp(18px,5vw,40px); margin-top:.4em; }
+  button.bigbtn.pulse{ animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse{ 50%{ transform:scale(1.06); } }
+  .overlay small.note{ color:#fff; opacity:.85; margin-top:.5em; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  .score-box{ background:rgba(255,255,255,.92); color:#0b2f5e; border-width:4px; }
+  .score-box .label{ font-weight:900; opacity:1; }
+  .score-box .avatar{ width:clamp(34px,9vw,70px); height:auto; }
+  .letters span{ background:rgba(11,47,94,.12); color:rgba(11,47,94,.4); }
+  .letters span.got{ background:var(--gold); color:#5c3d00; }
+  .status{ color:#0b2f5e; }
+  #timerNum{ color:#fff; -webkit-text-stroke:.12em #0b2f5e; paint-order:stroke fill; }
 </style>
 </head>
 <body>
@@ -143,6 +177,7 @@
 
   <div id="hud" class="hidden">
     <div class="score-box p1">
+      <img class="avatar" src="../assets/cats/nyanta.png" alt="">
       <div>
         <div class="label">PLAYER 1</div>
         <div class="num" id="score1">0</div>
@@ -152,6 +187,7 @@
       </div>
     </div>
     <div class="score-box p2">
+      <img class="avatar" src="../assets/cats/nekosuke.png" alt="">
       <div>
         <div class="label">PLAYER 2</div>
         <div class="num" id="score2">0</div>
@@ -170,24 +206,18 @@
   <div id="toast"></div>
 
   <div class="overlay" id="titleScreen">
-    <h1>🐱 おさかにゃ釣りバトル！ 🐟</h1>
-    <p>①左右でねらう場所を決める　②ボタンをためてはなすと投げる！<br>
-    ③もう一度ボタン長押しでリールを巻く　④魚に当たったらそのまま手前まで巻いてゲット！<br>
-    自分の文字が「<b>おさかにゃ</b>」ぜんぶ揃うと、ボーナス15点！</p>
-    <div class="players-howto">
-      <div class="how-card p1">
-        <b style="color:var(--p1)">PLAYER 1</b><br>
-        コントローラー：左スティックの左右でねらう／ボタンでため→投げる→リール<br>
-        <small class="note">キーボード：A/D + スペース</small>
-      </div>
-      <div class="how-card p2">
-        <b style="color:var(--p2)">PLAYER 2</b><br>
-        コントローラー：左スティックの左右でねらう／ボタンでため→投げる→リール<br>
-        <small class="note">キーボード：矢印キー + Enter</small>
-      </div>
+    <div class="ribbon">無料であそべる！</div>
+    <h1 class="logo"><span class="l1">おさかにゃ</span><span class="l2">釣りバトル！</span></h1>
+    <p class="catch">コーヒーを待つあいだに、<br><b>親子で30秒</b> あそぼう！</p>
+    <div class="steps">
+      <div class="step"><div class="ico">👈👉</div><div class="stepn">1</div><div class="stept">左右で<br>ねらう</div></div>
+      <div class="step"><div class="ico">⚡</div><div class="stepn">2</div><div class="stept2 stept">ボタンをためて<br>はなして投げる</div></div>
+      <div class="step"><div class="ico">🐟</div><div class="stepn">3</div><div class="stept">押し続けて<br>巻いてゲット！</div></div>
     </div>
-    <button class="bigbtn" id="startBtn">スタート！</button>
-    <p><small class="note" id="gpStatus">コントローラーが見つかりません（ボタンを一度押すと認識します）</small></p>
+    <p class="catch small">自分の文字で「<b>おさかにゃ</b>」が揃うとボーナス！</p>
+    <button class="bigbtn pulse" id="startBtn">ボタンを押してスタート！</button>
+    <small class="note" id="gpStatus">コントローラーが見つかりません（ボタンを一度押すと認識します）</small>
+    <small class="note">P1：A/D+スペース ／ P2：←→+Enter ／ スマホ：画面の左右半分をタッチ</small>
   </div>
 
   <div class="overlay hidden" id="countdownScreen">
@@ -199,7 +229,8 @@
     <div class="result-row" id="resultWinner"></div>
     <div class="result-row">🔵 PLAYER 1：<span id="finalScore1">0</span>点</div>
     <div class="result-row">🔴 PLAYER 2：<span id="finalScore2">0</span>点</div>
-    <button class="bigbtn" id="retryBtn">もういちどあそぶ</button>
+    <p class="catch small">つぎの人もどうぞ！</p>
+    <button class="bigbtn pulse" id="retryBtn">ボタンを押してもういちど！</button>
   </div>
 </div>
 
@@ -242,11 +273,14 @@
     FISH_SRC[f] = img;
   });
 
+  const CAT_SRC = {};
+  ["nyanta","nekosuke"].forEach(n=>{ const i=new Image(); i.src="../assets/cats/"+n+".png"; CAT_SRC[n]=i; });
+
   const WORD = ["お","さ","か","に","ゃ"]; // おさかにゃ
   const LETTER_POOL = []; // weighted, lots of duplicates for comeback room
   WORD.forEach(ch => { for(let i=0;i<6;i++) LETTER_POOL.push(ch); });
 
-  const GAME_SECONDS = 60;
+  const GAME_SECONDS = 30;
   const MAX_FISH = 9;
 
   // Depth model: 0 = right at the player (near shore), 1 = out at the
@@ -309,6 +343,7 @@
   }
   const P1 = newPlayer(getComputedStyleVar('--p1'), 0.28);
   const P2 = newPlayer(getComputedStyleVar('--p2'), 0.72);
+  P1.cat = 'nyanta'; P2.cat = 'nekosuke';
 
   function resetPlayer(p){
     p.x = p.homeX; p.depth = 0; p.state = 'aim';
@@ -358,6 +393,46 @@
   window.addEventListener('keydown', e => keys[e.code] = true);
   window.addEventListener('keyup', e => keys[e.code] = false);
 
+  // ---------- touch (phone) controls ----------
+  // No gamepad on a phone, so touch does both jobs at once: touch down at
+  // the x you want to aim at and hold it there to charge power; lift to
+  // cast. Press and hold again once it's out to reel. Which half of the
+  // stage a touch starts in decides which player it drives, so two people
+  // can share one phone the same way they'd share two controllers.
+  const touch1 = {id:null, x:null};
+  const touch2 = {id:null, x:null};
+  function touchRelX(t){
+    const rect = stageEl.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (t.clientX - rect.left) / rect.width));
+  }
+  // Only claim touches while playing: calling preventDefault on touchstart
+  // elsewhere would swallow the synthesized click on the Start/Retry buttons.
+  stageEl.addEventListener('touchstart', e => {
+    if(state !== 'playing') return;
+    for(const t of e.changedTouches){
+      const rx = touchRelX(t);
+      if(rx < 0.5 && touch1.id === null){ touch1.id = t.identifier; touch1.x = rx; }
+      else if(rx >= 0.5 && touch2.id === null){ touch2.id = t.identifier; touch2.x = rx; }
+    }
+    e.preventDefault();
+  }, {passive:false});
+  stageEl.addEventListener('touchmove', e => {
+    if(state !== 'playing') return;
+    for(const t of e.changedTouches){
+      if(t.identifier === touch1.id) touch1.x = touchRelX(t);
+      else if(t.identifier === touch2.id) touch2.x = touchRelX(t);
+    }
+    e.preventDefault();
+  }, {passive:false});
+  function touchEndHandler(e){
+    for(const t of e.changedTouches){
+      if(t.identifier === touch1.id){ touch1.id = null; touch1.x = null; }
+      else if(t.identifier === touch2.id){ touch2.id = null; touch2.x = null; }
+    }
+  }
+  stageEl.addEventListener('touchend', touchEndHandler);
+  stageEl.addEventListener('touchcancel', touchEndHandler);
+
   function readAxisX(gp){
     if(!gp) return 0;
     let x = gp.axes[0] || 0;
@@ -389,16 +464,23 @@
   const AIM_SPEED = 0.85; // normalized units/sec at full stick
 
   // label: 'P1' | 'P2'; statusEl/chargeWrapEl/chargeFillEl: DOM nodes for feedback
-  function updatePlayer(p, dt, axisX, held, label){
+  // touchX: normalized 0..1 position of this player's active touch, or
+  // null if they aren't touching the screen right now (phone controls).
+  function updatePlayer(p, dt, axisX, held, label, touchX){
     if(p.pulse > 0) p.pulse -= dt*3;
 
     if(p.state === 'aim'){
-      // moving shifts the whole rig (rod + angler), not just the lure end
-      let dx = axisX;
-      if(label === 'P1'){ if(keys['KeyA']) dx -= 1; if(keys['KeyD']) dx += 1; }
-      else { if(keys['ArrowLeft']) dx -= 1; if(keys['ArrowRight']) dx += 1; }
-      dx = Math.max(-1, Math.min(1, dx));
-      p.x = Math.max(0.04, Math.min(0.96, p.x + dx*AIM_SPEED*dt));
+      if(touchX !== null && touchX !== undefined){
+        // touch sets position directly (where you touch is where you aim)
+        p.x = Math.max(0.04, Math.min(0.96, touchX));
+      } else {
+        // moving shifts the whole rig (rod + angler), not just the lure end
+        let dx = axisX;
+        if(label === 'P1'){ if(keys['KeyA']) dx -= 1; if(keys['KeyD']) dx += 1; }
+        else { if(keys['ArrowLeft']) dx -= 1; if(keys['ArrowRight']) dx += 1; }
+        dx = Math.max(-1, Math.min(1, dx));
+        p.x = Math.max(0.04, Math.min(0.96, p.x + dx*AIM_SPEED*dt));
+      }
 
       if(held && !p.prevHeld){ p.isCharging = true; p.charge = 0; }
       if(p.isCharging){
@@ -534,7 +616,26 @@
     }
   }
 
+  function drawCloud(cx, cy, r){
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.arc(cx - r*1.1, cy + r*0.25, r*0.75, 0, Math.PI*2);
+    ctx.arc(cx + r*1.1, cy + r*0.3, r*0.7, 0, Math.PI*2);
+    ctx.rect(cx - r*1.5, cy + r*0.3, r*3, r*0.7);
+    ctx.fill();
+  }
+
   function drawPond(){
+    // sky: slow-drifting clouds above the horizon
+    const tm = performance.now()/1000;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    [[0.15,0.10,0.045,6],[0.55,0.15,0.035,9],[0.85,0.08,0.05,7]].forEach(c=>{
+      const drift = ((c[0] + tm*c[3]/1000) % 1.3) - 0.15;
+      drawCloud(canvas.width*drift, canvas.height*c[1], canvas.width*c[2]);
+    });
+    ctx.restore();
+
     // a few depth guide-lines (ripples), closer together toward the horizon
     ctx.save();
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -604,17 +705,28 @@
   function drawRig(p){
     // angler's stand icon at the near edge
     const stand = project(p.x, 0);
+    const size = canvas.width * 0.2;
+    const bob = Math.sin(performance.now()/450 + (p.homeX*9)) * size*0.012;
     ctx.save();
-    ctx.translate(stand.x, stand.y);
+    ctx.translate(stand.x, stand.y + bob);
+    // little boat in the player's color, with the cat standing in it
+    const hw = size*0.55, hy = size*0.26;
     ctx.beginPath();
-    ctx.arc(0,0,16,0,Math.PI*2);
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = 0.9;
+    ctx.moveTo(-hw, hy);
+    ctx.quadraticCurveTo(0, hy + size*0.5, hw, hy);
+    ctx.closePath();
+    ctx.fillStyle = '#c98a4b';
     ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#fff';
-    ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-hw*0.92, hy, hw*1.84, size*0.06);
+    const img = CAT_SRC[p.cat];
+    if(img && img.complete && img.naturalWidth){
+      ctx.drawImage(img, -size/2, hy - size*0.92, size, size);
+    } else {
+      ctx.beginPath(); ctx.arc(0, hy - size*0.4, size*0.25, 0, Math.PI*2);
+      ctx.fillStyle = p.color; ctx.fill();
+    }
     ctx.restore();
 
     // lure / hook marker
@@ -654,6 +766,9 @@
   let state = 'title'; // title -> countdown -> playing -> result
   let timeLeft = GAME_SECONDS;
   let lastTs = null;
+  let prevAny = false;
+  let resultAt = 0;
+  let resultTimer = null;
   let countdownVal = 3;
   let countdownTimer = null;
 
@@ -667,10 +782,10 @@
     const gp2 = pads[1] || null;
 
     if(state === 'playing'){
-      const held1 = anyButtonPressed(gp1) || keys['Space'];
-      const held2 = anyButtonPressed(gp2) || keys['Enter'];
-      updatePlayer(P1, dt, readAxisX(gp1), held1, 'P1');
-      updatePlayer(P2, dt, readAxisX(gp2), held2, 'P2');
+      const held1 = anyButtonPressed(gp1) || keys['Space'] || touch1.id !== null;
+      const held2 = anyButtonPressed(gp2) || keys['Enter'] || touch2.id !== null;
+      updatePlayer(P1, dt, readAxisX(gp1), held1, 'P1', touch1.x);
+      updatePlayer(P2, dt, readAxisX(gp2), held2, 'P2', touch2.x);
       updateStatusUI(P1, statusEl1, chargeWrap1, chargeFill1);
       updateStatusUI(P2, statusEl2, chargeWrap2, chargeFill2);
 
@@ -682,7 +797,18 @@
         endGame();
       }
       updateTimerUI();
+    } else {
+      // attract mode: fish keep swimming behind the title/result screens, and
+      // any controller button / key starts the game (signage has no mouse)
+      updateFish(dt);
+      const anyNow = anyButtonPressed(gp1) || anyButtonPressed(gp2) || keys['Space'] || keys['Enter'];
+      if(anyNow && !prevAny){
+        if(state === 'title') startCountdown();
+        else if(state === 'result' && performance.now() - resultAt > 1500) startCountdown();
+      }
+      prevAny = anyNow;
     }
+    if(state === 'playing') prevAny = true;
 
     draw();
     requestAnimationFrame(loop);
@@ -693,7 +819,16 @@
     document.getElementById('timerBarFill').style.width = (timeLeft/GAME_SECONDS*100) + '%';
   }
 
+  function toTitle(){
+    clearTimeout(resultTimer);
+    document.getElementById('resultScreen').classList.add('hidden');
+    document.getElementById('titleScreen').classList.remove('hidden');
+    state = 'title';
+  }
+
   function startCountdown(){
+    clearTimeout(resultTimer);
+    document.getElementById('resultScreen').classList.add('hidden');
     document.getElementById('titleScreen').classList.add('hidden');
     document.getElementById('countdownScreen').classList.remove('hidden');
     countdownVal = 3;
@@ -736,13 +871,13 @@
     document.getElementById('resultWinner').textContent = winnerText;
     document.getElementById('resultWinner').classList.add('winner');
     document.getElementById('resultScreen').classList.remove('hidden');
+    resultAt = performance.now();
+    // nobody at the signage? drift back to the attract screen
+    resultTimer = setTimeout(toTitle, 15000);
   }
 
   document.getElementById('startBtn').addEventListener('click', startCountdown);
-  document.getElementById('retryBtn').addEventListener('click', () => {
-    document.getElementById('resultScreen').classList.add('hidden');
-    startCountdown();
-  });
+  document.getElementById('retryBtn').addEventListener('click', startCountdown);
 
   requestAnimationFrame(loop);
 })();
