@@ -178,13 +178,11 @@
     <div class="ribbon" id="tRibbon"></div>
     <h1 class="logo"><span class="l1" id="tTitle1"></span><span class="l2" id="tTitle2"></span></h1>
     <p class="catch" id="tCatch"></p>
-    <div class="steps" id="tSteps"></div>
     <div class="wordsHint" id="tWords"></div>
     <p class="catch small" id="tCoop"></p>
     </div>
     <button class="bigbtn pulse" id="startBtn"></button>
     <small class="note" id="gpStatus">コントローラー未接続（ボタンを一度おすと認識します）</small>
-    <small class="note" id="tKeys"></small>
     <small class="note" id="playCount"></small>
   </div>
 
@@ -265,10 +263,8 @@
   const T = CFG.text;
   $('tRibbon').textContent = T.ribbon; $('tTitle1').textContent = T.title1; $('tTitle2').textContent = T.title2;
   $('tCatch').innerHTML = T.catch; $('tCoop').textContent = T.coop; $('startBtn').textContent = T.start;
-  $('retryBtn').textContent = T.retry; $('tKeys').textContent = T.keysNote; $('promoText').innerHTML = T.promo;
+  $('retryBtn').textContent = T.retry; $('promoText').innerHTML = T.promo;
   if(CFG.images.promo) $('promoImg').src = CFG.images.promo; else $('promoImg').remove();
-  $('tSteps').innerHTML = T.steps.map((s,i) =>
-    `<div class="step"><div class="ico">${s.icon}</div><span class="num">${i+1}</span><div class="txt">${s.text}</div></div>`).join('');
   $('tWords').innerHTML = SPECIALS.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('')
     + NORMALS.slice(0,2).map(w => `<span class="chip">${w.text} +${w.bonus}</span>`).join('');
 
@@ -326,7 +322,6 @@
       case 'go':     tone(990,.4,'square',.1); tone(1320,.4,'triangle',.08); break;
       case 'tick':   tone(1000,.05,'square',.06); break;
       case 'end':    tone(1800,.5,'square',.08,0,1500); tone(1800,.5,'square',.08,.55,1300); break;
-      case 'swap':   [660,880,1175,1568].forEach((f,i)=>tone(f,.1,'triangle',.1,i*.05)); noise(.3,.12,0,3000,8000,'highpass'); break;
     }
   }
   function rumble(gp, ms, strong){
@@ -889,48 +884,9 @@
     }
   }
 
-  // ---------- くるりん swap: boats passing each other ----------
-  // When the boats get close, the one that's moving swings out onto the water
-  // (further away = higher up and a bit smaller) and goes round behind the
-  // other boat, like boats really pass. The moment they've swapped sides,
-  // both cats do a little spin.
-  const HOP_RANGE = .24;
-  let swapSign = 0;
-  function updateSwap(dt){
-    if(P.length < 2) return;
-    const a = P[0], b = P[1], d = a.x - b.x, sign = Math.sign(d);
-    const near = Math.abs(d) < HOP_RANGE;
-    // who's hopping: whoever is moving (faster) while they're close
-    if(near){
-      if(a.hopper == null && b.hopper == null){
-        const m = Math.abs(a.vx) >= Math.abs(b.vx) ? a : b;
-        if(Math.abs(m.vx) > .01){ m.hopper = true; (m === a ? b : a).hopper = false; }
-      }
-    } else { a.hopper = b.hopper = null; }
-    if(swapSign && sign && sign !== swapSign){
-      P.forEach(p => { p.spin = .55; });
-      const mid = project((a.x + b.x)/2, 0);
-      pop('くるりん♪', mid.x, mid.y - W*.42, {size:.08, color:'#ff8fab', stroke:'#fff', life:1});
-      sfx('swap');
-      for(let i=0;i<18;i++) parts.push({ x:mid.x, y:mid.y - W*.25, vx:rand(-1,1)*W*.35, vy:-rand(.2,.8)*W*.4, g:W*.5, life:rand(.5,.9), t:0,
-        size:W*rand(.008,.014), color:['#ffd43b','#ff8fab','#fff','#74c0fc'][i%4], rect:true, rot:rand(0,6) });
-    }
-    if(sign) swapSign = sign;
-  }
-  // 0 = normal, 1 = furthest out on the water (passing right behind the other boat)
-  function passAmount(p){
-    if(!p.hopper) return 0;
-    const o = P[1-p.i]; if(!o) return 0;
-    const k = 1 - Math.min(1, Math.abs(p.x - o.x)/HOP_RANGE);
-    return Math.sin(k*Math.PI/2);
-  }
-
   function drawRig(p, now){
     const base = project(p.x, 0), size = W*.27;
-    const pass = passAmount(p);
-    const bx = base.x, by = base.y + H*.05 + Math.sin(now/450 + p.i*2)*W*.004 - pass*size*.68;
-    // further out on the water = smaller (scaled around the boat)
-    ctx.save(); const ps = 1 - pass*.2; ctx.translate(bx, by); ctx.scale(ps, ps); ctx.translate(-bx, -by);
+    const bx = base.x, by = base.y + H*.05 + Math.sin(now/450 + p.i*2)*W*.004;
     // rod (and the cat's lean) points toward the middle of the pond, wherever the boat is
     p.side = p.side || (p.i === 0 ? 1 : -1);
     if(p.x < .45) p.side = 1; else if(p.x > .55) p.side = -1;
@@ -978,7 +934,6 @@
       if(p.st === 'reel'){ rot = -side*(p.pull > 0 ? .16 : .06); if(p.pull > 0) ox = Math.sin(now/30)*size*.025; }
       if(p.bounce > 0){ oy -= Math.sin(p.bounce*Math.PI)*size*.06; }
       if(p.jump > 0){ const k = 1 - p.jump/.7; oy -= Math.sin(k*Math.PI)*size*.35; rot += Math.sin(k*Math.PI*2)*.15; }
-      if(p.spin > 0){ const k = 1 - p.spin/.55; rot += k*Math.PI*2*side; oy -= Math.sin(k*Math.PI)*size*.12; }
       ctx.save(); ctx.translate(bx + ox, by - size*.4 + oy); ctx.rotate(rot); ctx.scale(sx, sy);
       ctx.drawImage(p.cat, -size*.45, -size*.45 - (1-sy)*size*.45, size*.9, size*.9);
       ctx.restore();
@@ -1005,7 +960,6 @@
       ctx.fillStyle = g; ctx.fillRect(gx-gw/2, gy + gh*(1-p.charge), gw, gh*p.charge);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = W*.004; ctx.strokeRect(gx-gw/2, gy, gw, gh);
     }
-    ctx.restore();
   }
 
   function wrapText(text, maxW){
@@ -1052,7 +1006,7 @@
     order.forEach(drawFish);
     order.forEach(f => drawTag(f, need, now));
     P.forEach(p => { if(p.st !== 'aim') drawFloat(p, now); });
-    P.slice().sort((x,y) => (y.hopper ? 1 : 0) - (x.hopper ? 1 : 0)).forEach(p => drawRig(p, now));
+    P.forEach(p => drawRig(p, now));
     drawParts();
     drawPops();
     ctx.restore();
@@ -1148,7 +1102,6 @@
   }
   function startPlaying(){
     P.forEach(resetPlayer);
-    P.forEach(p => { p.spin = 0; p.hopper = null; p.vx = 0; }); swapSign = 0;
     score = 0; $('score').textContent = '0'; firstDone = false; caughtCount = {};
     clearBanners();
     mode = 'playing';
@@ -1191,12 +1144,8 @@
     if(mode === 'playing'){
       P.forEach((p,i) => {
         const held = anyBtn(gp[i]) || (i === 0 ? keys.Space : keys.Enter) || touch[i].id !== null;
-        const x0 = p.x;
         updatePlayer(p, dt, axisX(gp[i]), !!held, touch[i].x, gp[i]);
-        p.vx = dt > 0 ? (p.x - x0)/dt : 0;
-        if(p.spin > 0) p.spin = Math.max(0, p.spin - dt);
       });
-      updateSwap(dt);
       const before = Math.ceil(timeLeft);
       timeLeft -= dt;
       const after = Math.max(0, Math.ceil(timeLeft));
