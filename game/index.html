@@ -3,172 +3,128 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>おさかにゃ釣りバトル！</title>
+<title>おさかにゃ釣り</title>
 <style>
-  :root{
-    --seaDeep:#0b3d5c;
-    --seaMid:#1565a0;
-    --seaLight:#5bc0eb;
-    --sand:#ffe9b3;
-    --p1:#3399ff;
-    --p2:#ff5c5c;
-    --gold:#ffd43b;
-  }
+  :root{ --navy:#0b2f5e; --red:#e8262b; --gold:#ffd43b; --green:#24a865; }
   *{box-sizing:border-box;}
   html,body{
-    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
-    background:#000;
-    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
-    color:#fff;
-    touch-action:none;
-    user-select:none;
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Meiryo",sans-serif;
+    color:#fff; touch-action:none; user-select:none; -webkit-user-select:none;
   }
-  /* #stage is kept at a fixed 16:9 aspect ratio and centered (letterboxed)
-     regardless of the actual screen/window size, since this targets a
-     16:9 signage display. Size/position is computed in JS (fitStage). */
-  #stage{
-    position:absolute; top:0; left:0;
-    background:linear-gradient(180deg,#8fe0ff 0%, var(--seaLight) 30%, var(--seaMid) 70%, var(--seaDeep) 100%);
-    overflow:hidden;
-  }
-  canvas{
-    position:absolute; top:0; left:0; width:100%; height:100%; display:block;
-  }
-  .overlay{
-    position:absolute; inset:0; display:flex; flex-direction:column;
-    align-items:center; justify-content:flex-start; text-align:center;
-    background:rgba(5,30,50,0.55);
-    backdrop-filter:blur(2px);
-    z-index:10;
-    overflow-y:auto;
-    padding:28px 16px;
-  }
-  /* pushes content toward vertical center when it fits, without ever
-     clipping/hiding content it doesn't (narrow portrait screens) */
-  .overlay::before, .overlay::after{ content:""; flex:1 0 0; min-height:0; }
-  .hidden{display:none !important;}
-  .overlay h1{
-    font-size:clamp(28px,6vw,56px);
-    margin:0 0 .2em;
-    text-shadow:0 3px 0 rgba(0,0,0,.25);
-  }
-  .overlay p{ font-size:clamp(14px,2.4vw,20px); line-height:1.8; margin:.4em 0; }
-  .players-howto{
-    display:flex; gap:28px; margin:18px 0 26px; flex-wrap:wrap; justify-content:center;
-  }
-  .how-card{
-    background:rgba(255,255,255,.12); border-radius:16px; padding:14px 20px;
-    border:2px solid rgba(255,255,255,.35); min-width:200px;
-  }
-  .how-card.p1{ border-color:var(--p1); }
-  .how-card.p2{ border-color:var(--p2); }
-  .how-card b{ font-size:18px; }
-  button.bigbtn{
-    font-size:clamp(18px,3vw,26px);
-    padding:.7em 2em;
-    border-radius:999px;
-    border:none;
-    background:linear-gradient(180deg,#ffe066,var(--gold));
-    color:#5c3d00;
-    font-weight:900;
-    cursor:pointer;
-    box-shadow:0 6px 0 #c99a00, 0 10px 18px rgba(0,0,0,.3);
-    transition:transform .08s;
-  }
-  button.bigbtn:active{ transform:translateY(4px); box-shadow:0 2px 0 #c99a00; }
-  #hud{
-    position:absolute; top:0; left:0; width:100%; padding:14px 18px;
-    display:flex; justify-content:space-between; align-items:flex-start;
-    z-index:5; pointer-events:none;
-  }
-  .score-box{
-    display:flex; align-items:center; gap:10px;
-    background:rgba(0,0,0,.35); border-radius:14px; padding:8px 16px;
-    border:3px solid transparent;
-  }
-  .score-box.p1{ border-color:var(--p1); }
-  .score-box.p2{ border-color:var(--p2); }
-  .score-box .label{ font-size:14px; opacity:.85; }
-  .score-box .num{ font-size:clamp(22px,4vw,34px); font-weight:900; min-width:1.6em; text-align:right; }
-  .letters{
-    display:flex; gap:4px; margin-top:2px;
-  }
-  .letters span{
-    width:22px; height:22px; border-radius:6px;
-    display:flex; align-items:center; justify-content:center;
-    font-size:14px; font-weight:700;
-    background:rgba(255,255,255,.15);
-    color:rgba(255,255,255,.4);
-  }
-  .letters span.got{ background:var(--gold); color:#5c3d00; }
-  .status{
-    margin-top:4px; font-size:12px; font-weight:700; opacity:.9;
-    min-height:1.4em;
-  }
-  .chargeBarBg{
-    width:100%; height:6px; background:rgba(0,0,0,.3); border-radius:4px;
-    overflow:hidden; margin-top:3px; display:none;
-  }
-  .chargeBarBg.show{ display:block; }
-  .chargeBarFill{ height:100%; width:0%; background:var(--gold); }
-  #timerWrap{
-    position:absolute; top:14px; left:50%; transform:translateX(-50%);
-    text-align:center; z-index:5; pointer-events:none;
-  }
-  #timerNum{ font-size:clamp(28px,5vw,46px); font-weight:900; text-shadow:0 3px 0 rgba(0,0,0,.3); }
-  #timerBarBg{
-    width:min(70vw,460px); height:10px; background:rgba(0,0,0,.35); border-radius:6px; overflow:hidden; margin-top:4px;
-  }
-  #timerBarFill{
-    height:100%; width:100%; background:linear-gradient(90deg,#51cf66,#ffd43b,#ff5c5c); transition:width .2s linear;
-  }
-  #toast{
-    position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) scale(0);
-    font-size:clamp(20px,4vw,32px); font-weight:900; color:var(--gold);
-    text-shadow:0 2px 0 rgba(0,0,0,.4); z-index:6; pointer-events:none;
-    transition:transform .15s ease-out, opacity .4s ease-in;
-    opacity:0;
-  }
-  #toast.show{ transform:translate(-50%,-50%) scale(1); opacity:1; }
-  .result-row{
-    font-size:clamp(20px,4vw,30px); margin:6px 0; font-weight:700;
-  }
-  .result-row.winner{ color:var(--gold); font-size:clamp(26px,5vw,40px); }
-  small.note{ opacity:.75; font-size:12px; }
+  /* 9:16 portrait stage, letterboxed. --u = 1% of stage width (set in JS),
+     so everything scales the same on the 43" signage and on a phone. */
+  #stage{ position:absolute; top:0; left:0; overflow:hidden; --u:4px; background:#9fdcf7; }
+  canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .hidden{ display:none !important; }
 
-  /* ---- event look: matches the poster (bright sky/sea, bold navy+red) ---- */
-  #stage{ background:linear-gradient(180deg,#cdeeff 0%,#9fdcf7 12%,#45b9ea 21%,#1f93d4 52%,#0c62a3 100%); }
-  .overlay{ background:rgba(10,70,120,.38); backdrop-filter:none; }
-  .overlay h1.logo{ margin:.1em 0 .1em; line-height:1.05; display:flex; flex-direction:column; align-items:center; }
-  .logo span{ color:#0b2f5e; font-weight:900;
-    -webkit-text-stroke:.14em #fff; paint-order:stroke fill; text-shadow:0 .06em 0 rgba(0,0,0,.25); }
-  .logo .l1{ font-size:clamp(46px,17vw,150px); }
-  .logo .l2{ font-size:clamp(34px,12vw,110px); color:#e8262b; }
-  .ribbon{ background:linear-gradient(180deg,#ffe35a,#ffc928); color:#d6141b; font-weight:900;
-    font-size:clamp(18px,5.2vw,44px); padding:.25em 1.4em; border-radius:12px; margin-bottom:.4em;
-    -webkit-text-stroke:.1em #fff; paint-order:stroke fill; box-shadow:0 5px 0 #c99a00, 0 8px 14px rgba(0,0,0,.25); }
-  .overlay p.catch{ font-size:clamp(18px,5vw,40px); font-weight:900; color:#fff; line-height:1.5;
-    text-shadow:0 2px 0 #0b2f5e,0 0 8px rgba(11,47,94,.8); margin:.4em 0; }
-  .overlay p.catch b{ color:#ffe35a; }
-  .overlay p.catch.small{ font-size:clamp(14px,3.4vw,26px); }
-  .steps{ display:flex; gap:clamp(6px,2vw,18px); margin:.6em 0 .4em; justify-content:center; }
-  .step{ background:#fff; color:#0b2f5e; border-radius:18px; padding:.6em .7em; width:clamp(92px,27vw,230px);
-    box-shadow:0 5px 0 rgba(11,47,94,.35); font-weight:900; }
-  .step .ico{ font-size:clamp(24px,7vw,56px); }
-  .step .stepn{ display:inline-block; background:#e8262b; color:#fff; width:1.7em; height:1.7em; line-height:1.7em;
-    border-radius:50%; font-size:clamp(12px,3vw,24px); margin:.1em 0; }
-  .step .stept{ font-size:clamp(12px,3.3vw,26px); line-height:1.35; }
-  button.bigbtn{ font-size:clamp(18px,5vw,40px); margin-top:.4em; }
-  button.bigbtn.pulse{ animation:pulse 1.2s ease-in-out infinite; }
+  /* ---------- HUD ---------- */
+  #hud{ position:absolute; top:0; left:0; right:0; padding:calc(var(--u)*2.2) calc(var(--u)*2.2) 0; z-index:5; pointer-events:none; }
+  #topbar{ display:flex; align-items:center; gap:calc(var(--u)*2); }
+  #timer{ flex:none; width:calc(var(--u)*17); height:calc(var(--u)*17); border-radius:50%;
+    background:#fff; border:calc(var(--u)*1.1) solid var(--navy); color:var(--navy);
+    font-size:calc(var(--u)*8); font-weight:900; display:flex; align-items:center; justify-content:center; }
+  #timer.hurry{ color:var(--red); border-color:var(--red); animation:pulse .5s infinite; }
+  #scoreBox{ flex:1; background:#fff; border:calc(var(--u)*1.1) solid var(--navy); border-radius:calc(var(--u)*4);
+    display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*3); padding:calc(var(--u)*1) calc(var(--u)*2); }
+  #scoreBox .lbl{ font-size:calc(var(--u)*4.2); font-weight:900; color:var(--navy); line-height:1.2; }
+  #score{ font-size:calc(var(--u)*11); font-weight:900; color:var(--red); line-height:1; }
+  #scoreBox .pt{ font-size:calc(var(--u)*4.5); font-weight:900; color:var(--navy); }
+  #score.bump{ animation:pop .35s; }
+
+  #cards{ display:flex; gap:calc(var(--u)*1.5); margin-top:calc(var(--u)*2); }
+  .card{ flex:1; background:#fff; border-radius:calc(var(--u)*2.6); border:calc(var(--u)*.8) solid var(--navy);
+    padding:calc(var(--u)*1.1) calc(var(--u)*.6); text-align:center; box-shadow:0 calc(var(--u)*.8) 0 rgba(11,47,94,.35); }
+  .card.special{ flex:1.6; }
+  .card.local{ border-color:var(--green); background:#ecfbf2; }
+  .card.title{ border-color:var(--red); background:#fff1ee; }
+  .card .tag{ font-size:calc(var(--u)*2.8); font-weight:900; color:var(--navy); }
+  .card.local .tag{ color:var(--green); } .card.title .tag{ color:var(--red); }
+  .card .slots{ display:flex; justify-content:center; gap:calc(var(--u)*.6); margin:calc(var(--u)*.7) 0; }
+  .slot{ width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); border-radius:calc(var(--u)*1.3);
+    border:calc(var(--u)*.45) dashed #9ab3c9; background:#fff; color:rgba(11,47,94,.28);
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:calc(var(--u)*4.4); }
+  .slot.on{ background:var(--gold); color:#5c3d00; border:calc(var(--u)*.45) solid #c99a00; }
+  .slot.pop{ animation:pop .45s; }
+  .card .bonus{ font-size:calc(var(--u)*3.4); font-weight:900; color:var(--red); }
+  .card.done{ background:#fff6c2; border-color:#e0a800; animation:pulseBig .45s ease-in-out 3; }
+  #subrow{ margin-top:calc(var(--u)*1.4); display:flex; align-items:flex-start; flex-direction:column; gap:calc(var(--u)*.8); }
+  .chiprow{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*1); align-items:center; font-size:calc(var(--u)*3.2); font-weight:900;
+    color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  .chiprow:not(:empty){ align-self:flex-start; background:rgba(11,47,94,.72); border-radius:999px; padding:calc(var(--u)*.6) calc(var(--u)*1.6); }
+  .chip{ background:#fff; color:var(--navy); border-radius:999px; padding:calc(var(--u)*.3) calc(var(--u)*2); text-shadow:none;
+    border:calc(var(--u)*.4) solid var(--navy); }
+  .chip.local{ background:var(--green); border-color:var(--green); color:#fff; }
+  .chip.title{ background:var(--red); border-color:var(--red); color:#fff; }
+  .chip.stock{ background:#fff8d0; border-color:#e0a800; }
+
+  /* ---------- banners ---------- */
+  #banner{ position:absolute; left:0; right:0; top:38%; display:flex; justify-content:center; z-index:8; pointer-events:none; }
+  .bn{ animation:bnIn .32s cubic-bezier(.2,1.6,.4,1); }
+  .bn.catch{ display:flex; align-items:center; gap:calc(var(--u)*2.4); background:#fff; border:calc(var(--u)*.9) solid var(--navy);
+    border-radius:calc(var(--u)*4); padding:calc(var(--u)*1.6) calc(var(--u)*3.2); box-shadow:0 calc(var(--u)*1.2) 0 rgba(11,47,94,.35); }
+  .bn.catch img{ width:calc(var(--u)*20); height:calc(var(--u)*15); object-fit:contain; }
+  .bn-name{ font-size:calc(var(--u)*6); font-weight:900; color:var(--navy); }
+  .bn-pts{ font-size:calc(var(--u)*6.5); font-weight:900; color:var(--red); }
+  .bn-letter{ width:calc(var(--u)*12); height:calc(var(--u)*12); border-radius:50%; background:#fff; border:calc(var(--u)*1.3) solid var(--red);
+    display:flex; align-items:center; justify-content:center; font-size:calc(var(--u)*7.5); font-weight:900; color:var(--navy); }
+  .bn.word{ text-align:center; background:linear-gradient(180deg,#ffe35a,#ffc928); border:calc(var(--u)*1) solid #fff;
+    border-radius:calc(var(--u)*5); padding:calc(var(--u)*2) calc(var(--u)*7);
+    box-shadow:0 calc(var(--u)*1.3) 0 #c99a00, 0 calc(var(--u)*2) calc(var(--u)*5) rgba(0,0,0,.35); }
+  .bn.word.local{ background:linear-gradient(180deg,#63e394,#1f9a5b); box-shadow:0 calc(var(--u)*1.3) 0 #136b3d,0 calc(var(--u)*2) calc(var(--u)*5) rgba(0,0,0,.35); }
+  .bn.word.title{ background:linear-gradient(180deg,#ff7d70,#e8262b); box-shadow:0 calc(var(--u)*1.3) 0 #9e1216,0 calc(var(--u)*2) calc(var(--u)*5) rgba(0,0,0,.35); }
+  .bn.word .bn-tag{ font-size:calc(var(--u)*5.6); font-weight:900; color:#c40f16; }
+  .bn.word.local .bn-tag, .bn.word.title .bn-tag{ color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .bn-word{ font-size:calc(var(--u)*15); font-weight:900; color:var(--navy); line-height:1.15;
+    -webkit-text-stroke:calc(var(--u)*1.3) #fff; paint-order:stroke fill; }
+  .bn.word .bn-pts{ font-size:calc(var(--u)*9); color:#fff; -webkit-text-stroke:calc(var(--u)*1) var(--navy); paint-order:stroke fill; }
+
+  /* ---------- overlays ---------- */
+  .overlay{ position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    text-align:center; overflow-y:auto; padding:calc(var(--u)*5) calc(var(--u)*4); background:rgba(8,60,110,.42); }
+  .overlay::before, .overlay::after{ content:""; flex:1 0 0; min-height:0; }
+  .ribbon{ background:linear-gradient(180deg,#ffe35a,#ffc928); color:#d6141b; font-weight:900; font-size:calc(var(--u)*6);
+    padding:calc(var(--u)*1) calc(var(--u)*6); border-radius:calc(var(--u)*2.5); -webkit-text-stroke:calc(var(--u)*.6) #fff; paint-order:stroke fill;
+    box-shadow:0 calc(var(--u)*1) 0 #c99a00; }
+  h1.logo{ margin:calc(var(--u)*1) 0; line-height:1.02; display:flex; flex-direction:column; align-items:center; }
+  .logo span{ font-weight:900; color:var(--navy); -webkit-text-stroke:calc(var(--u)*2.2) #fff; paint-order:stroke fill;
+    text-shadow:0 calc(var(--u)*1) 0 rgba(0,0,0,.25); }
+  .logo .l1{ font-size:calc(var(--u)*16); }
+  .logo .l2{ font-size:calc(var(--u)*14); color:var(--red); }
+  p.catch{ word-break:keep-all; overflow-wrap:anywhere; font-size:calc(var(--u)*6.4); font-weight:900; line-height:1.45; margin:calc(var(--u)*1) 0;
+    text-shadow:0 calc(var(--u)*.5) 0 var(--navy), 0 0 calc(var(--u)*2) rgba(11,47,94,.8); }
+  p.catch b{ color:var(--gold); }
+  p.catch.small{ font-size:calc(var(--u)*4.6); }
+  .steps{ display:flex; gap:calc(var(--u)*2); margin:calc(var(--u)*2) 0; }
+  .step{ width:calc(var(--u)*29); background:#fff; color:var(--navy); border-radius:calc(var(--u)*3.5); padding:calc(var(--u)*2) calc(var(--u)*1);
+    box-shadow:0 calc(var(--u)*1) 0 rgba(11,47,94,.35); font-weight:900; }
+  .step .ico{ font-size:calc(var(--u)*10); line-height:1.2; }
+  .step .num{ display:inline-block; width:calc(var(--u)*6); height:calc(var(--u)*6); line-height:calc(var(--u)*6); border-radius:50%;
+    background:var(--red); color:#fff; font-size:calc(var(--u)*3.8); }
+  .step .txt{ font-size:calc(var(--u)*3.6); line-height:1.4; margin-top:calc(var(--u)*.8); word-break:keep-all; overflow-wrap:anywhere; }
+  .wordsHint{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*1.4); justify-content:center; margin:calc(var(--u)*1.5) 0; }
+  .wordsHint .chip{ font-size:calc(var(--u)*4.4); font-weight:900; }
+  button.bigbtn{ margin-top:calc(var(--u)*3); font:inherit; font-size:calc(var(--u)*6); font-weight:900; color:#5c3d00;
+    padding:calc(var(--u)*2.6) calc(var(--u)*7); border:none; border-radius:999px; cursor:pointer;
+    background:linear-gradient(180deg,#ffe066,var(--gold)); box-shadow:0 calc(var(--u)*1.4) 0 #c99a00, 0 calc(var(--u)*2.5) calc(var(--u)*4) rgba(0,0,0,.3); }
+  button.pulse{ animation:pulse 1.2s ease-in-out infinite; }
+  small.note{ word-break:keep-all; overflow-wrap:anywhere; display:block; margin-top:calc(var(--u)*2); font-size:calc(var(--u)*2.8); opacity:.9; text-shadow:0 1px 3px rgba(0,0,0,.7); line-height:1.5; }
+  #countNum{ font-size:calc(var(--u)*40); font-weight:900; color:#fff; -webkit-text-stroke:calc(var(--u)*2.4) var(--navy); paint-order:stroke fill; }
+  .rank, .promo, button.bigbtn, .resultScore, .bn-name{ word-break:keep-all; overflow-wrap:anywhere; }
+  .rank{ font-size:calc(var(--u)*7.5); font-weight:900; color:var(--gold); text-shadow:0 calc(var(--u)*.6) 0 var(--navy); margin:calc(var(--u)*1) 0; }
+  .rank .medal{ font-size:calc(var(--u)*18); display:block; line-height:1.1; }
+  .resultScore{ background:#fff; color:var(--navy); border-radius:calc(var(--u)*4); padding:calc(var(--u)*1.5) calc(var(--u)*6);
+    font-weight:900; font-size:calc(var(--u)*5); border:calc(var(--u)*1) solid var(--navy); }
+  .resultScore #finalScore{ font-size:calc(var(--u)*13); color:var(--red); margin:0 calc(var(--u)*1.5); }
+  .promo{ margin-top:calc(var(--u)*2.5); background:rgba(255,255,255,.95); color:var(--navy); border-radius:calc(var(--u)*3);
+    padding:calc(var(--u)*2) calc(var(--u)*3); font-size:calc(var(--u)*4); font-weight:900; line-height:1.5; display:flex; align-items:center; gap:calc(var(--u)*2); }
+  .promo img{ width:calc(var(--u)*24); height:auto; border-radius:calc(var(--u)*1.5); }
+  .promo b{ color:var(--red); }
+
   @keyframes pulse{ 50%{ transform:scale(1.06); } }
-  .overlay small.note{ color:#fff; opacity:.85; margin-top:.5em; text-shadow:0 1px 3px rgba(0,0,0,.6); }
-  .score-box{ background:rgba(255,255,255,.92); color:#0b2f5e; border-width:4px; }
-  .score-box .label{ font-weight:900; opacity:1; }
-  .score-box .avatar{ width:clamp(34px,9vw,70px); height:auto; }
-  .letters span{ background:rgba(11,47,94,.12); color:rgba(11,47,94,.4); }
-  .letters span.got{ background:var(--gold); color:#5c3d00; }
-  .status{ color:#0b2f5e; }
-  #timerNum{ color:#fff; -webkit-text-stroke:.12em #0b2f5e; paint-order:stroke fill; }
+  @keyframes pulseBig{ 50%{ transform:scale(1.08); } }
+  @keyframes pop{ 0%{transform:scale(.4);} 70%{transform:scale(1.25);} 100%{transform:scale(1);} }
+  @keyframes bnIn{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
 </style>
 </head>
 <body>
@@ -176,709 +132,817 @@
   <canvas id="game"></canvas>
 
   <div id="hud" class="hidden">
-    <div class="score-box p1">
-      <img class="avatar" src="../assets/cats/nyanta.png" alt="">
-      <div>
-        <div class="label">PLAYER 1</div>
-        <div class="num" id="score1">0</div>
-        <div class="letters" id="letters1"></div>
-        <div class="status" id="status1"></div>
-        <div class="chargeBarBg" id="chargeBarWrap1"><div class="chargeBarFill" id="chargeBar1"></div></div>
-      </div>
+    <div id="topbar">
+      <div id="timer">45</div>
+      <div id="scoreBox"><div class="lbl">ふたりの<br>合計</div><div id="score">0</div><div class="pt">点</div></div>
     </div>
-    <div class="score-box p2">
-      <img class="avatar" src="../assets/cats/nekosuke.png" alt="">
-      <div>
-        <div class="label">PLAYER 2</div>
-        <div class="num" id="score2">0</div>
-        <div class="letters" id="letters2"></div>
-        <div class="status" id="status2"></div>
-        <div class="chargeBarBg" id="chargeBarWrap2"><div class="chargeBarFill" id="chargeBar2"></div></div>
-      </div>
+    <div id="cards"></div>
+    <div id="subrow">
+      <div class="chiprow" id="madeRow"></div>
+      <div class="chiprow" id="stockRow"></div>
     </div>
   </div>
 
-  <div id="timerWrap" class="hidden">
-    <div id="timerNum">60</div>
-    <div id="timerBarBg"><div id="timerBarFill"></div></div>
-  </div>
-
-  <div id="toast"></div>
+  <div id="banner"></div>
 
   <div class="overlay" id="titleScreen">
-    <div class="ribbon">無料であそべる！</div>
-    <h1 class="logo"><span class="l1">おさかにゃ</span><span class="l2">釣りバトル！</span></h1>
-    <p class="catch">コーヒーを待つあいだに、<br><b>親子で30秒</b> あそぼう！</p>
-    <div class="steps">
-      <div class="step"><div class="ico">👈👉</div><div class="stepn">1</div><div class="stept">左右で<br>ねらう</div></div>
-      <div class="step"><div class="ico">⚡</div><div class="stepn">2</div><div class="stept2 stept">ボタンをためて<br>はなして投げる</div></div>
-      <div class="step"><div class="ico">🐟</div><div class="stepn">3</div><div class="stept">押し続けて<br>巻いてゲット！</div></div>
-    </div>
-    <p class="catch small">自分の文字で「<b>おさかにゃ</b>」が揃うとボーナス！</p>
-    <button class="bigbtn pulse" id="startBtn">ボタンを押してスタート！</button>
-    <small class="note" id="gpStatus">コントローラーが見つかりません（ボタンを一度押すと認識します）</small>
-    <small class="note">P1：A/D+スペース ／ P2：←→+Enter ／ スマホ：画面の左右半分をタッチ</small>
+    <div class="ribbon" id="tRibbon"></div>
+    <h1 class="logo"><span class="l1" id="tTitle1"></span><span class="l2" id="tTitle2"></span></h1>
+    <p class="catch" id="tCatch"></p>
+    <div class="steps" id="tSteps"></div>
+    <div class="wordsHint" id="tWords"></div>
+    <p class="catch small" id="tCoop"></p>
+    <button class="bigbtn pulse" id="startBtn"></button>
+    <small class="note" id="gpStatus">コントローラー未接続（ボタンを一度おすと認識します）</small>
+    <small class="note" id="tKeys"></small>
+    <small class="note" id="playCount"></small>
   </div>
 
-  <div class="overlay hidden" id="countdownScreen">
-    <h1 id="countdownNum">3</h1>
-  </div>
+  <div class="overlay hidden" id="countdownScreen"><div id="countNum">3</div></div>
 
   <div class="overlay hidden" id="resultScreen">
-    <h1>タイムアップ！</h1>
-    <div class="result-row" id="resultWinner"></div>
-    <div class="result-row">🔵 PLAYER 1：<span id="finalScore1">0</span>点</div>
-    <div class="result-row">🔴 PLAYER 2：<span id="finalScore2">0</span>点</div>
-    <p class="catch small">つぎの人もどうぞ！</p>
-    <button class="bigbtn pulse" id="retryBtn">ボタンを押してもういちど！</button>
+    <h1 class="logo"><span class="l2">おしまい！</span></h1>
+    <div class="rank" id="rank"></div>
+    <div class="resultScore">ふたりの合計<span id="finalScore">0</span>点</div>
+    <p class="catch small" id="finalFish"></p>
+    <div class="wordsHint" id="finalWords"></div>
+    <div class="promo"><img id="promoImg" alt=""><div id="promoText"></div></div>
+    <button class="bigbtn pulse" id="retryBtn"></button>
   </div>
 </div>
 
+<script src="config.js"></script>
 <script>
 (function(){
   "use strict";
+  const CFG = window.GAME_CONFIG;
+  const $ = id => document.getElementById(id);
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const rand = (a,b) => a + Math.random()*(b-a);
 
-  // ---------- setup ----------
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  // Signage target is a fixed 16:9 screen. We fit the largest possible
-  // 16:9 box into whatever window/screen we're actually shown on, and
-  // letterbox (black bars) the rest, so the game plays identically on
-  // the signage and on a laptop while debugging.
-  const stageEl = document.getElementById('stage');
-  const ASPECT = 9/16; // signage is a 16:9 panel mounted in portrait, so width:height is 9:16
+  // ================= stage / canvas =================
+  const canvas = $('game'), ctx = canvas.getContext('2d'), stageEl = $('stage');
+  const ASPECT = 9/16; // 43" signage mounted portrait
+  let W = 0, H = 0;
   function resize(){
-    const ww = window.innerWidth, wh = window.innerHeight;
+    const ww = innerWidth, wh = innerHeight;
     let w, h;
-    if(ww / wh > ASPECT){
-      h = wh; w = h * ASPECT;
-    } else {
-      w = ww; h = w / ASPECT;
-    }
-    stageEl.style.width = w + 'px';
-    stageEl.style.height = h + 'px';
-    stageEl.style.left = ((ww - w)/2) + 'px';
-    stageEl.style.top = ((wh - h)/2) + 'px';
-    canvas.width = Math.round(w);
-    canvas.height = Math.round(h);
+    if(ww/wh > ASPECT){ h = wh; w = h*ASPECT; } else { w = ww; h = w/ASPECT; }
+    Object.assign(stageEl.style, { width:w+'px', height:h+'px', left:((ww-w)/2)+'px', top:((wh-h)/2)+'px' });
+    stageEl.style.setProperty('--u', (w/100)+'px');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    W = w; H = h;
   }
-  window.addEventListener('resize', resize);
-  resize();
+  addEventListener('resize', resize); resize();
 
-  const FISH_FILES = ["aji","ebi","fugu","hirame","ika","kani","maguro","same","tai","tako"];
-  const FISH_SRC = {};
-  FISH_FILES.forEach(f => {
-    const img = new Image();
-    img.src = "../assets/fish/" + f + ".png";
-    FISH_SRC[f] = img;
+  // ================= assets (all from config.js) =================
+  function loadImg(src, onload){
+    if(!src) return null;
+    const i = new Image(); if(onload) i.onload = () => onload(i); i.src = src; return i;
+  }
+  const ready = i => !!i && i.complete && i.naturalWidth > 0;
+  // silhouette = the fish image filled with dark water color (a shadow under the surface)
+  function makeSil(img){
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(img,0,0); x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#073056'; x.fillRect(0,0,c.width,c.height);
+    return c;
+  }
+  const FISH = {}, SIL = {};
+  CFG.fish.forEach(f => {
+    FISH[f.id] = Object.assign({ tagLetter: f.letter }, f);
+    FISH[f.id].image = loadImg(f.img, img => { SIL[f.id] = makeSil(img); });
+  });
+  const FISH_IDS = Object.keys(FISH);
+  const CLS = CFG.classes;
+  const IMG = { bg: loadImg(CFG.images.background), boat: loadImg(CFG.images.boat), float: loadImg(CFG.images.float) };
+  const SND = {};
+  Object.keys(CFG.sounds||{}).forEach(k => { if(CFG.sounds[k]){ const a = new Audio(CFG.sounds[k]); a.preload = 'auto'; SND[k] = a; } });
+
+  const SPECIALS = CFG.words.special.map(w => ({ text:w.text, chars:[...w.text], bonus:w.bonus, kind:w.kind, tag:w.tag }));
+  const NORMALS = CFG.words.normal.map(w => {
+    const t = typeof w === 'string' ? w : w.text;
+    return { text:t, chars:[...t], bonus:(typeof w === 'object' && w.bonus) || [...t].length, kind:'normal', tag:CFG.words.normalTag };
   });
 
-  const CAT_SRC = {};
-  ["nyanta","nekosuke"].forEach(n=>{ const i=new Image(); i.src="../assets/cats/"+n+".png"; CAT_SRC[n]=i; });
+  // ================= static texts =================
+  const T = CFG.text;
+  $('tRibbon').textContent = T.ribbon; $('tTitle1').textContent = T.title1; $('tTitle2').textContent = T.title2;
+  $('tCatch').innerHTML = T.catch; $('tCoop').textContent = T.coop; $('startBtn').textContent = T.start;
+  $('retryBtn').textContent = T.retry; $('tKeys').textContent = T.keysNote; $('promoText').innerHTML = T.promo;
+  if(CFG.images.promo) $('promoImg').src = CFG.images.promo; else $('promoImg').remove();
+  $('tSteps').innerHTML = T.steps.map((s,i) =>
+    `<div class="step"><div class="ico">${s.icon}</div><span class="num">${i+1}</span><div class="txt">${s.text}</div></div>`).join('');
+  $('tWords').innerHTML = SPECIALS.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('')
+    + NORMALS.slice(0,2).map(w => `<span class="chip">${w.text} +${w.bonus}</span>`).join('');
 
-  const WORD = ["お","さ","か","に","ゃ"]; // おさかにゃ
-  const LETTER_POOL = []; // weighted, lots of duplicates for comeback room
-  WORD.forEach(ch => { for(let i=0;i<6;i++) LETTER_POOL.push(ch); });
-
-  const GAME_SECONDS = 30;
-  const MAX_FISH = 9;
-
-  // Depth model: 0 = right at the player (near shore), 1 = out at the
-  // horizon (far). x is also normalized 0..1 across the pond's width.
-  const MIN_CAST_DEPTH = 0.18;
-  const MAX_CAST_DEPTH = 1.0;
-  const CHARGE_TIME = 1.1;      // seconds of holding to reach full power
-  const REEL_SPEED = 0.45;      // depth/sec while reeling
-  const HOOK_X_TOL = 0.085;
-  const HOOK_DEPTH_TOL = 0.07;
-  const FISH_MIN_DEPTH = 0.28;
-  const FISH_MAX_DEPTH = 1.0;
-
-  function chargeToDepth(charge){
-    return MIN_CAST_DEPTH + charge * (MAX_CAST_DEPTH - MIN_CAST_DEPTH);
+  // ================= sound / rumble =================
+  let actx = null;
+  function initAudio(){
+    if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(actx && actx.state === 'suspended') actx.resume();
   }
-
-  // ---------- perspective projection ----------
-  // Maps normalized (xNorm 0..1, depth 0..1) to screen (x, y, scale),
-  // giving the pond a sense of depth: far = small & near the horizon,
-  // close = big & near the bottom (the player's side).
-  function project(xNorm, depth){
-    const t = Math.max(0, Math.min(1, depth));
-    const farY = canvas.height * 0.20;
-    const nearY = canvas.height * 0.93;
-    const farHalfW = canvas.width * 0.13;
-    const nearHalfW = canvas.width * 0.48;
-    const y = nearY + (farY - nearY) * t;
-    const halfW = nearHalfW + (farHalfW - nearHalfW) * t;
-    const cx = canvas.width / 2;
-    const x = cx + (xNorm - 0.5) * 2 * halfW;
-    const scale = 1.3 - t * 0.95;
-    return {x, y, scale};
+  ['keydown','touchstart','mousedown'].forEach(ev => addEventListener(ev, initAudio, {passive:true}));
+  function tone(freq, dur, type, vol, when){
+    if(!actx) return;
+    const t = actx.currentTime + (when||0), o = actx.createOscillator(), g = actx.createGain();
+    o.type = type||'triangle'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol||0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
   }
-
-  // ---------- players ----------
-  // The whole rig (angler + rod + line) sits at a single x; moving left/right
-  // shifts the whole thing together, it isn't just the lure sliding on its
-  // own. depth is 0 at the player and animates out during a cast.
-  const CAST_FLIGHT_TIME = 0.22; // seconds for the "fwip" out to the target depth
-  function newPlayer(color, homeX){
-    return {
-      color: color,
-      homeX: homeX,      // where this player resets to
-      x: homeX,          // current rig position (0..1)
-      depth: 0,          // 0 = at the player; >0 = out in the pond
-      state: 'aim',      // 'aim' | 'casting' | 'out' | 'reeling'
-      isCharging: false,
-      charge: 0,
-      castFrom: 0, castTo: 0, castTimer: 0,
-      hookedFish: null,
-      prevHeld: false,
-      score: 0,
-      got: {},           // letter -> true
-      pulse: 0
-    };
-  }
-  function getComputedStyleVar(name){
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#fff';
-  }
-  const P1 = newPlayer(getComputedStyleVar('--p1'), 0.28);
-  const P2 = newPlayer(getComputedStyleVar('--p2'), 0.72);
-  P1.cat = 'nyanta'; P2.cat = 'nekosuke';
-
-  function resetPlayer(p){
-    p.x = p.homeX; p.depth = 0; p.state = 'aim';
-    p.isCharging = false; p.charge = 0; p.hookedFish = null;
-    p.castFrom = 0; p.castTo = 0; p.castTimer = 0;
-    p.score = 0; p.got = {}; p.pulse = 0;
-  }
-
-  // ---------- fish ----------
-  let fishes = [];
-  let fishId = 0;
-  function spawnFish(){
-    const type = FISH_FILES[Math.floor(Math.random()*FISH_FILES.length)];
-    const letter = LETTER_POOL[Math.floor(Math.random()*LETTER_POOL.length)];
-    fishes.push({
-      id: fishId++,
-      type, letter,
-      x: 0.08 + Math.random()*0.84,
-      depth: FISH_MIN_DEPTH + Math.random()*(FISH_MAX_DEPTH-FISH_MIN_DEPTH),
-      baseSize: 30 + Math.random()*14,
-      vx: (Math.random()*2-1) * 0.05,
-      vd: (Math.random()*2-1) * 0.035,
-      bob: Math.random()*Math.PI*2,
-      hooked: false,
-      caught: 0 // scale-out anim timer once caught
-    });
-  }
-
-  function updateFish(dt){
-    for(const f of fishes){
-      if(f.caught > 0){ f.caught += dt*4; continue; }
-      if(f.hooked) continue; // position is driven by whichever player hooked it
-      f.bob += dt*1.5;
-      f.x += f.vx*dt;
-      f.depth += f.vd*dt + Math.sin(f.bob)*0.01*dt;
-      if(f.x < 0.05 || f.x > 0.95) f.vx *= -1;
-      if(f.depth < FISH_MIN_DEPTH || f.depth > FISH_MAX_DEPTH) f.vd *= -1;
-      f.x = Math.max(0.05, Math.min(0.95, f.x));
-      f.depth = Math.max(FISH_MIN_DEPTH, Math.min(FISH_MAX_DEPTH, f.depth));
+  function sfx(name){
+    if(SND[name]){ try{ const a = SND[name].cloneNode(); a.play().catch(()=>{}); }catch(e){} return; }
+    switch(name){
+      case 'cast':  tone(520,.1); tone(820,.1,'triangle',.08,.06); break;
+      case 'bite':  tone(1250,.08,'square',.07); tone(1250,.08,'square',.07,.12); break;
+      case 'hook':  tone(660,.12); break;
+      case 'catch': [523,659,784].forEach((f,i)=>tone(f,.16,'triangle',.12,i*.08)); break;
+      case 'word':  [523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.13,i*.09)); break;
+      case 'miss':  tone(320,.3,'sawtooth',.05); break;
     }
-    fishes = fishes.filter(f => f.caught < 1);
-    while(fishes.length < MAX_FISH) spawnFish();
+  }
+  function rumble(gp, ms){
+    try{ if(gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble',{duration:ms||180,strongMagnitude:.9,weakMagnitude:.6}); }catch(e){}
   }
 
-  // ---------- input: gamepad + keyboard ----------
+  // ================= input =================
   const keys = {};
-  window.addEventListener('keydown', e => keys[e.code] = true);
-  window.addEventListener('keyup', e => keys[e.code] = false);
-
-  // ---------- touch (phone) controls ----------
-  // No gamepad on a phone, so touch does both jobs at once: touch down at
-  // the x you want to aim at and hold it there to charge power; lift to
-  // cast. Press and hold again once it's out to reel. Which half of the
-  // stage a touch starts in decides which player it drives, so two people
-  // can share one phone the same way they'd share two controllers.
-  const touch1 = {id:null, x:null};
-  const touch2 = {id:null, x:null};
-  function touchRelX(t){
-    const rect = stageEl.getBoundingClientRect();
-    return Math.max(0, Math.min(1, (t.clientX - rect.left) / rect.width));
+  addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'Space') e.preventDefault(); });
+  addEventListener('keyup',   e => { keys[e.code] = false; });
+  const anyBtn = gp => !!gp && gp.buttons.some(b => b.pressed || b.value > .5);
+  const axisX = gp => { if(!gp) return 0; const x = gp.axes[0]||0; return Math.abs(x) < .2 ? 0 : x; };
+  let gpShown = -1;
+  function pads(){
+    const list = []; const raw = navigator.getGamepads ? navigator.getGamepads() : [];
+    for(const p of raw) if(p) list.push(p);
+    if(list.length !== gpShown){ gpShown = list.length;
+      $('gpStatus').textContent = list.length ? `コントローラー ${list.length}台 つながっています` : 'コントローラー未接続（ボタンを一度おすと認識します）'; }
+    return list;
   }
-  // Only claim touches while playing: calling preventDefault on touchstart
-  // elsewhere would swallow the synthesized click on the Start/Retry buttons.
+
+  // Touch (phones): the half of the stage a touch starts in decides the player.
+  // Touch position = aim, holding = the button.
+  const touch = [{id:null,x:null},{id:null,x:null}];
+  const relX = t => { const r = stageEl.getBoundingClientRect(); return clamp((t.clientX - r.left)/r.width, 0, 1); };
   stageEl.addEventListener('touchstart', e => {
-    if(state !== 'playing') return;
+    if(mode !== 'playing') return; // let taps reach the Start/Retry buttons
     for(const t of e.changedTouches){
-      const rx = touchRelX(t);
-      if(rx < 0.5 && touch1.id === null){ touch1.id = t.identifier; touch1.x = rx; }
-      else if(rx >= 0.5 && touch2.id === null){ touch2.id = t.identifier; touch2.x = rx; }
+      const rx = relX(t), i = rx < .5 ? 0 : 1;
+      if(touch[i].id === null){ touch[i].id = t.identifier; touch[i].x = rx; }
     }
     e.preventDefault();
   }, {passive:false});
   stageEl.addEventListener('touchmove', e => {
-    if(state !== 'playing') return;
-    for(const t of e.changedTouches){
-      if(t.identifier === touch1.id) touch1.x = touchRelX(t);
-      else if(t.identifier === touch2.id) touch2.x = touchRelX(t);
-    }
+    if(mode !== 'playing') return;
+    for(const t of e.changedTouches) touch.forEach(s => { if(s.id === t.identifier) s.x = relX(t); });
     e.preventDefault();
   }, {passive:false});
-  function touchEndHandler(e){
-    for(const t of e.changedTouches){
-      if(t.identifier === touch1.id){ touch1.id = null; touch1.x = null; }
-      else if(t.identifier === touch2.id){ touch2.id = null; touch2.x = null; }
+  const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id === t.identifier){ s.id = null; s.x = null; } }); };
+  stageEl.addEventListener('touchend', tEnd); stageEl.addEventListener('touchcancel', tEnd);
+
+  // ================= perspective =================
+  const HORIZON = 0.30, NEAR_Y = 0.80;
+  function project(x, depth){
+    const t = clamp(depth, 0, 1);
+    const farY = H*(HORIZON+0.03), nearY = H*NEAR_Y;
+    const hw = W*0.5 + (W*0.32 - W*0.5)*t;
+    return { x: W/2 + (x-.5)*2*hw, y: nearY + (farY-nearY)*t, s: 1.1 - .5*t };
+  }
+
+  // ================= words / cards =================
+  // Three word cards are shown at once (one special + two normal). A caught
+  // letter drops into the card it helps most; leftovers are kept and used
+  // when a new card appears. This avoids small words (かに, おか…) eating the
+  // letters the big ones (おさかにゃ) need, which instant free-form matching would.
+  let cards = [], specialIdx = 0, stock = [], made = [];
+  const newCard = def => ({ def, filled: def.chars.map(()=>false), done:false });
+  function pickNormal(len){
+    const shown = new Set(cards.filter(c => c).map(c => c.def.text));
+    let pool = NORMALS.filter(n => !shown.has(n.text) && (len === 3 ? n.chars.length >= 3 : n.chars.length === 2));
+    if(!pool.length) pool = NORMALS.filter(n => !shown.has(n.text));
+    if(!pool.length) pool = NORMALS;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  function resetWords(){
+    specialIdx = 0; stock = []; made = []; cards = [null,null,null];
+    cards[0] = newCard(SPECIALS[0]); cards[1] = newCard(pickNormal(3)); cards[2] = newCard(pickNormal(2));
+    renderCards();
+  }
+  function neededLetters(){
+    const s = new Set();
+    cards.forEach(c => { if(c && !c.done) c.def.chars.forEach((ch,k) => { if(!c.filled[k]) s.add(ch); }); });
+    return s;
+  }
+  // letters to highlight on the fish: only for the card closest to done
+  // (ties go to the special card), otherwise everything would glow
+  function focusLetters(){
+    let best = null, br = -1;
+    cards.forEach(c => {
+      if(!c || c.done) return;
+      const r = c.filled.filter(Boolean).length / c.def.chars.length + (c.def.kind !== 'normal' ? .01 : 0);
+      if(r > br){ br = r; best = c; }
+    });
+    const s = new Set();
+    if(best) best.def.chars.forEach((ch,k) => { if(!best.filled[k]) s.add(ch); });
+    return s;
+  }
+  function placeLetter(ch){
+    let best = null, bestSc = -1;
+    cards.forEach((c,ci) => {
+      if(!c || c.done) return;
+      const k = c.def.chars.findIndex((x,j) => x === ch && !c.filled[j]);
+      if(k < 0) return;
+      const sc = (c.filled.filter(Boolean).length+1)/c.def.chars.length*10 + c.def.bonus*.1;
+      if(sc > bestSc){ bestSc = sc; best = {ci,k}; }
+    });
+    if(!best){ stock.push(ch); if(stock.length > 6) stock.shift(); renderCards(); return; }
+    const c = cards[best.ci]; c.filled[best.k] = true;
+    renderCards(best.ci, best.k);
+    if(c.filled.every(Boolean)) completeCard(best.ci);
+  }
+  function completeCard(ci){
+    const c = cards[ci]; if(!c || c.done || mode !== 'playing') return;
+    c.done = true; addScore(c.def.bonus); made.push(c.def);
+    renderCards(); queueBanner({type:'word', def:c.def}); sfx('word'); confetti(c.def.kind);
+    setTimeout(() => {
+      if(mode !== 'playing' || cards[ci] !== c) return;
+      let def;
+      if(c.def.kind !== 'normal'){ specialIdx = (specialIdx+1) % SPECIALS.length; def = SPECIALS[specialIdx]; }
+      else def = pickNormal(ci === 1 ? 3 : 2);
+      const nc = newCard(def); cards[ci] = nc;
+      nc.def.chars.forEach((ch,k) => { const si = stock.indexOf(ch); if(si >= 0){ stock.splice(si,1); nc.filled[k] = true; } });
+      renderCards();
+      if(nc.filled.every(Boolean)) setTimeout(() => completeCard(ci), 400);
+    }, 1500);
+  }
+  function renderCards(popCi, popK){
+    $('cards').innerHTML = cards.map((c,ci) => {
+      if(!c) return '';
+      const cls = 'card' + (c.def.kind !== 'normal' ? ' special '+c.def.kind : '') + (c.done ? ' done' : '');
+      const slots = c.def.chars.map((ch,k) =>
+        `<div class="slot${c.filled[k]?' on':''}${ci===popCi&&k===popK?' pop':''}">${ch}</div>`).join('');
+      return `<div class="${cls}"><div class="tag">${c.def.tag}</div><div class="slots">${slots}</div><div class="bonus">${c.done ? 'できた！' : 'そろうと +'+c.def.bonus+'点'}</div></div>`;
+    }).join('');
+    $('madeRow').innerHTML = made.length ? 'できた：' + made.map(w => `<span class="chip ${w.kind}">${w.text}</span>`).join('') : '';
+    $('stockRow').innerHTML = stock.length ? 'とっておき：' + stock.map(ch => `<span class="chip stock">${ch}</span>`).join('') : '';
+  }
+
+  // ================= score =================
+  let score = 0;
+  function addScore(n){ score += n; const el = $('score'); el.textContent = score; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  // ================= banners =================
+  const bq = []; let bBusy = false, bTimer = null, bCur = null;
+  function queueBanner(b){
+    // during a rush, drop older "caught" banners so word bonuses aren't delayed
+    while(bq.length > 2){ const i = bq.findIndex(x => x.type === 'catch'); if(i < 0) break; bq.splice(i,1); }
+    bq.push(b);
+    if(!bBusy) nextBanner();
+    else if(b.type === 'word' && bCur === 'catch'){ clearTimeout(bTimer); bTimer = setTimeout(nextBanner, 350); } // words jump the line
+  }
+  function nextBanner(){
+    const b = bq.shift(), el = $('banner');
+    if(!b){ bBusy = false; bCur = null; el.innerHTML = ''; return; }
+    bBusy = true; bCur = b.type;
+    if(b.type === 'catch'){
+      const f = FISH[b.id];
+      el.innerHTML = `<div class="bn catch"><img src="${f.img}" alt=""><div><div class="bn-name">${f.name} ゲット！</div><div class="bn-pts">+${b.pts}点</div></div><div class="bn-letter">${f.tagLetter}</div></div>`;
+      bTimer = setTimeout(nextBanner, 1000);
+    } else {
+      const d = b.def;
+      el.innerHTML = `<div class="bn word ${d.kind}"><div class="bn-tag">${d.kind === 'normal' ? 'ことばボーナス！' : d.tag+'！'}</div><div class="bn-word">${d.text}</div><div class="bn-pts">+${d.bonus}点</div></div>`;
+      bTimer = setTimeout(nextBanner, 1800);
     }
   }
-  stageEl.addEventListener('touchend', touchEndHandler);
-  stageEl.addEventListener('touchcancel', touchEndHandler);
+  function clearBanners(){ clearTimeout(bTimer); bq.length = 0; bBusy = false; bCur = null; $('banner').innerHTML = ''; }
 
-  function readAxisX(gp){
-    if(!gp) return 0;
-    let x = gp.axes[0] || 0;
-    if(Math.abs(x) < 0.15) x = 0;
-    return x;
+  // ================= particles =================
+  let parts = [];
+  function splash(x, depth, n){
+    const p = project(x, depth);
+    for(let i=0;i<n;i++) parts.push({ x:p.x, y:p.y, vx:rand(-1,1)*W*.12, vy:-rand(.3,1)*W*.25, g:W*.6, life:rand(.4,.7), t:0, size:W*rand(.006,.012), color:'#ffffff' });
   }
-  function anyButtonPressed(gp){
-    if(!gp) return false;
-    return gp.buttons.some(b => b.pressed || b.value > 0.5);
+  function confetti(kind){
+    const cols = kind === 'local' ? ['#24a865','#ffd43b','#fff'] : kind === 'title' ? ['#e8262b','#ffd43b','#fff','#3399ff'] : ['#ffd43b','#ff8fab','#3399ff','#fff'];
+    const n = kind === 'normal' ? 40 : 90;
+    for(let i=0;i<n;i++) parts.push({ x:W*rand(.1,.9), y:H*rand(.3,.45), vx:rand(-1,1)*W*.25, vy:-rand(.2,.9)*W*.6, g:W*.9, life:rand(1,1.8), t:0,
+      size:W*rand(.01,.02), color:cols[i%cols.length], rect:true, rot:rand(0,6) });
   }
-
-  let gpStatusShown = false;
-  function pollGamepads(){
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const list = [];
-    for(const p of pads){ if(p) list.push(p); }
-    if(list.length > 0 && !gpStatusShown){
-      document.getElementById('gpStatus').textContent =
-        "コントローラー " + list.length + "台 検出中！";
-      gpStatusShown = true;
+  function updateParts(dt){
+    for(const p of parts){ p.t += dt; p.vy += p.g*dt; p.x += p.vx*dt; p.y += p.vy*dt; if(p.rot !== undefined) p.rot += dt*8; }
+    parts = parts.filter(p => p.t < p.life);
+  }
+  function drawParts(){
+    for(const p of parts){
+      ctx.globalAlpha = 1 - p.t/p.life; ctx.fillStyle = p.color;
+      if(p.rect){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); ctx.restore(); }
+      else { ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill(); }
     }
-    return list;
+    ctx.globalAlpha = 1;
   }
-  window.addEventListener('gamepadconnected', () => {
-    document.getElementById('gpStatus').textContent = "コントローラーを検出しました！";
-    gpStatusShown = true;
-  });
 
-  const AIM_SPEED = 0.85; // normalized units/sec at full stick
-
-  // label: 'P1' | 'P2'; statusEl/chargeWrapEl/chargeFillEl: DOM nodes for feedback
-  // touchX: normalized 0..1 position of this player's active touch, or
-  // null if they aren't touching the screen right now (phone controls).
-  function updatePlayer(p, dt, axisX, held, label, touchX){
-    if(p.pulse > 0) p.pulse -= dt*3;
-
-    if(p.state === 'aim'){
-      if(touchX !== null && touchX !== undefined){
-        // touch sets position directly (where you touch is where you aim)
-        p.x = Math.max(0.04, Math.min(0.96, touchX));
-      } else {
-        // moving shifts the whole rig (rod + angler), not just the lure end
-        let dx = axisX;
-        if(label === 'P1'){ if(keys['KeyA']) dx -= 1; if(keys['KeyD']) dx += 1; }
-        else { if(keys['ArrowLeft']) dx -= 1; if(keys['ArrowRight']) dx += 1; }
-        dx = Math.max(-1, Math.min(1, dx));
-        p.x = Math.max(0.04, Math.min(0.96, p.x + dx*AIM_SPEED*dt));
+  // ================= fish =================
+  const MAX_FISH = 8;
+  let fishes = [], fid = 0;
+  function weightedId(){
+    const tot = FISH_IDS.reduce((s,k) => s + CLS[FISH[k].cls].weight, 0);
+    let r = Math.random()*tot;
+    for(const k of FISH_IDS){ r -= CLS[FISH[k].cls].weight; if(r <= 0) return k; }
+    return FISH_IDS[0];
+  }
+  function spawnFish(id){
+    id = id || weightedId();
+    const d = FISH[id], c = CLS[d.cls];
+    fishes.push({ uid:fid++, id, letter:d.letter, cls:d.cls,
+      x:rand(.08,.92), depth:rand(c.depth[0], c.depth[1]),
+      vx:rand(-1,1)*.05, vd:rand(-1,1)*.03, dir:Math.random()<.5?-1:1, bob:rand(0,6),
+      claimedBy:null, hooked:false, flee:0, fade:0, gone:false });
+  }
+  function scare(f){
+    if(!f) return;
+    f.claimedBy = null; f.hooked = false;
+    f.vx = (Math.random()<.5?-1:1)*rand(.35,.6); f.vd = rand(.3,.5); f.dir = f.vx<0?-1:1; f.flee = 2;
+  }
+  function updateFish(dt){
+    for(const f of fishes){
+      if(f.fade < 1) f.fade = Math.min(1, f.fade + dt*1.5);
+      f.bob += dt*2;
+      if(f.hooked || f.claimedBy) continue;
+      if(f.flee > 0){
+        f.flee -= dt; f.x += f.vx*dt; f.depth += f.vd*dt;
+        if(f.flee <= 0 || f.x < -.15 || f.x > 1.15 || f.depth > 1.15) f.gone = true;
+        continue;
       }
+      const c = CLS[f.cls];
+      f.x += f.vx*dt; f.depth += f.vd*dt;
+      if(f.x < .06 || f.x > .94){ f.vx *= -1; f.dir = f.vx<0?-1:1; }
+      if(f.depth < c.depth[0] || f.depth > c.depth[1]) f.vd *= -1;
+      f.x = clamp(f.x, .06, .94); f.depth = clamp(f.depth, c.depth[0], c.depth[1]);
+      if(Math.random() < dt*.15){ f.vx = rand(-1,1)*.05; f.dir = f.vx<0?-1:1; }
+    }
+    fishes = fishes.filter(f => !f.gone);
+    let free = fishes.filter(f => !f.hooked && f.flee <= 0).length;
+    while(free < MAX_FISH){ spawnFish(); free++; }
+    // make sure every letter the cards still need has a fish carrying it
+    if(mode === 'playing'){
+      for(const ch of neededLetters()){
+        if(fishes.some(f => f.letter === ch && !f.hooked && f.flee <= 0)) continue;
+        const ids = FISH_IDS.filter(k => FISH[k].letter === ch).sort((a,b) => CLS[FISH[b].cls].weight - CLS[FISH[a].cls].weight);
+        if(ids.length && fishes.length < MAX_FISH + 4) spawnFish(ids[0]);
+      }
+    }
+  }
 
-      if(held && !p.prevHeld){ p.isCharging = true; p.charge = 0; }
-      if(p.isCharging){
-        // depth stays put at 0 while charging (no sliding preview) - it
-        // only moves the instant you let go, like a real cast
-        if(held){
-          p.charge = Math.min(1, p.charge + dt/CHARGE_TIME);
-        } else {
-          p.castFrom = 0;
-          p.castTo = chargeToDepth(p.charge);
-          p.castTimer = 0;
-          p.state = 'casting';
-          p.isCharging = false;
-          p.charge = 0;
+  // ================= players =================
+  const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5;
+  const P = CFG.players.slice(0,2).map((pc,i) => ({
+    i, name:pc.name, color:pc.color, cat:loadImg(pc.img), homeX: i === 0 ? .27 : .73,
+    x:0, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
+    phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
+    hooked:null, thrash:0, thrashCD:0, tension:0, prevHeld:false, msg:'', msgT:0
+  }));
+  function resetPlayer(p){
+    if(p.biter) scare(p.biter);
+    if(p.hooked) scare(p.hooked);
+    Object.assign(p, { x:p.homeX, depth:0, st:'aim', charging:false, charge:0, phase:'idle', biter:null, hooked:null,
+      thrash:0, tension:0, dip:0, msg:'', msgT:0, prevHeld:true });
+  }
+  P.forEach(resetPlayer);
+  const say = (p, text, t) => { p.msg = text; p.msgT = t || 1.5; };
+  let firstDone = false, caughtCount = {};
+
+  function clampX(p){
+    p.x = clamp(p.x, .08, .92);
+    const o = P[1-p.i]; if(!o) return;
+    if(p.i === 0) p.x = Math.min(p.x, o.x - .2); else p.x = Math.max(p.x, o.x + .2);
+  }
+  function chooseFish(p){
+    let cands = fishes.filter(f => !f.hooked && !f.claimedBy && f.flee <= 0 && f.fade >= 1);
+    if(!firstDone){ const easy = cands.filter(f => f.cls !== 'big'); if(easy.length) cands = easy; }
+    // fish whose letter a card needs come to the bait more readily (and the
+    // glowing ones most of all), so words actually get finished in 45s
+    const need = neededLetters(), focus = focusLetters();
+    let best = null, bd = Infinity;
+    for(const f of cands){
+      let d = Math.hypot((f.x-p.x)*1.3, f.depth-p.depth);
+      if(focus.has(f.letter)) d *= .35; else if(need.has(f.letter)) d *= .6;
+      if(d < bd){ bd = d; best = f; }
+    }
+    return best;
+  }
+
+  // Player flow: aim → (hold) charge → (release) cast → wait (a fish swims up,
+  // nibbles, then the float sinks) → press = hook → hold to reel → landed.
+  function updatePlayer(p, dt, ax, held, tx, gp){
+    const pressed = held && !p.prevHeld;
+    if(p.msgT > 0) p.msgT -= dt;
+    switch(p.st){
+      case 'aim': {
+        if(tx !== null){ p.x = tx; }
+        else {
+          let dx = ax;
+          if(p.i === 0){ if(keys.KeyA) dx -= 1; if(keys.KeyD) dx += 1; }
+          else { if(keys.ArrowLeft) dx -= 1; if(keys.ArrowRight) dx += 1; }
+          p.x += clamp(dx,-1,1)*.8*dt;
         }
+        clampX(p);
+        if(pressed){ p.charging = true; p.charge = 0; }
+        if(p.charging){
+          if(held) p.charge = Math.min(1, p.charge + dt/CHARGE_TIME);
+          else { p.charging = false; p.castTo = MIN_CAST + p.charge*(MAX_CAST-MIN_CAST); p.castT = 0; p.st = 'cast'; sfx('cast'); }
+        }
+        break;
       }
-    } else if(p.state === 'casting'){
-      p.castTimer += dt;
-      const t = Math.min(1, p.castTimer / CAST_FLIGHT_TIME);
-      const eased = 1 - (1-t)*(1-t); // ease-out: fast start, settles in
-      p.depth = p.castFrom + (p.castTo - p.castFrom) * eased;
-      if(t >= 1){ p.depth = p.castTo; p.state = 'out'; }
-    } else if(p.state === 'out'){
-      if(held && !p.prevHeld){ p.state = 'reeling'; }
-    } else if(p.state === 'reeling'){
-      if(held){
-        // look for a fish to hook before moving, so it can be hooked right
-        // up to the moment it would've been reeled past
-        if(!p.hookedFish){
-          let best = null, bestD = Infinity;
-          for(const f of fishes){
-            if(f.hooked || f.caught > 0) continue;
-            const dxp = Math.abs(f.x - p.x), ddp = Math.abs(f.depth - p.depth);
-            if(dxp < HOOK_X_TOL && ddp < HOOK_DEPTH_TOL){
-              const d = dxp + ddp;
-              if(d < bestD){ bestD = d; best = f; }
-            }
+      case 'cast': {
+        p.castT += dt;
+        const t = Math.min(1, p.castT/CAST_TIME);
+        p.depth = p.castTo * (1-(1-t)*(1-t));
+        if(t >= 1){ p.depth = p.castTo; p.st = 'wait'; p.phase = 'idle'; p.idleT = firstDone ? rand(.5,1.2) : .3; splash(p.x, p.depth, 12); }
+        break;
+      }
+      case 'wait': {
+        if(p.phase === 'idle'){
+          if(held){ p.st = 'retrieve'; break; }
+          p.idleT -= dt;
+          if(p.idleT <= 0){ const f = chooseFish(p); if(f){ f.claimedBy = p; p.biter = f; p.phase = 'approach'; } else p.idleT = .3; }
+        } else if(p.phase === 'approach'){
+          const f = p.biter;
+          if(!f || f.gone){ p.biter = null; p.phase = 'idle'; p.idleT = .3; break; }
+          if(held){ scare(f); p.biter = null; p.st = 'retrieve'; break; }
+          const dx = p.x - f.x, dd = (p.depth + .015) - f.depth, dist = Math.hypot(dx, dd), sp = .5*dt;
+          if(dist <= sp + .01){ f.x = p.x; f.depth = p.depth + .015; p.phase = 'nibble'; p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2)); p.nibT = .55; }
+          else { f.x += dx/dist*sp; f.depth += dd/dist*sp; if(Math.abs(dx) > .005) f.dir = dx<0?-1:1; }
+        } else if(p.phase === 'nibble'){
+          const f = p.biter;
+          if(pressed){ scare(f); p.biter = null; p.phase = 'idle'; p.idleT = 1; p.dip = 0; say(p, 'まだ はやい！ しずむまで まってね', 1.8); sfx('miss'); break; }
+          p.nibT -= dt;
+          p.dip = Math.max(0, Math.sin((1 - p.nibT/.55)*Math.PI))*.45;
+          if(p.nibT <= 0){
+            if(p.nibbles > 0){ p.nibbles--; p.nibT = .55; }
+            else { p.phase = 'bite'; p.biteT = CLS[f.cls].window; p.dip = 1; sfx('bite'); rumble(gp, 220); splash(p.x, p.depth, 10); }
           }
-          if(best){ best.hooked = true; p.hookedFish = best; p.pulse = 1; }
+        } else if(p.phase === 'bite'){
+          const f = p.biter;
+          p.biteT -= dt;
+          if(pressed){
+            p.hooked = f; f.hooked = true; f.claimedBy = null; p.biter = null; p.st = 'reel'; p.dip = 0;
+            p.thrashCD = rand(.8,1.4); p.thrash = 0; p.tension = 0;
+            say(p, 'かかった！', .8); sfx('hook'); rumble(gp, 120);
+          } else if(p.biteT <= 0){
+            scare(f); p.biter = null; p.phase = 'idle'; p.idleT = .7; p.dip = 0;
+            say(p, 'にげられた… しずんだら すぐ おしてね', 1.8); sfx('miss');
+          }
         }
-        p.depth = Math.max(0, p.depth - REEL_SPEED*dt);
-        if(p.hookedFish){ p.hookedFish.x = p.x; p.hookedFish.depth = p.depth; }
-        if(p.depth <= 0){
-          finishReel(p, label);
+        break;
+      }
+      case 'retrieve': {
+        if(held){ p.depth = Math.max(0, p.depth - .8*dt); if(p.depth <= 0) p.st = 'aim'; }
+        else if(p.depth > .08){ p.st = 'wait'; p.phase = 'idle'; p.idleT = .5; }
+        else { p.st = 'aim'; p.depth = 0; }
+        break;
+      }
+      case 'reel': {
+        const f = p.hooked, c = CLS[f.cls];
+        if(c.thrash){
+          if(p.thrash > 0){
+            p.thrash -= dt;
+            p.depth = Math.min(1, p.depth + .12*dt);
+            if(held){
+              p.tension += dt;
+              if(p.tension > .6){
+                scare(f); p.hooked = null; p.st = 'aim'; p.depth = 0; p.thrash = 0;
+                say(p, 'いとが きれた！ あばれたら はなしてね', 2); sfx('miss'); break;
+              }
+            } else p.tension = Math.max(0, p.tension - dt*2);
+          } else {
+            p.thrashCD -= dt;
+            if(p.thrashCD <= 0){ p.thrash = .9; p.thrashCD = rand(1,1.8); p.tension = 0; rumble(gp, 300); splash(p.x, p.depth, 8); }
+          }
         }
-      } else {
-        p.state = 'out'; // paused, resume reeling on next press
+        if(p.thrash <= 0 && held) p.depth = Math.max(0, p.depth - c.reel*dt);
+        f.x = p.x; f.depth = p.depth + .015;
+        if(p.depth <= 0) landFish(p, f);
+        break;
       }
     }
+    if(!(p.st === 'wait' && (p.phase === 'nibble' || p.phase === 'bite'))) p.dip = 0;
     p.prevHeld = held;
   }
 
-  function finishReel(p, label){
-    if(p.hookedFish){
-      const f = p.hookedFish;
-      f.caught = 0.01;
-      p.score += 3;
-      if(WORD.includes(f.letter)) p.got[f.letter] = true;
-      const complete = WORD.every(ch => p.got[ch]);
-      if(complete){
-        p.score += 15;
-        p.got = {};
-        showToast((label==='P1'?'🔵':'🔴') + " おさかにゃ達成！ +15", label);
-      }
-      updateHud();
+  function landFish(p, f){
+    f.gone = true; f.hooked = false; p.hooked = null; p.st = 'aim'; p.depth = 0; p.thrash = 0;
+    firstDone = true;
+    caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
+    const pts = CLS[f.cls].points;
+    addScore(pts); sfx('catch');
+    queueBanner({ type:'catch', id:f.id, pts });
+    placeLetter(f.letter);
+    const b = project(p.x, 0);
+    for(let i=0;i<14;i++) parts.push({ x:b.x, y:b.y - W*.1, vx:rand(-1,1)*W*.2, vy:-rand(.4,1)*W*.4, g:W*.9, life:.7, t:0, size:W*.01, color:'#fff' });
+  }
+
+  function instruction(p){
+    if(p.msgT > 0) return { text:p.msg, style:'info' };
+    switch(p.st){
+      case 'aim': return p.charging ? { text:'はなして なげる！', style:'go' } : { text:'ながおしで ためる', style:'info' };
+      case 'cast': return { text:'それっ！', style:'go' };
+      case 'wait':
+        if(p.phase === 'bite') return { text:'いまだ！ おして！', style:'alert' };
+        if(p.phase === 'nibble') return { text:'つんつん… まだだよ', style:'info' };
+        return { text:'まってね…', style:'info' };
+      case 'retrieve': return { text:'まきもどし中', style:'info' };
+      case 'reel': return p.thrash > 0 ? { text:'あばれてる！ はなして！', style:'alert' } : { text:'おしつづけて まく！', style:'go' };
     }
-    p.state = 'aim';
-    p.depth = 0;
-    p.hookedFish = null;
+    return { text:'', style:'info' };
   }
 
-  function showToast(text, who){
-    const el = document.getElementById('toast');
-    el.textContent = text;
-    el.style.color = who === 'P1' ? 'var(--p1)' : (who==='P2' ? 'var(--p2)' : 'var(--gold)');
-    el.classList.remove('show');
-    void el.offsetWidth;
-    el.classList.add('show');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(()=> el.classList.remove('show'), 1100);
-  }
-
-  // ---------- HUD ----------
-  function updateHud(){
-    document.getElementById('score1').textContent = P1.score;
-    document.getElementById('score2').textContent = P2.score;
-    renderLetters('letters1', P1.got);
-    renderLetters('letters2', P2.got);
-  }
-  function renderLetters(elId, got){
-    const el = document.getElementById(elId);
-    el.innerHTML = '';
-    WORD.forEach(ch => {
-      const s = document.createElement('span');
-      s.textContent = ch;
-      if(got[ch]) s.classList.add('got');
-      el.appendChild(s);
-    });
-  }
-  const STATE_LABEL = {
-    aim: 'ねらいを決めてボタン長押し',
-    casting: '投げた！',
-    out: 'もう一度ボタンでリール！',
-    reeling: 'リール中…はなすと一時停止'
-  };
-  function updateStatusUI(p, statusEl, wrapEl, fillEl){
-    statusEl.textContent = p.isCharging ? 'ためています…' : STATE_LABEL[p.state];
-    if(p.isCharging){
-      wrapEl.classList.add('show');
-      fillEl.style.width = (p.charge*100) + '%';
-    } else {
-      wrapEl.classList.remove('show');
-    }
-  }
-
-  // ---------- render ----------
-  function draw(){
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    drawPond();
-
-    // sort fish+players by depth (far first) so near things draw on top
-    const drawables = fishes.map(f => ({type:'fish', depth:f.depth, f}))
-      .concat([{type:'player', depth:P1.depth, p:P1, label:'P1'},
-               {type:'player', depth:P2.depth, p:P2, label:'P2'}]);
-    drawables.sort((a,b) => b.depth - a.depth);
-
-    for(const d of drawables){
-      if(d.type === 'fish') drawFish(d.f);
-      else drawLine(d.p);
-    }
-    for(const d of drawables){
-      if(d.type === 'player') drawRig(d.p);
-    }
-  }
-
+  // ================= drawing =================
   function drawCloud(cx, cy, r){
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI*2);
-    ctx.arc(cx - r*1.1, cy + r*0.25, r*0.75, 0, Math.PI*2);
-    ctx.arc(cx + r*1.1, cy + r*0.3, r*0.7, 0, Math.PI*2);
-    ctx.rect(cx - r*1.5, cy + r*0.3, r*3, r*0.7);
-    ctx.fill();
+    ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.arc(cx-r*1.1, cy+r*.25, r*.75, 0, Math.PI*2); ctx.arc(cx+r*1.1, cy+r*.3, r*.7, 0, Math.PI*2);
+    ctx.rect(cx-r*1.5, cy+r*.3, r*3, r*.7); ctx.fill();
   }
-
-  function drawPond(){
-    // sky: slow-drifting clouds above the horizon
-    const tm = performance.now()/1000;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    [[0.15,0.10,0.045,6],[0.55,0.15,0.035,9],[0.85,0.08,0.05,7]].forEach(c=>{
-      const drift = ((c[0] + tm*c[3]/1000) % 1.3) - 0.15;
-      drawCloud(canvas.width*drift, canvas.height*c[1], canvas.width*c[2]);
+  function drawWorld(now){
+    const hy = H*HORIZON;
+    if(ready(IMG.bg)){ ctx.drawImage(IMG.bg, 0, 0, W, H); return; }
+    let g = ctx.createLinearGradient(0,0,0,hy);
+    g.addColorStop(0,'#bfe9ff'); g.addColorStop(1,'#e9f8ff');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,hy+1);
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    [[.15,.20,.05,6],[.6,.25,.04,9],[.9,.17,.055,7]].forEach(c => {
+      const dx = ((c[0] + now/1000*c[3]/1000) % 1.3) - .15; drawCloud(W*dx, H*c[1], W*c[2]);
     });
-    ctx.restore();
-
-    // a few depth guide-lines (ripples), closer together toward the horizon
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 2;
-    [0.15,0.35,0.55,0.75,1.0].forEach(t=>{
-      const l = project(0, t), r = project(1, t);
-      ctx.beginPath();
-      ctx.moveTo(l.x, l.y);
-      ctx.lineTo(r.x, r.y);
+    // small islands on the horizon for a sense of distance
+    ctx.fillStyle = '#6cc489';
+    ctx.beginPath(); ctx.ellipse(W*.18, hy, W*.16, H*.022, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(W*.86, hy, W*.12, H*.016, 0, Math.PI, 0); ctx.fill();
+    g = ctx.createLinearGradient(0,hy,0,H);
+    g.addColorStop(0,'#8fdcf7'); g.addColorStop(.4,'#3bb0e6'); g.addColorStop(1,'#126fb5');
+    ctx.fillStyle = g; ctx.fillRect(0,hy,W,H-hy);
+    // ripple lines that drift toward the viewer, closer together near the horizon
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, W*.003);
+    for(let k=0;k<9;k++){
+      const d = 1 - (((k/9) + now/9000) % 1), y = project(.5, d).y;
+      ctx.globalAlpha = .1 + .3*(1-d); ctx.beginPath();
+      for(let x=0;x<=W+1;x+=W/40){ const yy = y + Math.sin(x/W*14 + now/700 + k)*W*.004*(1.2-d); x === 0 ? ctx.moveTo(x,yy) : ctx.lineTo(x,yy); }
       ctx.stroke();
-    });
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const fishSize = (f, s) => W*CLS[f.cls].size*s;
+  function drawFish(f){
+    const sil = SIL[f.id]; if(!sil) return;
+    const p = project(f.x, f.depth), w = fishSize(f, p.s), h = w*sil.height/sil.width;
+    ctx.save();
+    ctx.globalAlpha = (f.hooked ? .62 : .42) * f.fade * (f.flee > 0 ? Math.min(1, f.flee) : 1);
+    ctx.translate(p.x, p.y + Math.sin(f.bob)*W*.004);
+    ctx.scale(f.dir, 1);
+    ctx.drawImage(sil, -w/2, -h/2, w, h);
+    ctx.restore();
+  }
+  // letter tag: always big enough to read from a distance, ring color = size class
+  function drawTag(f, need, now){
+    if(f.flee > 0 || !SIL[f.id]) return;
+    const p = project(f.x, f.depth), w = fishSize(f, p.s);
+    const R = W*.043, x = p.x, y = p.y - w*.32 - R*.4;
+    ctx.save(); ctx.globalAlpha = f.fade;
+    if(need.has(f.letter)){
+      ctx.beginPath(); ctx.arc(x, y, R*(1.45 + .12*Math.sin(now/180)), 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,212,59,.6)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI*2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.lineWidth = R*.2; ctx.strokeStyle = CLS[f.cls].color; ctx.stroke();
+    ctx.fillStyle = '#0b2f5e'; ctx.font = `900 ${R*1.25}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(FISH[f.id].tagLetter, x, y + R*.06);
     ctx.restore();
   }
 
-  function drawFish(f){
-    const proj = project(f.x, f.depth);
-    ctx.save();
-    const shrink = f.caught > 0 ? Math.max(0, 1 - f.caught) : 1;
-    ctx.translate(proj.x, proj.y);
-    ctx.scale(proj.scale * shrink * (f.vx < 0 ? -1 : 1), proj.scale * shrink);
-    const img = FISH_SRC[f.type];
-    const size = f.baseSize*2.4;
-    if(img.complete && img.naturalWidth){
-      ctx.drawImage(img, -size/2, -size/2, size, size);
-    } else {
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(0,0,f.baseSize,0,Math.PI*2); ctx.fill();
+  function floatPos(p){
+    const pos = project(p.x, p.depth);
+    let y = pos.y;
+    if(p.st === 'cast'){ const t = Math.min(1, p.castT/CAST_TIME); y -= Math.sin(t*Math.PI)*H*.16; }
+    return { x:pos.x, y, s:pos.s };
+  }
+  function drawFloat(p, now){
+    const f = floatPos(p), r = W*.03*f.s;
+    let y = f.y;
+    const biting = p.st === 'wait' && p.phase === 'bite';
+    if(p.st === 'wait'){
+      y += Math.sin(now/400 + p.i)*r*.12 + p.dip*r*.9;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, W*.003);
+      const rings = biting ? 3 : 1;
+      for(let k=0;k<rings;k++){
+        const ph = ((now/(biting ? 350 : 1200)) + k/rings) % 1;
+        ctx.globalAlpha = (1 - ph)*.8; ctx.beginPath(); ctx.ellipse(f.x, f.y + r*.4, r*(1+ph*2.2), r*(.35+ph*.8), 0, 0, Math.PI*2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.save(); ctx.translate(f.x, y);
+    if(biting){ ctx.beginPath(); ctx.rect(-r*2, -r*3, r*4, r*2.6); ctx.clip(); } // sunk: only the tip shows
+    if(ready(IMG.float)){ ctx.drawImage(IMG.float, -r, -r*1.4, r*2, r*2.4); }
+    else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = '#e8262b'; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#0b2f5e'; ctx.lineWidth = r*.18; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r*1.6); ctx.stroke();
     }
     ctx.restore();
-
-    if(f.caught <= 0){
-      ctx.save();
-      ctx.translate(proj.x, proj.y - f.baseSize*proj.scale - 10);
-      const badgeR = Math.max(10, 14*proj.scale);
-      ctx.beginPath();
-      ctx.arc(0,0,badgeR,0,Math.PI*2);
-      ctx.fillStyle = f.hooked ? 'rgba(255,214,59,0.95)' : 'rgba(255,255,255,0.92)';
-      ctx.fill();
-      ctx.fillStyle = '#5c3d00';
-      ctx.font = 'bold ' + Math.max(11, Math.round(16*proj.scale)) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(f.letter, 0, 1);
+    if(biting){
+      const s = 1 + .12*Math.sin(now/90);
+      ctx.save(); ctx.translate(f.x, f.y - r*3.2); ctx.scale(s, s);
+      ctx.font = `900 ${W*.1}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = W*.012; ctx.strokeStyle = '#fff'; ctx.strokeText('！', 0, 0);
+      ctx.fillStyle = '#e8262b'; ctx.fillText('！', 0, 0);
       ctx.restore();
     }
   }
 
-  // line from the angler straight out to the current lure depth - always
-  // the same x as the angler, since the whole rig moves together
-  function drawLine(p){
-    const from = project(p.x, 0);
-    const to = project(p.x, p.depth);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y - 14);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Drawn as plain vector shapes rather than emoji glyphs: canvas text
-  // rendering of emoji is unreliable across browsers/OSes (can render as a
-  // faint fallback glyph), which matters since this runs on a signage PC
-  // we don't control the font setup of.
-  function drawRig(p){
-    // angler's stand icon at the near edge
-    const stand = project(p.x, 0);
-    const size = canvas.width * 0.2;
-    const bob = Math.sin(performance.now()/450 + (p.homeX*9)) * size*0.012;
-    ctx.save();
-    ctx.translate(stand.x, stand.y + bob);
-    // little boat in the player's color, with the cat standing in it
-    const hw = size*0.55, hy = size*0.26;
-    ctx.beginPath();
-    ctx.moveTo(-hw, hy);
-    ctx.quadraticCurveTo(0, hy + size*0.5, hw, hy);
-    ctx.closePath();
-    ctx.fillStyle = '#c98a4b';
-    ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.fillStyle = p.color;
-    ctx.fillRect(-hw*0.92, hy, hw*1.84, size*0.06);
-    const img = CAT_SRC[p.cat];
-    if(img && img.complete && img.naturalWidth){
-      ctx.drawImage(img, -size/2, hy - size*0.92, size, size);
-    } else {
-      ctx.beginPath(); ctx.arc(0, hy - size*0.4, size*0.25, 0, Math.PI*2);
-      ctx.fillStyle = p.color; ctx.fill();
-    }
-    ctx.restore();
-
-    // lure / hook marker
-    const proj = project(p.x, p.depth);
-    const pulse = 1 + p.pulse*0.6;
-    ctx.save();
-    ctx.translate(proj.x, proj.y);
-
-    if(p.state === 'reeling'){
-      ctx.beginPath();
-      ctx.arc(0,0, 14*proj.scale*pulse, 0, Math.PI*2);
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 3;
-      ctx.globalAlpha = 0.85;
+  function drawRig(p, now){
+    const base = project(p.x, 0), size = W*.27;
+    const bx = base.x, by = base.y + H*.05 + Math.sin(now/450 + p.i*2)*W*.004;
+    const side = p.i === 0 ? 1 : -1; // rod leans toward the middle
+    // rod winds back while charging, then points out over the water
+    const back = p.charging ? p.charge : 0;
+    const handX = bx + side*size*.12, handY = by - size*.45;
+    const tipX = bx + side*size*(.38 - back*.55), tipY = by - size*(1.05 - back*.25);
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.5, W*.0035);
+    if(p.st !== 'aim'){
+      // line to the float: slack while waiting, taut while reeling
+      const f = floatPos(p);
+      const sag = p.st === 'wait' ? H*.04 : p.st === 'reel' ? -H*.01 : 0;
+      ctx.beginPath(); ctx.moveTo(tipX, tipY);
+      ctx.quadraticCurveTo((tipX+f.x)/2, (tipY+f.y)/2 + sag, f.x, f.y - W*.03*f.s);
       ctx.stroke();
-      ctx.globalAlpha = 1;
+    } else {
+      ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX, tipY + size*.25); ctx.stroke();
+      ctx.fillStyle = '#e8262b'; ctx.beginPath(); ctx.arc(tipX, tipY + size*.28, W*.014, 0, Math.PI*2); ctx.fill();
     }
+    // boat
+    if(ready(IMG.boat)){ ctx.drawImage(IMG.boat, bx - size*.6, by - size*.15, size*1.2, size*.5); }
+    else {
+      const hw = size*.6;
+      ctx.beginPath(); ctx.moveTo(bx-hw, by); ctx.quadraticCurveTo(bx, by + size*.55, bx+hw, by); ctx.closePath();
+      ctx.fillStyle = '#c98a4b'; ctx.fill(); ctx.lineWidth = W*.006; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = p.color; ctx.fillRect(bx-hw*.9, by, hw*1.8, size*.07);
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${size*.11}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(p.name, bx, by + size*.1);
+    }
+    if(ready(p.cat)) ctx.drawImage(p.cat, bx - size*.45, by - size*.85, size*.9, size*.9);
+    // rod
+    ctx.strokeStyle = '#7a4a1f'; ctx.lineWidth = W*.012; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(handX - side*size*.06, handY + size*.12); ctx.lineTo(tipX, tipY); ctx.stroke();
+    ctx.lineCap = 'butt';
+    // power gauge while charging
+    if(p.charging){
+      const gx = bx - side*size*.62, gh = size*.75, gw = W*.03, gy = by - gh*.9;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(gx-gw/2, gy, gw, gh);
+      const g = ctx.createLinearGradient(0, gy+gh, 0, gy); g.addColorStop(0,'#ffd43b'); g.addColorStop(1,'#e8262b');
+      ctx.fillStyle = g; ctx.fillRect(gx-gw/2, gy + gh*(1-p.charge), gw, gh*p.charge);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = W*.004; ctx.strokeRect(gx-gw/2, gy, gw, gh);
+    }
+  }
 
+  function wrapText(text, maxW){
+    if(ctx.measureText(text).width <= maxW) return [text];
+    const ws = text.split(' ');
+    if(ws.length < 2) return [text];
+    let bestI = 1, bestD = Infinity;
+    for(let i=1;i<ws.length;i++){
+      const d = Math.max(ctx.measureText(ws.slice(0,i).join(' ')).width, ctx.measureText(ws.slice(i).join(' ')).width);
+      if(d < bestD){ bestD = d; bestI = i; }
+    }
+    return [ws.slice(0,bestI).join(' '), ws.slice(bestI).join(' ')];
+  }
+  function drawBubble(p, now){
+    const ins = instruction(p); if(!ins.text) return;
+    const base = project(p.x, 0);
+    const bw = W*.47, cx = clamp(base.x, bw/2 + W*.01, W - bw/2 - W*.01), cy = H*.955;
+    let fs = W*.048;
+    ctx.font = `900 ${fs}px sans-serif`;
+    let lines = wrapText(ins.text, bw*.9);
+    while(lines.some(l => ctx.measureText(l).width > bw*.92) && fs > W*.03){ fs *= .92; ctx.font = `900 ${fs}px sans-serif`; lines = wrapText(ins.text, bw*.9); }
+    const bh = fs*(lines.length*1.25 + .7);
+    const sc = ins.style === 'alert' ? 1 + .06*Math.sin(now/80) : 1;
+    ctx.save(); ctx.translate(cx, cy - bh/2); ctx.scale(sc, sc);
+    ctx.fillStyle = ins.style === 'alert' ? '#e8262b' : ins.style === 'go' ? '#ffd43b' : '#ffffff';
+    ctx.strokeStyle = p.color; ctx.lineWidth = W*.008;
     ctx.beginPath();
-    ctx.arc(0,0, Math.max(5, 9*proj.scale), 0, Math.PI*2);
-    ctx.fillStyle = p.color;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#fff';
-    ctx.stroke();
+    if(ctx.roundRect) ctx.roundRect(-bw/2, -bh/2, bw, bh, fs*.6); else ctx.rect(-bw/2, -bh/2, bw, bh);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ins.style === 'alert' ? '#ffffff' : '#0b2f5e';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((l,k) => ctx.fillText(l, 0, (k - (lines.length-1)/2)*fs*1.25));
     ctx.restore();
   }
 
-  // ---------- game loop / state ----------
-  const statusEl1 = document.getElementById('status1');
-  const statusEl2 = document.getElementById('status2');
-  const chargeWrap1 = document.getElementById('chargeBarWrap1');
-  const chargeWrap2 = document.getElementById('chargeBarWrap2');
-  const chargeFill1 = document.getElementById('chargeBar1');
-  const chargeFill2 = document.getElementById('chargeBar2');
-
-  let state = 'title'; // title -> countdown -> playing -> result
-  let timeLeft = GAME_SECONDS;
-  let lastTs = null;
-  let prevAny = false;
-  let resultAt = 0;
-  let resultTimer = null;
-  let countdownVal = 3;
-  let countdownTimer = null;
-
-  function loop(ts){
-    if(lastTs === null) lastTs = ts;
-    const dt = Math.min(0.05, (ts - lastTs)/1000);
-    lastTs = ts;
-
-    const pads = pollGamepads();
-    const gp1 = pads[0] || null;
-    const gp2 = pads[1] || null;
-
-    if(state === 'playing'){
-      const held1 = anyButtonPressed(gp1) || keys['Space'] || touch1.id !== null;
-      const held2 = anyButtonPressed(gp2) || keys['Enter'] || touch2.id !== null;
-      updatePlayer(P1, dt, readAxisX(gp1), held1, 'P1', touch1.x);
-      updatePlayer(P2, dt, readAxisX(gp2), held2, 'P2', touch2.x);
-      updateStatusUI(P1, statusEl1, chargeWrap1, chargeFill1);
-      updateStatusUI(P2, statusEl2, chargeWrap2, chargeFill2);
-
-      updateFish(dt);
-
-      timeLeft -= dt;
-      if(timeLeft <= 0){
-        timeLeft = 0;
-        endGame();
-      }
-      updateTimerUI();
-    } else {
-      // attract mode: fish keep swimming behind the title/result screens, and
-      // any controller button / key starts the game (signage has no mouse)
-      updateFish(dt);
-      const anyNow = anyButtonPressed(gp1) || anyButtonPressed(gp2) || keys['Space'] || keys['Enter'];
-      if(anyNow && !prevAny){
-        if(state === 'title') startCountdown();
-        else if(state === 'result' && performance.now() - resultAt > 1500) startCountdown();
-      }
-      prevAny = anyNow;
-    }
-    if(state === 'playing') prevAny = true;
-
-    draw();
-    requestAnimationFrame(loop);
+  function draw(now){
+    ctx.clearRect(0,0,W,H);
+    drawWorld(now);
+    const need = mode === 'playing' ? focusLetters() : new Set();
+    const order = fishes.slice().sort((a,b) => b.depth - a.depth);
+    order.forEach(drawFish);
+    order.forEach(f => drawTag(f, need, now));
+    P.forEach(p => { if(p.st !== 'aim') drawFloat(p, now); });
+    P.forEach(p => drawRig(p, now));
+    drawParts();
+    if(mode === 'playing') P.forEach(p => drawBubble(p, now));
   }
 
-  function updateTimerUI(){
-    document.getElementById('timerNum').textContent = Math.ceil(timeLeft);
-    document.getElementById('timerBarFill').style.width = (timeLeft/GAME_SECONDS*100) + '%';
-  }
+  // ================= game flow =================
+  let mode = 'title', timeLeft = CFG.playSeconds, lastTs = null, prevAny = false, resultAt = 0, resultTimer = null, cdTimer = null;
+
+  function playCountKey(){ const d = new Date(); return 'osakanya-plays-' + d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+  function showPlayCount(){ try{ const n = +localStorage.getItem(playCountKey()) || 0; $('playCount').textContent = `きょうの プレイ回数：${n}回`; }catch(e){} }
+  function bumpPlayCount(){ try{ const k = playCountKey(); localStorage.setItem(k, (+localStorage.getItem(k)||0) + 1); }catch(e){} }
+  showPlayCount();
 
   function toTitle(){
     clearTimeout(resultTimer);
-    document.getElementById('resultScreen').classList.add('hidden');
-    document.getElementById('titleScreen').classList.remove('hidden');
-    state = 'title';
+    $('resultScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden');
+    showPlayCount(); mode = 'title';
   }
-
   function startCountdown(){
+    if(mode === 'countdown' || mode === 'playing') return;
     clearTimeout(resultTimer);
-    document.getElementById('resultScreen').classList.add('hidden');
-    document.getElementById('titleScreen').classList.add('hidden');
-    document.getElementById('countdownScreen').classList.remove('hidden');
-    countdownVal = 3;
-    document.getElementById('countdownNum').textContent = countdownVal;
-    state = 'countdown';
-    countdownTimer = setInterval(()=>{
-      countdownVal--;
-      if(countdownVal <= 0){
-        clearInterval(countdownTimer);
-        document.getElementById('countdownScreen').classList.add('hidden');
-        startPlaying();
-      } else {
-        document.getElementById('countdownNum').textContent = countdownVal === 0 ? 'GO!' : countdownVal;
-      }
+    $('titleScreen').classList.add('hidden'); $('resultScreen').classList.add('hidden');
+    $('countdownScreen').classList.remove('hidden');
+    mode = 'countdown';
+    const seq = ['3','2','1','スタート！']; let i = 0;
+    $('countNum').textContent = seq[0];
+    clearInterval(cdTimer);
+    cdTimer = setInterval(() => {
+      i++;
+      if(i >= seq.length){ clearInterval(cdTimer); $('countdownScreen').classList.add('hidden'); startPlaying(); return; }
+      $('countNum').textContent = seq[i];
     }, 700);
   }
-
   function startPlaying(){
-    resetPlayer(P1); resetPlayer(P2);
-    fishes = [];
-    for(let i=0;i<MAX_FISH;i++) spawnFish();
-    timeLeft = GAME_SECONDS;
-    updateHud();
-    updateTimerUI();
-    document.getElementById('hud').classList.remove('hidden');
-    document.getElementById('timerWrap').classList.remove('hidden');
-    state = 'playing';
+    P.forEach(resetPlayer);
+    score = 0; $('score').textContent = '0'; firstDone = false; caughtCount = {};
+    clearBanners();
+    mode = 'playing';
+    resetWords();
+    timeLeft = CFG.playSeconds;
+    $('timer').textContent = Math.ceil(timeLeft);
+    $('hud').classList.remove('hidden');
+    bumpPlayCount();
   }
-
   function endGame(){
-    state = 'result';
-    document.getElementById('hud').classList.add('hidden');
-    document.getElementById('timerWrap').classList.add('hidden');
-    document.getElementById('finalScore1').textContent = P1.score;
-    document.getElementById('finalScore2').textContent = P2.score;
-    let winnerText = '';
-    if(P1.score > P2.score) winnerText = '🔵 PLAYER 1 の勝ち！';
-    else if(P2.score > P1.score) winnerText = '🔴 PLAYER 2 の勝ち！';
-    else winnerText = '🤝 引き分け！';
-    document.getElementById('resultWinner').textContent = winnerText;
-    document.getElementById('resultWinner').classList.add('winner');
-    document.getElementById('resultScreen').classList.remove('hidden');
+    mode = 'result';
+    P.forEach(resetPlayer);
+    touch.forEach(s => { s.id = null; s.x = null; });
+    $('hud').classList.add('hidden'); clearBanners();
+    $('finalScore').textContent = score;
+    const rk = CFG.ranks.find(r => score >= r.min) || CFG.ranks[CFG.ranks.length-1];
+    $('rank').innerHTML = `<span class="medal">${rk.medal}</span>${rk.label}`;
+    const total = Object.values(caughtCount).reduce((a,b) => a+b, 0);
+    $('finalFish').textContent = `つったお魚：${total}ひき　できたことば：${made.length}こ`;
+    $('finalWords').innerHTML = made.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('');
+    $('resultScreen').classList.remove('hidden');
     resultAt = performance.now();
-    // nobody at the signage? drift back to the attract screen
-    resultTimer = setTimeout(toTitle, 15000);
+    resultTimer = setTimeout(toTitle, 20000); // nobody there → back to the attract screen
   }
 
-  document.getElementById('startBtn').addEventListener('click', startCountdown);
-  document.getElementById('retryBtn').addEventListener('click', startCountdown);
+  function loop(ts){
+    if(lastTs === null) lastTs = ts;
+    const dt = Math.min(.05, (ts - lastTs)/1000); lastTs = ts;
+    const gps = pads();
+    const gp = [gps[0]||null, gps[1]||null];
 
+    if(mode === 'playing'){
+      P.forEach((p,i) => {
+        const held = anyBtn(gp[i]) || (i === 0 ? keys.Space : keys.Enter) || touch[i].id !== null;
+        updatePlayer(p, dt, axisX(gp[i]), !!held, touch[i].x, gp[i]);
+      });
+      timeLeft -= dt;
+      const tEl = $('timer'); tEl.textContent = Math.max(0, Math.ceil(timeLeft)); tEl.classList.toggle('hurry', timeLeft <= 10);
+      if(timeLeft <= 0) endGame();
+      prevAny = true;
+    } else {
+      // signage has no mouse: any controller button / key starts
+      const any = anyBtn(gp[0]) || anyBtn(gp[1]) || !!keys.Space || !!keys.Enter;
+      if(any && !prevAny){
+        if(mode === 'title') startCountdown();
+        else if(mode === 'result' && performance.now() - resultAt > 1500) startCountdown();
+      }
+      prevAny = any;
+    }
+    updateFish(dt);
+    updateParts(dt);
+    draw(ts);
+    requestAnimationFrame(loop);
+  }
+
+  if(/debug/.test(location.search)) window.__game = { P, get mode(){ return mode; }, get score(){ return score; }, get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; } };
+  $('startBtn').addEventListener('click', startCountdown);
+  $('retryBtn').addEventListener('click', startCountdown);
   requestAnimationFrame(loop);
 })();
 </script>
