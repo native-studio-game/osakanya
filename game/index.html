@@ -1081,7 +1081,7 @@
           if(input.connected && !input.held) p.tugReady = true;
           if(pressed && p.tugReady){
             const impact = p.tugElapsed <= TUG_IMPACT_WINDOW;
-            p.depth -= Math.min(impact ? .06 : .04, p.depth*.25);
+            p.depth -= Math.min(impact ? .07 : .04, p.depth*.25);
             p.pull = 0;
             p.tugReady = false;
             sfx(impact ? 'impact' : 'nice');
