@@ -119,6 +119,9 @@
     padding:calc(var(--u)*.85) calc(var(--u)*5); border:calc(var(--u)*.35) solid #a56822; border-radius:999px;
     box-shadow:0 calc(var(--u)*.75) 0 #af722b; transform:rotate(-3deg);
   }
+  #tRibbon{ background:#d83b35; color:#fff; border:calc(var(--u)*.55) solid #fff; border-radius:calc(var(--u)*1.2); box-shadow:0 calc(var(--u)*.7) 0 #96302c; transform:none; font-size:calc(var(--u)*4.25); padding:calc(var(--u)*1.1) calc(var(--u)*2.5); max-width:100%; white-space:nowrap; }
+  #tRibbon .highlight{ color:#ffe34b; }
+  #demoLabel{ transform:none; }
   h1.logo{ position:relative; flex:none; margin:0; font-weight:900; line-height:1.05; }
   #titleMain .logo{ width:calc(var(--u)*89); height:calc(var(--u)*31.5); }
   .wordmark,.logoFallback{ position:absolute; inset:0 0 auto; width:100%; }
@@ -203,6 +206,7 @@
   #retryBtn{ margin-top:calc(var(--u)*1); }
 
   #titleRank{ width:100%; max-width:calc(var(--u)*89); }
+  .rankPageTitle{ margin:0 0 calc(var(--u)*1.5); color:#fff; font-weight:900; font-size:calc(var(--u)*7); line-height:1.15; text-shadow:0 calc(var(--u)*.4) 0 #13647b; }
   .rankBoards{ display:grid; grid-template-columns:minmax(0,1fr); gap:calc(var(--u)*2.5); }
   .rankBox{
     background:var(--cream); border-radius:calc(var(--u)*3.6); border:calc(var(--u)*.45) solid var(--navy);
@@ -306,7 +310,21 @@
   // ================= stage / canvas =================
   const canvas = $('game'), ctx = canvas.getContext('2d'), stageEl = $('stage');
   const ASPECT = 9/16; // 43" signage mounted portrait
-  const rotateRight = new URLSearchParams(location.search).get('rotate') === 'right';
+  const displayParams = new URLSearchParams(location.search);
+  const displayMode = displayParams.get('mode') || (displayParams.get('rotate') === 'right' ? 'signage' : 'portrait');
+  const recordingMode = displayMode === 'record';
+  const rotateRight = displayMode === 'signage';
+  // Shift+1: portrait, Shift+2: rotated signage, Shift+3: recording.
+  addEventListener('keydown', e => {
+    if(!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const next = {Digit1:'portrait',Digit2:'signage',Digit3:'record'}[e.code];
+    if(!next || next === displayMode) return;
+    e.preventDefault();
+    const url = new URL(location.href);
+    url.searchParams.delete('rotate');
+    url.searchParams.set('mode', next);
+    location.assign(url.href);
+  });
   stageEl.classList.toggle('rotate-right', rotateRight);
   let W = 0, H = 0;
   function resize(){
@@ -366,7 +384,7 @@
 
   // ================= static texts =================
   const T = CFG.text;
-  $('tRibbon').textContent = T.ribbon;
+  $('tRibbon').innerHTML = 'イオンモール須坂 <span class="highlight">限定</span>イベント！';
   $('tTitle1').textContent = T.title1;
   $('tTitle2').textContent = T.title2;
   $('tCatch').innerHTML = T.catch;
@@ -384,7 +402,7 @@
   }
   $('retryBtn').textContent = T.retry;
   $('promoText').innerHTML = T.promo;
-  if(CFG.promotePanelFishing && T.panelPromo){
+  if(!recordingMode && CFG.promotePanelFishing && T.panelPromo){
     $('panelPromo').textContent = T.panelPromo;
     $('panelPromo').classList.remove('hidden');
   }
@@ -1850,7 +1868,7 @@
 
   function playCountKey(){ const d = new Date(); return 'osakanya-plays-' + d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
   function showPlayCount(){ try{ const n = +localStorage.getItem(playCountKey()) || 0; $('playCount').textContent = `きょうの プレイ回数：${n}回`; }catch(e){} }
-  function bumpPlayCount(){ try{ const k = playCountKey(); localStorage.setItem(k, (+localStorage.getItem(k)||0) + 1); }catch(e){} }
+  function bumpPlayCount(){ if(recordingMode) return; try{ const k = playCountKey(); localStorage.setItem(k, (+localStorage.getItem(k)||0) + 1); }catch(e){} }
   showPlayCount();
 
   // ---------- ranking ----------
@@ -1858,12 +1876,12 @@
   const RK = Object.assign({ size:5, scope:'day', title:'きょうの ランキング' }, CFG.ranking||{});
   const RANK_RULESET = `${RK.ruleset || 'event-words-v2'}-${ALL_WORDS_MODE ? 'all' : 'cards'}`;
   const dayOf = t => { const d = new Date(t); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
-  const LOCAL_KEY = 'osakanya-plays';
-  const RANK_QUEUE_KEY = 'osakanya-ranking-pending';
+  const LOCAL_KEY = recordingMode ? 'osakanya-recording-plays' : 'osakanya-plays';
+  const RANK_QUEUE_KEY = recordingMode ? 'osakanya-recording-pending' : 'osakanya-ranking-pending';
   const validRank = entry => entry && Number.isFinite(entry.at) && Number.isFinite(entry.score);
   const rankPlayers = entry => entry.players === 1 ? 1 : 2; // previous versions recorded the shared two-player score
   const rankLabel = players => players === 1 ? 'ひとり' : 'ふたり';
-  let useRankingServer = location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  let useRankingServer = !recordingMode && location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   let playLog = readRankingStorage(LOCAL_KEY).filter(validRank);
   const pendingRank = readRankingStorage(RANK_QUEUE_KEY).filter(op => op && (op.reset || validRank(op.entry)));
   let syncingRank = false;
@@ -1950,10 +1968,10 @@
       rows += `<div class="rankRow${e.at === meAt ? ' me' : ''}"><span class="pos">${medal[i]||''}${i+1}位</span><span class="sc">${e.score}<small>点</small></span>`
         + `<span class="wd">${words}</span><span class="tm">${tm}</span></div>`;
     }
-    return `<div class="rankBox"><h2>🏆 ${rankLabel(players)} · ${RK.title}</h2>${rows}</div>`;
+    return `<div class="rankBox"><h2>${meAt === undefined ? rankLabel(players) : `🏆 ${rankLabel(players)} · ${RK.title}`}</h2>${rows}</div>`;
   }
   function attractRankHTML(){
-    return `<div class="rankBoards">${rankHTML(loadRank(1), undefined, 1)}${rankHTML(loadRank(2), undefined, 2)}</div>`;
+    return `<h2 class="rankPageTitle">今日のランキング</h2><div class="rankBoards">${rankHTML(loadRank(1), undefined, 1)}${rankHTML(loadRank(2), undefined, 2)}</div>`;
   }
   const attractSequence = [
     { view:'title', seconds:8 },
@@ -1971,12 +1989,12 @@
     attractT = 0;
     $('titleScreen').classList.toggle('demo', view === 'demo');
     $('demoLabel').classList.toggle('hidden', view !== 'demo');
-    $('tRibbon').classList.toggle('hidden', view === 'demo');
+    $('tRibbon').classList.toggle('hidden', view !== 'title');
     $('titleMain').classList.toggle('hidden', view !== 'title');
     $('titleRank').classList.toggle('hidden', view !== 'rank');
     if(view === 'rank'){
       $('titleRank').innerHTML = attractRankHTML();
-      $('titleRank').firstChild.classList.add('fadeIn');
+      $('titleRank').querySelector('.rankBoards').classList.add('fadeIn');
     }
   }
   function updateDemo(dt){
