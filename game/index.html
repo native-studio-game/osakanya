@@ -79,8 +79,8 @@
   #banner.lower{ top:58%; }
   #banner.catchBanner{ top:60%; }
   #banner.catchBanner.lower{ top:43%; }
-  #stage:not(:has(#titleScreen.demo)) #banner.catchBanner{ top:38%; }
-  #stage:not(:has(#titleScreen.demo)) #banner.catchBanner.lower{ top:30%; }
+  #stage:not(:has(#titleScreen.demo)) #banner.catchBanner{ top:var(--catch-top,30%); }
+  #stage:not(:has(#titleScreen.demo)) #banner.catchBanner.lower{ top:var(--catch-top,30%); }
   #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.catchBanner{ top:52%; }
   #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.catchBanner.lower{ top:38%; }
   #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.lower:not(.catchBanner){ top:48%; }
@@ -1929,6 +1929,12 @@
       const high = bites.some(({f}) => f.surface < H*.53);
       const low = bites.some(({f}) => f.surface > H*.60);
       bannerEl.classList.toggle('lower', activeBanner.type === 'catch' ? low && !high : high && !low);
+      if(mode==='playing' && activeBanner.type==='catch'){
+        const hud=$('hud');
+        // Keep the catch notification just below the complete HUD, including collected letters.
+        const top=hud.offsetTop+hud.offsetHeight+stageEl.clientWidth*.025;
+        bannerEl.style.setProperty('--catch-top',top+'px');
+      }else bannerEl.style.removeProperty('--catch-top');
       bannerEl.style.visibility = high && low ? 'hidden' : '';
     }
 
