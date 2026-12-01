@@ -458,9 +458,11 @@
   // ================= sound / rumble =================
   // Built-in sounds are synthesized (no files needed). Any sound given a
   // file path in config.js replaces the built-in one.
-  let actx = null, master = null, noiseBuf = null, bgm = null;
+  let actx = null, master = null, noiseBuf = null, bgm = null, audioResume = null;
+  let pendingGuideSound = null;
   function initAudio(){
-    if(!actx){
+    if(!actx || actx.state === 'closed'){
+      actx=null; master=null; noiseBuf=null; audioResume=null;
       try{
         actx = new (window.AudioContext||window.webkitAudioContext)();
         master = actx.createGain(); master.gain.value = CFG.volume != null ? CFG.volume : 0.8; master.connect(actx.destination);
@@ -468,10 +470,30 @@
         const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
       }catch(e){}
     }
-    if(actx && actx.state === 'suspended') actx.resume().catch(()=>{});
+    if(actx && actx.state !== 'running' && !audioResume){
+      const context=actx;
+      try{
+        const request=context.resume();
+        audioResume=request;
+        request.then(()=>{
+          if(audioResume===request) audioResume=null;
+          if(context===actx && context.state==='running' && pendingGuideSound){
+            const pending=pendingGuideSound; pendingGuideSound=null;
+            if(attractView==='demo' && demoLesson===pending.lesson) sfx(pending.name);
+          }
+        }).catch(()=>{if(audioResume===request) audioResume=null;});
+      }catch(e){}
+    }
     if(CFG.sounds && CFG.sounds.bgm && !bgm){ bgm = new Audio(CFG.sounds.bgm); bgm.loop = true; bgm.volume = CFG.bgmVolume != null ? CFG.bgmVolume : .35; bgm.play().catch(()=>{ bgm = null; }); }
   }
-  ['keydown','touchstart','mousedown'].forEach(ev => addEventListener(ev, initAudio, {passive:true}));
+  function unlockAudio(){
+    // Retry directly inside trusted input even if an autoplay resume is still pending.
+    if(actx && actx.state!=='running') audioResume=null;
+    initAudio();
+  }
+  ['keydown','touchstart','pointerdown','pointerup','click'].forEach(ev => addEventListener(ev, unlockAudio, {capture:true,passive:true}));
+  addEventListener('focus',initAudio);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)initAudio();});
   function tone(freq, dur, type, vol, when, freq2){
     if(!actx) return;
     const t = actx.currentTime + (when||0), o = actx.createOscillator(), g = actx.createGain();
@@ -491,7 +513,11 @@
   function sfx(name, arg){
     // Attract demos use the same effects as real play. Do not queue synthesized sounds while autoplay is blocked.
     if(SND[name]){ try{ const a = SND[name].cloneNode(); a.play().catch(()=>{}); }catch(e){} return; }
-    if(!actx || actx.state !== 'running') return;
+    if(!actx || actx.state !== 'running'){
+      if(name==='demoGuide'||name==='demoFinale') pendingGuideSound={name,lesson:demoLesson};
+      initAudio();
+      return;
+    }
     switch(name){
       case 'demoGuide': tone(784,.16,'sine',.23,0); tone(1047,.25,'triangle',.19,.13); break;
       case 'demoFinale': [784,988,1175,1568].forEach((f,i)=>tone(f,i===3?.32:.14,'triangle',.19,i*.10)); break;
@@ -2098,6 +2124,7 @@
       $('hud').classList.add('hidden');
     }
     attractView = view;
+    pendingGuideSound=null;
     attractT = 0; demoLesson = -1; demoPause = 0; demoFrozenAt = null;
     $('titleScreen').classList.remove('focus');
     $('demoFocus').classList.add('hidden'); $('demoGuide').classList.remove('finale','liveCaption'); $('demoGuide').style.top=''; demoFocusPlayer=null;
