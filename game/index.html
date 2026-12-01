@@ -109,6 +109,14 @@
   .bn.word.combo .bn-tag{ color:#fff; }
   .bn-combo-words{ display:flex; flex-wrap:wrap; justify-content:center; gap:0 calc(var(--u)*3); }
   .bn-combo-words .bn-word{ font-size:calc(var(--u)*7); }
+  /* Keep celebrations prominent without hiding most of the fishing area. */
+  .bn.word{ max-width:calc(var(--u)*76); padding:calc(var(--u)*1.5) calc(var(--u)*4); border-radius:calc(var(--u)*3.5); border-width:calc(var(--u)*.7); overflow:hidden; }
+  .bn.word .bn-tag{ font-size:calc(var(--u)*4.6); line-height:1.2; }
+  .bn.word .bn-word{ font-size:calc(var(--u)*11.5); line-height:1.16; white-space:nowrap; -webkit-text-stroke-width:calc(var(--u)*.95); }
+  .bn.word .bn-pts{ font-size:calc(var(--u)*7.6); line-height:1.12; -webkit-text-stroke-width:calc(var(--u)*.75); }
+  .bn.word .bn-combo-words{ gap:0 calc(var(--u)*2); }
+  .bn.word .bn-combo-words .bn-word{ font-size:calc(var(--u)*6.2); }
+  .bn.word .bn-combo-words .bn-extra{ color:#fff; font-size:calc(var(--u)*3.8); font-weight:900; align-self:center; }
   @keyframes celebrateIn{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
   .overlay{
@@ -888,6 +896,13 @@
       const d = b.def;
       const label = b.discovered ? '発見ボーナス！' : d.kind === 'normal' ? 'ことばボーナス！' : `${d.tag}！`;
       bannerEl.innerHTML = `<div class="bn word ${d.kind}"><div class="bn-tag">${label}</div><div class="bn-word">${d.text}</div><div class="bn-pts">+${d.bonus}点</div></div>`;
+    }
+    const card=bannerEl.firstElementChild;
+    if(card){
+      const maxHeight=stageEl.clientHeight*.24;
+      const maxWidth=stageEl.clientWidth*.76;
+      const scale=Math.min(1,maxHeight/Math.max(1,card.offsetHeight),maxWidth/Math.max(1,card.scrollWidth));
+      if(scale<1){card.style.zoom=String(scale);}
     }
     const kind = b.def.kind;
     sfx(kind === 'normal' && b.type === 'word' ? 'word' : 'special');
@@ -1928,14 +1943,14 @@
       // Leave the bite cue visible when the other player is celebrating a catch.
       const high = bites.some(({f}) => f.surface < H*.53);
       const low = bites.some(({f}) => f.surface > H*.60);
-      bannerEl.classList.toggle('lower', activeBanner.type === 'catch' ? low && !high : high && !low);
-      if(mode==='playing' && activeBanner.type==='catch'){
+      bannerEl.classList.toggle('lower', mode!=='finishing' && (activeBanner.type === 'catch' ? low && !high : high && !low));
+      if((mode==='playing'||mode==='finishing') && activeBanner.type==='catch'){
         const hud=$('hud');
         // Keep the catch notification just below the complete HUD, including collected letters.
         const top=hud.offsetTop+hud.offsetHeight+stageEl.clientWidth*.025;
         bannerEl.style.setProperty('--catch-top',top+'px');
       }else bannerEl.style.removeProperty('--catch-top');
-      bannerEl.style.visibility = high && low ? 'hidden' : '';
+      bannerEl.style.visibility = mode!=='finishing' && high && low ? 'hidden' : '';
     }
 
     ctx.save();
@@ -2301,7 +2316,7 @@
     setAttract('title');
   }
   function startCountdown(input = { id:'local:0' }){
-    if(mode === 'countdown' || mode === 'playing') return;
+    if(mode === 'countdown' || mode === 'playing' || mode === 'finishing') return;
     if(mode === 'result' && performance.now() - resultAt < 1500) return;
     if(attractView === 'demo') setAttract('title');
     initAudio();
@@ -2350,6 +2365,18 @@
     $('hud').classList.remove('hidden');
     bumpPlayCount();
   }
+  function finishRound(){
+    stopAllRumble();
+    const pendingWord=(activeBanner && activeBanner.type!=='catch') || bq.some(b=>b.type!=='catch');
+    if(!pendingWord){sfx('end');endGame();return;}
+    mode='finishing';
+    // No more actions or points after the timer reaches zero. Finish the earned word notices.
+    for(const p of P){p.walk=0;p.charging=false;p.holding=false;}
+    bannerEl.style.visibility='';
+    const timer=$('timer');timer.classList.remove('hurry');
+    // Skip stale catch notices ahead of the word bonus, but keep one already visible.
+    for(let i=bq.length-1;i>=0;i--)if(bq[i].type==='catch')bq.splice(i,1);
+  }
   function endGame(){
     mode = 'result';
     stopAllRumble();
@@ -2391,8 +2418,7 @@
       if(after !== before) timer.textContent = after;
       timer.classList.toggle('hurry', timeLeft <= 10);
       if(timeLeft === 0){
-        sfx('end');
-        endGame();
+        finishRound();
       } else {
         joinPressed(inputs);
         for(const p of P){
@@ -2401,6 +2427,13 @@
           updatePlayer(p, dt, input ? { ...input, connected:true } : noInput);
         }
       }
+    } else if(mode === 'finishing'){
+      for(const p of P){
+        p.bounce=Math.max(0,p.bounce-dt*4);
+        p.jump=Math.max(0,p.jump-dt);
+        if(p.flyFish){p.flyFish.t+=dt;if(p.flyFish.t>.8)p.flyFish=null;}
+      }
+      if(!activeBanner && !bq.length){sfx('end');endGame();}
     } else if(mode === 'countdown'){
       joinPressed(inputs);
     } else {
