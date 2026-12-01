@@ -311,13 +311,13 @@
   const canvas = $('game'), ctx = canvas.getContext('2d'), stageEl = $('stage');
   const ASPECT = 9/16; // 43" signage mounted portrait
   const displayParams = new URLSearchParams(location.search);
-  const displayMode = displayParams.get('mode') || (displayParams.get('rotate') === 'right' ? 'signage' : 'portrait');
-  const recordingMode = displayMode === 'record';
+  const displayMode = displayParams.get('mode') === 'signage' || (!displayParams.has('mode') && displayParams.get('rotate') === 'right') ? 'signage' : 'portrait';
+  const recordingMode = displayMode === 'portrait';
   const rotateRight = displayMode === 'signage';
-  // Shift+1: portrait, Shift+2: rotated signage, Shift+3: recording.
+  // Shift+1: portrait (also recording), Shift+2: rotated signage.
   addEventListener('keydown', e => {
     if(!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    const next = {Digit1:'portrait',Digit2:'signage',Digit3:'record'}[e.code];
+    const next = {Digit1:'portrait',Digit2:'signage'}[e.code];
     if(!next || next === displayMode) return;
     e.preventDefault();
     const url = new URL(location.href);
