@@ -23,6 +23,7 @@ import datetime
 import http.server
 import json
 import os
+import re
 import sys
 import threading
 import webbrowser
@@ -67,12 +68,21 @@ def clean_entry(e):
         score = int(e.get("score", 0))
         at = int(e.get("at", 0))
         fish = int(e.get("fish", 0))
-    except (TypeError, ValueError):
+        players = int(e.get("players", 2))
+    except (TypeError, ValueError, OverflowError):
         return None
-    words = [str(w)[:12] for w in (e.get("words") or []) if isinstance(w, str)][:20]
-    if score < 0 or score > 10000 or at <= 0:
+    if not 0 <= score <= 10000 or not 0 < at <= 8_640_000_000_000_000 or players not in (1, 2):
         return None
-    return {"score": score, "words": words, "fish": fish, "at": at}
+    raw_words = e.get("words")
+    words = [w[:12] for w in raw_words if isinstance(w, str)][:20] if isinstance(raw_words, list) else []
+    entry = {"score": score, "words": words, "fish": fish, "at": at, "players": players}
+    ruleset = e.get("ruleset")
+    if isinstance(ruleset, str) and re.fullmatch(r"[0-9a-z-]{1,48}", ruleset):
+        entry["ruleset"] = ruleset
+    entry_id = e.get("id")
+    if isinstance(entry_id, str) and re.fullmatch(r"[0-9]{1,16}-[0-9a-z]{1,24}", entry_id):
+        entry["id"] = entry_id
+    return entry
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -105,22 +115,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         if path == "/api/ranking":
-            length = min(int(self.headers.get("Content-Length") or 0), 10000)
             try:
-                entry = clean_entry(json.loads(self.rfile.read(length) or b"null"))
+                length = int(self.headers.get("Content-Length") or 0)
+                if not 0 < length <= 10000:
+                    return self.send_json({"ok": False}, 400)
+                entry = clean_entry(json.loads(self.rfile.read(length)))
             except ValueError:
                 entry = None
             if not entry:
                 return self.send_json({"ok": False}, 400)
             with lock:
                 entries = load()
-                entries.append(entry)
-                save(entries)
+                entry_id = entry.get("id")
+                if not entry_id or not any(isinstance(old, dict) and old.get("id") == entry_id for old in entries):
+                    entries.append(entry)
+                    save(entries)
             return self.send_json({"ok": True})
         if path == "/api/ranking/reset":
             with lock:
                 if os.path.exists(RANK_FILE):
-                    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+                    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
                     os.replace(RANK_FILE, os.path.join(DATA_DIR, f"ranking-backup-{stamp}.json"))
                 save([])
             return self.send_json({"ok": True})

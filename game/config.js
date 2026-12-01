@@ -51,27 +51,32 @@ window.GAME_CONFIG = {
   ],
 
   // ことばボーナス
+  //   mode    : "cards" = 表示中のカードを完成させる / "all" = 釣った文字を貯め、登録済みの全単語を判定
   //   special : 1枚目のカードに順番に出てくる特別な言葉
   //   normal  : 2枚目・3枚目のカードに出てくる言葉。bonus を省略すると「1文字1点」
+  //   ordered : 「all」で釣った順番が合うと成立する発見ボーナス
   words: {
+    mode: "all",
     special: [
       { text: "すざか",     bonus: 5, kind: "local", tag: "地元ボーナス" },
       { text: "おさかにゃ", bonus: 7, kind: "title", tag: "タイトルボーナス" }
     ],
-    normal: ["さかな", "おなか", "おかか", "なにか", "かに", "さお", "かさ", "なす", "おに", "すな", "なか", "おか", "かな"],
+    normal: ["さかな", "おなか", "おかか", "かに", "さお", "かさ", "すな"],
+    ordered: ["おに", "ささ"],
     normalTag: "ことば"
   },
 
-  // プレイヤー（ねこ）。img を差し替えるとボートに乗るねこが変わります
+  // プレイヤー（ねこ）。にゃんたの立ち絵はアニメーション素材の読み込み失敗時にも使います
   players: [
     { name: "1P", color: "#3399ff", img: "../assets/cats/nyanta.png" },
     { name: "2P", color: "#ff5c5c", img: "../assets/cats/nekosuke.png" }
   ],
+  nyantaSprites: "../assets/cats/nyanta-fishing.png",
+  nyantaRearSprites: "../assets/cats/nyanta-rear.png",
 
   // そのほかの画像（null = ゲーム側で描く）
   images: {
     background: null,   // 背景画像（縦長 9:16 推奨）。null なら空と海を描く
-    boat: null,         // ボート画像。null なら図形で描く
     float: null,        // ウキの画像。null なら図形で描く
     promo: "../assets/package-components.png"  // 結果画面の商品写真
   },
@@ -93,13 +98,14 @@ window.GAME_CONFIG = {
   },
 
   // ランキング
+  //   1人と2人で別集計。旧版で人数の記録がないスコアは従来の2人ランキングに表示
   //   size  : 何位まで表示するか
   //   scope : "day" = その日ごとのランキング（日付が変わるとリセット） / "all" = ずっと残す
   //   保存場所：server.py から起動したときは game/data/ranking.json（ファイル）に、
   //            そうでないとき（スマホなど）はブラウザの中に保存されます
   //   リセット：タイトル画面で R キーを3秒長押し、または URL の最後に ?reset を付けて一度開く
   //            （ファイルの場合、消す前の中身は game/data/ に「ranking-backup-日時.json」として残ります）
-  ranking: { size: 5, scope: "day", title: "きょうの ランキング" },
+  ranking: { size: 5, scope: "day", title: "きょうの ランキング", ruleset: "event-words-v2" },
 
   // メダル：ランキングの順位にあわせて出します（1位=金、2位=銀、3位=銅）
   medals: [
@@ -115,21 +121,24 @@ window.GAME_CONFIG = {
     { min: 0,  label: "よく がんばった！" }
   ],
 
+  // 結果画面で会場のパネル釣りを案内する
+  promotePanelFishing: true,
+
   // 画面の文章
   text: {
     title1: "おさかにゃ",
     title2: "釣り",
     ribbon: "無料で あそべる！",
-    catch: "お魚を つって<br><b>ことば</b>を つくろう！",
+    catch: "お魚を つって <b>ことば</b>を つくろう！",
     steps: [
       { icon: "🎣", text: "ながおしで ためて<br>はなして なげる" },
       { icon: "❗", text: "ウキが しずんだら<br>すぐ おす！" },
       { icon: "💪", text: "おしつづけて まく<br>ひかれたら ふんばれ！" }
     ],
-    coop: "ふたりの合計で 大漁を めざそう！",
     start: "ボタンを おして スタート！",
-    retry: "ボタンで つぎの人も どうぞ！",
-    promo: "会場の <b>パネル釣り</b>も 同じルールで あそべるよ！<br>カードゲーム「おさかにゃ」 販売中",
+    retry: "ボタンで もういちど！",
+    promo: "カードゲーム <b>おさかにゃ</b><br>となりのブースで<br>無料体験・販売中",
+    panelPromo: "会場のパネル釣りも あそべるよ！",
     keysNote: "キーボード 1P：A / D＋スペース　2P：← →＋Enter　／　スマホ：画面の左右半分をタッチ"
   }
 };

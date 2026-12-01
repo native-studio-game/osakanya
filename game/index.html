@@ -5,63 +5,80 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>おさかにゃ釣り</title>
 <style>
-  :root{ --navy:#0b2f5e; --red:#e8262b; --gold:#ffd43b; --green:#24a865; }
-  *{box-sizing:border-box;}
-  html,body{
-    margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000;
-    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Meiryo",sans-serif;
-    color:#fff; touch-action:none; user-select:none; -webkit-user-select:none;
+  :root{
+    --navy:#16445a; --ink:#123e51; --red:#bd3d38; --coral:#fc7160;
+    --gold:#ffdb64; --green:#207158; --cream:#fff9e9;
   }
-  /* 9:16 portrait stage, letterboxed. --u = 1% of stage width (set in JS),
-     so everything scales the same on the 43" signage and on a phone. */
-  #stage{ position:absolute; top:0; left:0; overflow:hidden; --u:4px; background:#9fdcf7; }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; width:100%; height:100%; overflow:hidden; background:#102d39;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Meiryo",sans-serif;
+    color:var(--ink); touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  /* --u is 1% of the width of the letterboxed 9:16 stage. */
+  #stage{ position:absolute; top:0; left:0; overflow:hidden; --u:4px; background:#a8e2e1; }
+  #stage.rotate-right{ transform:rotate(90deg); }
   canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   .hidden{ display:none !important; }
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0;
+  }
 
-  /* ---------- HUD ---------- */
-  #hud{ position:absolute; top:0; left:0; right:0; padding:calc(var(--u)*2.2) calc(var(--u)*2.2) 0; z-index:5; pointer-events:none; }
-  #topbar{ display:flex; align-items:center; gap:calc(var(--u)*2); }
-  #timer{ flex:none; width:calc(var(--u)*17); height:calc(var(--u)*17); border-radius:50%;
-    background:#fff; border:calc(var(--u)*1.1) solid var(--navy); color:var(--navy);
-    font-size:calc(var(--u)*8); font-weight:900; display:flex; align-items:center; justify-content:center; }
-  #timer.hurry{ color:var(--red); border-color:var(--red); animation:pulse .5s infinite; }
-  #scoreBox{ flex:1; background:#fff; border:calc(var(--u)*1.1) solid var(--navy); border-radius:calc(var(--u)*4);
-    display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*3); padding:calc(var(--u)*1) calc(var(--u)*2); }
-  #scoreBox .lbl{ font-size:calc(var(--u)*4.2); font-weight:900; color:var(--navy); line-height:1.2; }
-  #score{ font-size:calc(var(--u)*11); font-weight:900; color:var(--red); line-height:1; }
-  #scoreBox .pt{ font-size:calc(var(--u)*4.5); font-weight:900; color:var(--navy); }
-  #score.bump{ animation:pop .35s; }
+  #hud{ position:absolute; inset:0 0 auto; padding:calc(var(--u)*3) calc(var(--u)*3) 0; z-index:5; pointer-events:none; }
+  #topbar{ display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u)*2); }
+  #timer,#scoreBox{
+    display:flex; align-items:center; justify-content:center; min-height:calc(var(--u)*10.5);
+    border:calc(var(--u)*.45) solid var(--navy); border-radius:calc(var(--u)*3.4);
+    background:var(--cream); box-shadow:0 calc(var(--u)*.65) 0 rgba(18,62,81,.22); font-weight:900;
+  }
+  #timer{ min-width:calc(var(--u)*14); font-size:calc(var(--u)*7); font-variant-numeric:tabular-nums; }
+  #timer.hurry{ color:var(--red); border-color:var(--red); animation:pulse .6s infinite; }
+  #scoreBox{ gap:calc(var(--u)*1.6); padding:0 calc(var(--u)*3); }
+  #scoreBox .lbl,#scoreBox .pt{ font-size:calc(var(--u)*3.6); line-height:1.2; }
+  #score{ font-size:calc(var(--u)*8); color:var(--red); line-height:1.05; font-variant-numeric:tabular-nums; }
+  #score.bump{ animation:pop .25s; }
 
-  #cards{ display:flex; gap:calc(var(--u)*1.5); margin-top:calc(var(--u)*2); }
-  .card{ flex:1; background:#fff; border-radius:calc(var(--u)*2.6); border:calc(var(--u)*.8) solid var(--navy);
-    padding:calc(var(--u)*1.1) calc(var(--u)*.6); text-align:center; box-shadow:0 calc(var(--u)*.8) 0 rgba(11,47,94,.35); }
+  #cards{ display:flex; gap:calc(var(--u)*1.5); margin-top:calc(var(--u)*1.7); }
+  .card{
+    flex:1; min-width:0; padding:calc(var(--u)*.75) calc(var(--u)*.6); text-align:center;
+    border:calc(var(--u)*.45) solid var(--navy); border-radius:calc(var(--u)*2.6); background:var(--cream);
+    box-shadow:0 calc(var(--u)*.55) 0 rgba(18,62,81,.2);
+  }
   .card.special{ flex:1.6; }
-  .card.local{ border-color:var(--green); background:#ecfbf2; }
-  .card.title{ border-color:var(--red); background:#fff1ee; }
-  .card .tag{ font-size:calc(var(--u)*2.8); font-weight:900; color:var(--navy); }
-  .card.local .tag{ color:var(--green); } .card.title .tag{ color:var(--red); }
-  .card .slots{ display:flex; justify-content:center; gap:calc(var(--u)*.6); margin:calc(var(--u)*.7) 0; }
-  .slot{ width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); border-radius:calc(var(--u)*1.3);
-    border:calc(var(--u)*.45) dashed #9ab3c9; background:#fff; color:rgba(11,47,94,.28);
-    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:calc(var(--u)*4.4); }
-  .slot.on{ background:var(--gold); color:#5c3d00; border:calc(var(--u)*.45) solid #c99a00; }
-  .slot.pop{ animation:pop .45s; }
-  .card .bonus{ font-size:calc(var(--u)*3.4); font-weight:900; color:var(--red); }
-  .card.done{ background:#fff6c2; border-color:#e0a800; animation:pulseBig .45s ease-in-out 3; }
-  #subrow{ margin-top:calc(var(--u)*1.4); display:flex; align-items:flex-start; flex-direction:column; gap:calc(var(--u)*.8); }
-  .chiprow{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*1); align-items:center; font-size:calc(var(--u)*3.2); font-weight:900;
-    color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); }
-  .chiprow:not(:empty){ align-self:flex-start; background:rgba(11,47,94,.72); border-radius:999px; padding:calc(var(--u)*.6) calc(var(--u)*1.6); }
-  .chip{ background:#fff; color:var(--navy); border-radius:999px; padding:calc(var(--u)*.3) calc(var(--u)*2); text-shadow:none;
-    border:calc(var(--u)*.4) solid var(--navy); }
+  .card.local{ border-color:var(--green); background:#e9f8eb; }
+  .card.title{ border-color:var(--red); background:#fff0e8; }
+  .card .tag{ font-size:calc(var(--u)*2.65); font-weight:900; }
+  .card.local .tag{ color:var(--green); }
+  .card.title .tag{ color:var(--red); }
+  .card .slots{ display:flex; justify-content:center; gap:calc(var(--u)*.5); margin:calc(var(--u)*.5) 0; }
+  .slot{
+    display:grid; place-items:center; width:calc(var(--u)*6.2); height:calc(var(--u)*5.9); border-radius:calc(var(--u)*1);
+    border:calc(var(--u)*.32) dashed #89a7a8; background:#fff; color:#496768;
+    font-weight:900; font-size:calc(var(--u)*4.25);
+  }
+  .slot.on{ background:var(--gold); color:#49340e; border:calc(var(--u)*.32) solid #b1832c; }
+  .slot.pop{ animation:pop .4s; }
+  .card .bonus{ font-size:calc(var(--u)*3); font-weight:900; color:var(--red); }
+  .card.done{ background:#fff6c2; border-color:#aa7b14; animation:pulse .5s ease-in-out 2; }
+  #subrow{ margin-top:calc(var(--u)*1.1); display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--u)*.5); }
+  .chiprow{
+    display:flex; flex-wrap:wrap; gap:calc(var(--u)*.75); align-items:center; font-size:calc(var(--u)*2.9); font-weight:900;
+    color:white; max-height:calc(var(--u)*5.4); overflow:hidden;
+  }
+  .chiprow:not(:empty){ background:#16445a; border-radius:calc(var(--u)*2); padding:calc(var(--u)*.45) calc(var(--u)*1.3); }
+  .chip{
+    background:#fff; color:var(--navy); border-radius:999px; padding:calc(var(--u)*.32) calc(var(--u)*1.4);
+    border:calc(var(--u)*.26) solid var(--navy); line-height:1.15;
+  }
   .chip.local{ background:var(--green); border-color:var(--green); color:#fff; }
   .chip.title{ background:var(--red); border-color:var(--red); color:#fff; }
-  .chip.stock{ background:#fff8d0; border-color:#e0a800; }
+  .chip.stock{ background:#fff6c5; border-color:#e0a800; }
 
-  /* ---------- banners ---------- */
-  #banner{ position:absolute; left:0; right:0; top:38%; display:flex; justify-content:center; z-index:8; pointer-events:none; }
-  .bn{ animation:bnIn .32s cubic-bezier(.2,1.6,.4,1); }
-  .bn.catch{ display:flex; align-items:center; gap:calc(var(--u)*2.4); background:#fff; border:calc(var(--u)*.9) solid var(--navy);
+  #banner{ position:absolute; left:0; right:0; top:calc(var(--u)*40); display:flex; justify-content:center; z-index:8; pointer-events:none; }
+  #banner.lower{ top:58%; }
+  .bn{ max-width:calc(var(--u)*92); animation:celebrateIn .32s cubic-bezier(.2,1.6,.4,1); }
+  .bn.catch{ display:flex; align-items:center; gap:calc(var(--u)*2.4); background:var(--cream); border:calc(var(--u)*.9) solid var(--navy);
     border-radius:calc(var(--u)*4); padding:calc(var(--u)*1.6) calc(var(--u)*3.2); box-shadow:0 calc(var(--u)*1.2) 0 rgba(11,47,94,.35); }
   .bn.catch img{ width:calc(var(--u)*20); height:calc(var(--u)*15); object-fit:contain; }
   .bn-name{ font-size:calc(var(--u)*6); font-weight:900; color:var(--navy); }
@@ -79,78 +96,127 @@
     -webkit-text-stroke:calc(var(--u)*1.3) #fff; paint-order:stroke fill; }
   .bn.word .bn-pts{ font-size:calc(var(--u)*9); color:#fff; -webkit-text-stroke:calc(var(--u)*1) var(--navy); paint-order:stroke fill; }
 
-  /* ---------- overlays ---------- */
-  .overlay{ position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
-    text-align:center; overflow-y:auto; padding:calc(var(--u)*5) calc(var(--u)*4); background:rgba(8,60,110,.42); }
-  .overlay::before, .overlay::after{ content:""; flex:1 0 0; min-height:0; }
-  .ribbon{ background:linear-gradient(180deg,#ffe35a,#ffc928); color:#d6141b; font-weight:900; font-size:calc(var(--u)*6);
-    padding:calc(var(--u)*1) calc(var(--u)*6); border-radius:calc(var(--u)*2.5); -webkit-text-stroke:calc(var(--u)*.6) #fff; paint-order:stroke fill;
-    box-shadow:0 calc(var(--u)*1) 0 #c99a00; }
-  h1.logo{ margin:calc(var(--u)*1) 0; line-height:1.02; display:flex; flex-direction:column; align-items:center; }
-  .logo span{ font-weight:900; color:var(--navy); -webkit-text-stroke:calc(var(--u)*2.2) #fff; paint-order:stroke fill;
-    text-shadow:0 calc(var(--u)*1) 0 rgba(0,0,0,.25); }
-  .logo .l1{ font-size:calc(var(--u)*16); }
-  .logo .l2{ font-size:calc(var(--u)*14); color:var(--red); }
-  p.catch{ word-break:keep-all; overflow-wrap:anywhere; font-size:calc(var(--u)*6.4); font-weight:900; line-height:1.45; margin:calc(var(--u)*1) 0;
-    text-shadow:0 calc(var(--u)*.5) 0 var(--navy), 0 0 calc(var(--u)*2) rgba(11,47,94,.8); }
-  p.catch b{ color:var(--gold); }
-  p.catch.small{ font-size:calc(var(--u)*4.6); }
-  .steps{ display:flex; gap:calc(var(--u)*2); margin:calc(var(--u)*2) 0; }
-  .step{ width:calc(var(--u)*29); background:#fff; color:var(--navy); border-radius:calc(var(--u)*3.5); padding:calc(var(--u)*2) calc(var(--u)*1);
-    box-shadow:0 calc(var(--u)*1) 0 rgba(11,47,94,.35); font-weight:900; }
-  .step .ico{ font-size:calc(var(--u)*10); line-height:1.2; }
-  .step .num{ display:inline-block; width:calc(var(--u)*6); height:calc(var(--u)*6); line-height:calc(var(--u)*6); border-radius:50%;
-    background:var(--red); color:#fff; font-size:calc(var(--u)*3.8); }
-  .step .txt{ font-size:calc(var(--u)*3.6); line-height:1.4; margin-top:calc(var(--u)*.8); word-break:keep-all; overflow-wrap:anywhere; }
-  .wordsHint{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*1.4); justify-content:center; margin:calc(var(--u)*1.5) 0; }
-  .wordsHint .chip{ font-size:calc(var(--u)*4.4); font-weight:900; }
-  button.bigbtn{ margin-top:calc(var(--u)*3); font:inherit; font-size:calc(var(--u)*6); font-weight:900; color:#5c3d00;
-    padding:calc(var(--u)*2.6) calc(var(--u)*7); border:none; border-radius:999px; cursor:pointer;
-    background:linear-gradient(180deg,#ffe066,var(--gold)); box-shadow:0 calc(var(--u)*1.4) 0 #c99a00, 0 calc(var(--u)*2.5) calc(var(--u)*4) rgba(0,0,0,.3); }
-  button.pulse{ animation:pulse 1.2s ease-in-out infinite; }
-  small.note{ word-break:keep-all; overflow-wrap:anywhere; display:block; margin-top:calc(var(--u)*2); font-size:calc(var(--u)*2.8); opacity:.9; text-shadow:0 1px 3px rgba(0,0,0,.7); line-height:1.5; }
-  #countNum{ font-size:calc(var(--u)*40); font-weight:900; color:#fff; -webkit-text-stroke:calc(var(--u)*2.4) var(--navy); paint-order:stroke fill; }
-  .rank, .promo, button.bigbtn, .resultScore, .bn-name{ word-break:keep-all; overflow-wrap:anywhere; }
-  .rank{ font-size:calc(var(--u)*7.5); font-weight:900; color:var(--gold); text-shadow:0 calc(var(--u)*.6) 0 var(--navy); margin:calc(var(--u)*1) 0; }
-  .rank .medal{ font-size:calc(var(--u)*13); display:block; line-height:1.1; }
-  .resultScore{ background:#fff; color:var(--navy); border-radius:calc(var(--u)*4); padding:calc(var(--u)*1.5) calc(var(--u)*6);
-    font-weight:900; font-size:calc(var(--u)*5); border:calc(var(--u)*1) solid var(--navy); }
-  .resultScore #finalScore{ font-size:calc(var(--u)*13); color:var(--red); margin:0 calc(var(--u)*1.5); }
-  .promo{ margin-top:calc(var(--u)*2.5); background:rgba(255,255,255,.95); color:var(--navy); border-radius:calc(var(--u)*3);
-    padding:calc(var(--u)*2) calc(var(--u)*3); font-size:calc(var(--u)*4); font-weight:900; line-height:1.5; display:flex; align-items:center; gap:calc(var(--u)*2); }
-  .promo img{ width:calc(var(--u)*24); height:auto; border-radius:calc(var(--u)*1.5); }
-  .promo b{ color:var(--red); }
+  .bn.catch img[hidden]{ display:none; }
+  .bn.catch img,.bn-letter{ flex:none; }
+  .bn.word.combo{ background:linear-gradient(180deg,#8e68d7,#5536a1); }
+  .bn.word.combo .bn-tag{ color:#fff; }
+  .bn-combo-words{ display:flex; flex-wrap:wrap; justify-content:center; gap:0 calc(var(--u)*3); }
+  .bn-combo-words .bn-word{ font-size:calc(var(--u)*7); }
+  @keyframes celebrateIn{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
-  /* ranking */
-  .rankBox{ width:100%; max-width:calc(var(--u)*88); background:rgba(255,255,255,.96); color:var(--navy); border-radius:calc(var(--u)*4);
-    border:calc(var(--u)*1) solid var(--navy); padding:calc(var(--u)*2) calc(var(--u)*3); margin:calc(var(--u)*1.5) 0; }
-  .rankBox h2{ margin:0 0 calc(var(--u)*1); font-size:calc(var(--u)*6); font-weight:900; color:var(--red); }
-  .rankRow{ display:flex; align-items:center; gap:calc(var(--u)*2); padding:calc(var(--u)*1) calc(var(--u)*1.5); border-radius:calc(var(--u)*2);
-    font-weight:900; font-size:calc(var(--u)*4.4); }
-  .rankRow + .rankRow{ border-top:calc(var(--u)*.3) dashed #c9d6e3; }
-  .rankRow .pos{ min-width:calc(var(--u)*14); font-size:calc(var(--u)*5); flex:none; white-space:nowrap; }
-  #staffMsg{ position:absolute; left:50%; top:3%; transform:translateX(-50%); z-index:30; background:#0b2f5e; color:#fff; font-weight:900;
-    font-size:calc(var(--u)*4.5); padding:calc(var(--u)*1.5) calc(var(--u)*4); border-radius:999px; }
-  .rankRow .sc{ width:calc(var(--u)*16); text-align:right; color:var(--red); font-size:calc(var(--u)*6); flex:none; }
-  .rankRow .sc small{ font-size:calc(var(--u)*3.4); color:var(--navy); }
-  .rankRow .wd{ flex:1; text-align:left; font-size:calc(var(--u)*3.2); line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
-  .rankRow .tm{ flex:none; font-size:calc(var(--u)*3); opacity:.6; }
-  .rankRow.me{ background:#fff3a8; animation:pulse .9s ease-in-out infinite; }
-  .rankRow.empty{ opacity:.35; }
-  .rankIn{ font-size:calc(var(--u)*9); font-weight:900; color:#fff; -webkit-text-stroke:calc(var(--u)*1.2) var(--red); paint-order:stroke fill;
-    animation:pulse .6s ease-in-out infinite; margin:calc(var(--u)*.5) 0; }
-  #titleRank{ width:100%; display:flex; justify-content:center; }
-  #titleRank .rankBox{ margin-top:calc(var(--u)*3); }
-  .rankBox h2{ word-break:keep-all; overflow-wrap:anywhere; }
-  #titleRank .rankBox h2{ font-size:calc(var(--u)*8); }
-  #titleRank .rankRow{ font-size:calc(var(--u)*5.5); padding:calc(var(--u)*1.8) calc(var(--u)*1.5); }
-  #titleRank .rankRow .sc{ font-size:calc(var(--u)*7.5); width:calc(var(--u)*20); }
-  #titleRank .rankRow .wd{ font-size:calc(var(--u)*3.8); }
-  .fadeIn{ animation:bnIn .4s ease-out; }
-  @keyframes pulse{ 50%{ transform:scale(1.06); } }
-  @keyframes pulseBig{ 50%{ transform:scale(1.08); } }
-  @keyframes pop{ 0%{transform:scale(.4);} 70%{transform:scale(1.25);} 100%{transform:scale(1);} }
-  @keyframes bnIn{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .overlay{
+    position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center;
+    text-align:center; overflow:auto; padding:calc(var(--u)*5) calc(var(--u)*4);
+  }
+  #titleScreen{
+    background:linear-gradient(180deg,#9ce3e7 1%,#5dc9d4e8 49%,#279dbcf0 78%,#14536ded 100%);
+    padding-top:calc(var(--u)*6); padding-bottom:calc(var(--u)*6); justify-content:center;
+    gap:calc(var(--u)*3.7);
+  }
+  #titleMain{ display:flex; flex-direction:column; align-items:center; width:100%; gap:calc(var(--u)*2.3); }
+  .ribbon{
+    background:var(--gold); color:#65330f; font-weight:900; font-size:calc(var(--u)*5.2); line-height:1.3;
+    padding:calc(var(--u)*.85) calc(var(--u)*5); border:calc(var(--u)*.35) solid #a56822; border-radius:999px;
+    box-shadow:0 calc(var(--u)*.75) 0 #af722b; transform:rotate(-3deg);
+  }
+  h1.logo{ position:relative; flex:none; margin:0; font-weight:900; line-height:1.05; }
+  #titleMain .logo{ width:calc(var(--u)*89); height:calc(var(--u)*31.5); }
+  .wordmark,.logoFallback{ position:absolute; inset:0 0 auto; width:100%; }
+  .wordmark{
+    display:block; height:calc(var(--u)*21); object-fit:contain;
+    filter:drop-shadow(0 calc(var(--u)*.8) 0 #13647b) drop-shadow(0 calc(var(--u)*1.1) calc(var(--u)*.4) #13536b8c);
+  }
+  .logoFallback{ color:white; font-size:calc(var(--u)*14); text-shadow:0 calc(var(--u)*.8) 0 #13647b; }
+  .logo .l2{
+    display:inline-block; color:#fff9ed; background:#b8463b; font-size:calc(var(--u)*7.4);
+    padding:calc(var(--u)*.8) calc(var(--u)*4.2); border:calc(var(--u)*.45) solid #fff9ed;
+    border-radius:calc(var(--u)*2); box-shadow:0 calc(var(--u)*.7) 0 #78372f80;
+  }
+  #titleMain .logo .l2{ position:absolute; inset:auto auto 0 50%; transform:translateX(-50%) rotate(3deg); }
+  .titleArt{
+    display:block; width:calc(var(--u)*82); height:calc(var(--u)*71); object-fit:cover; object-position:center 57%;
+    border:calc(var(--u)*1.1) solid #fff4d3; border-radius:calc(var(--u)*6); background:#b7e6ec;
+    box-shadow:0 calc(var(--u)*1.1) 0 #2d7583,0 calc(var(--u)*2) calc(var(--u)*5) #133d5b50;
+  }
+  p.catch{
+    margin:0; color:white; font-size:calc(var(--u)*5.5); font-weight:900; line-height:1.3;
+    text-wrap:balance; text-shadow:0 calc(var(--u)*.5) 0 #174d64;
+  }
+  p.catch b{ color:#ffe67f; }
+  button.bigbtn{
+    flex:none; max-width:100%; font:inherit; font-size:calc(var(--u)*5.9); line-height:1.15; font-weight:900;
+    color:#563213; padding:calc(var(--u)*2.5) calc(var(--u)*5.5); border-radius:999px;
+    border:calc(var(--u)*.55) solid #fff2c5; cursor:pointer; touch-action:manipulation;
+    background:#ffdc67; box-shadow:0 calc(var(--u)*.85) 0 #aa7028,0 calc(var(--u)*1.6) calc(var(--u)*3) #102d3960;
+  }
+  button.bigbtn:active{ transform:translateY(calc(var(--u)*.6)); }
+  button.bigbtn:focus-visible{ outline:calc(var(--u)*.7) solid var(--navy); outline-offset:calc(var(--u)*.6); }
+  button.pulse{ animation:buttonGlow 1.7s ease-in-out infinite; }
+
+  #countdownScreen{ justify-content:center; background:#133f592f; pointer-events:none; }
+  #countNum{
+    color:var(--cream); font-size:calc(var(--u)*17.5); font-weight:900; line-height:1;
+    -webkit-text-stroke:calc(var(--u)*1.9) var(--navy); paint-order:stroke fill;
+  }
+
+  #resultScreen{ gap:calc(var(--u)*1.35); padding:calc(var(--u)*4) calc(var(--u)*4) calc(var(--u)*5); background:linear-gradient(#c3ebeaf2,#74cddfed 60%,#2d86aef5); }
+  #resultScreen::before,#resultScreen::after{ content:""; flex:1 0 0; }
+  #resultScreen .logo .l2{ font-size:calc(var(--u)*6.3); }
+  .rank{ font-size:calc(var(--u)*6.2); font-weight:900; line-height:1.2; }
+  .rank .medal{ display:inline-block; vertical-align:middle; font-size:calc(var(--u)*7.3); margin-right:calc(var(--u)*1); }
+  .resultScore{
+    background:var(--cream); border-radius:calc(var(--u)*3.5); padding:calc(var(--u)*.6) calc(var(--u)*5);
+    font-weight:900; font-size:calc(var(--u)*4.9); border:calc(var(--u)*.5) solid var(--navy);
+    box-shadow:0 calc(var(--u)*.7) 0 #16445a44;
+  }
+  #finalScore{ font-size:calc(var(--u)*12.5); color:var(--red); margin:0 calc(var(--u)*1.2); font-variant-numeric:tabular-nums; }
+  #finalFish{ color:var(--ink); text-shadow:none; font-size:calc(var(--u)*4.1); }
+  .wordsHint{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*.55); justify-content:center; }
+  .wordsHint .chip{ font-size:calc(var(--u)*3.2); font-weight:900; }
+  .wordsHint:empty{ display:none; }
+  #resultRank{ width:100%; max-width:calc(var(--u)*89); }
+  .promo{
+    display:flex; flex:none; align-items:center; gap:calc(var(--u)*2.7); width:100%; max-width:calc(var(--u)*89);
+    padding:calc(var(--u)*1.6); border:calc(var(--u)*.45) solid var(--navy); border-radius:calc(var(--u)*3.3);
+    background:var(--cream); font-size:calc(var(--u)*3.9); font-weight:900; line-height:1.42; text-align:left;
+  }
+  .promo img{ width:calc(var(--u)*29); aspect-ratio:1000/749; height:auto; object-fit:contain; flex:none; border-radius:calc(var(--u)*1.5); }
+  .promo b{ color:var(--red); }
+  #panelPromo{ display:block; margin-top:calc(var(--u)*.65); color:var(--green); font-size:calc(var(--u)*3.35); }
+  #retryBtn{ margin-top:calc(var(--u)*1); }
+
+  #titleRank{ width:100%; max-width:calc(var(--u)*89); }
+  .rankBoards{ display:grid; grid-template-columns:minmax(0,1fr); gap:calc(var(--u)*2.5); }
+  .rankBox{
+    background:var(--cream); border-radius:calc(var(--u)*3.6); border:calc(var(--u)*.45) solid var(--navy);
+    padding:calc(var(--u)*1.45) calc(var(--u)*2.3); box-shadow:0 calc(var(--u)*.6) 0 #16445a44;
+  }
+  .rankBox h2{ margin:0 0 calc(var(--u)*.7); font-size:calc(var(--u)*4.6); letter-spacing:.01em; font-weight:900; color:var(--red); }
+  #titleRank .rankBox h2{ font-size:calc(var(--u)*5.2); }
+  .rankRow{
+    display:grid; grid-template-columns:minmax(calc(var(--u)*14),max-content) minmax(calc(var(--u)*12),max-content) minmax(0,1fr) max-content;
+    align-items:center; gap:calc(var(--u)*1.7); min-height:calc(var(--u)*6);
+    padding:calc(var(--u)*.2) calc(var(--u)*1.35); border-radius:calc(var(--u)*1.2); font-weight:900;
+  }
+  .rankRow + .rankRow{ border-top:calc(var(--u)*.2) solid #16445a24; }
+  .rankRow .pos{ text-align:left; font-size:calc(var(--u)*4); white-space:nowrap; }
+  #staffMsg{
+    position:absolute; left:50%; top:3%; transform:translateX(-50%); z-index:30; background:var(--navy); color:#fff;
+    font-weight:900; font-size:calc(var(--u)*4.5); padding:calc(var(--u)*1.5) calc(var(--u)*4); border-radius:999px;
+  }
+  .rankRow .sc{ text-align:right; color:var(--red); font-size:calc(var(--u)*4.7); white-space:nowrap; }
+  .rankRow .sc small{ font-size:calc(var(--u)*3.3); color:var(--ink); }
+  .rankRow .wd{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-size:calc(var(--u)*3.1); }
+  .rankRow .tm{ font-size:calc(var(--u)*2.75); white-space:nowrap; }
+  .rankRow.me{ background:#fff1a8; }
+  .rankRow.empty{ color:#556e72; }
+  .rankIn{ color:var(--red); font-size:calc(var(--u)*5); font-weight:900; }
+  .fadeIn{ animation:noticeIn .32s ease-out; }
+  @keyframes buttonGlow{ 50%{ box-shadow:0 calc(var(--u)*.85) 0 #aa7028,0 0 calc(var(--u)*3) #ffdd6985; } }
+  @keyframes pulse{ 50%{ transform:scale(1.04); } }
+  @keyframes pop{ 0%{ transform:scale(.65); } 65%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
+  @keyframes noticeIn{ from{ transform:translateY(calc(var(--u)*1.5)); opacity:0; } to{ opacity:1; } }
+  @media (prefers-reduced-motion:reduce){ .pulse,#timer.hurry,.fadeIn,.bn,.slot.pop,.card.done,#score.bump{ animation:none; } }
 </style>
 </head>
 <body>
@@ -160,7 +226,7 @@
   <div id="hud" class="hidden">
     <div id="topbar">
       <div id="timer">45</div>
-      <div id="scoreBox"><div class="lbl">ふたりの<br>合計</div><div id="score">0</div><div class="pt">点</div></div>
+      <div id="scoreBox"><div class="lbl">得点</div><div id="score">0</div><div class="pt">点</div></div>
     </div>
     <div id="cards"></div>
     <div id="subrow">
@@ -173,17 +239,20 @@
   <div id="staffMsg" class="hidden"></div>
 
   <div class="overlay" id="titleScreen">
-    <div id="titleRank" class="hidden"></div>
-    <div id="titleMain" style="display:flex;flex-direction:column;align-items:center;">
     <div class="ribbon" id="tRibbon"></div>
-    <h1 class="logo"><span class="l1" id="tTitle1"></span><span class="l2" id="tTitle2"></span></h1>
-    <p class="catch" id="tCatch"></p>
-    <div class="wordsHint" id="tWords"></div>
-    <p class="catch small" id="tCoop"></p>
+    <div id="titleRank" class="hidden"></div>
+    <div id="titleMain">
+      <h1 class="logo">
+        <img class="wordmark hidden" id="titleLogo" alt="" aria-hidden="true">
+        <span class="logoFallback" id="tTitle1"></span>
+        <span class="l2" id="tTitle2"></span>
+      </h1>
+      <img class="titleArt hidden" id="titleArt" alt="漁船から魚を釣るねこたち">
+      <p class="catch" id="tCatch"></p>
     </div>
-    <button class="bigbtn pulse" id="startBtn"></button>
-    <small class="note" id="gpStatus">コントローラー未接続（ボタンを一度おすと認識します）</small>
-    <small class="note" id="playCount"></small>
+    <button type="button" class="bigbtn pulse" id="startBtn"></button>
+    <small class="visually-hidden" id="gpStatus"></small>
+    <small class="visually-hidden" id="playCount"></small>
   </div>
 
   <div class="overlay hidden" id="countdownScreen"><div id="countNum">3</div></div>
@@ -191,17 +260,20 @@
   <div class="overlay hidden" id="resultScreen">
     <h1 class="logo"><span class="l2">おしまい！</span></h1>
     <div class="rank" id="rank"></div>
-    <div class="resultScore">ふたりの合計<span id="finalScore">0</span>点</div>
+    <div class="resultScore"><span id="resultScoreLabel">得点</span><span id="finalScore">0</span>点</div>
     <p class="catch small" id="finalFish"></p>
     <div class="wordsHint" id="finalWords"></div>
     <div id="rankIn" class="rankIn hidden"></div>
     <div id="resultRank"></div>
-    <div class="promo"><img id="promoImg" alt=""><div id="promoText"></div></div>
-    <button class="bigbtn pulse" id="retryBtn"></button>
+    <div class="promo">
+      <img id="promoImg" class="hidden" alt="おさかにゃのカードゲームと内容物">
+      <div><div id="promoText"></div><span id="panelPromo" class="hidden"></span></div>
+    </div>
+    <button type="button" class="bigbtn pulse" id="retryBtn"></button>
   </div>
 </div>
 
-<script src="config.js"></script>
+<script src="config.js?v=words-v2-discoveries"></script>
 <script>
 (function(){
   "use strict";
@@ -213,11 +285,15 @@
   // ================= stage / canvas =================
   const canvas = $('game'), ctx = canvas.getContext('2d'), stageEl = $('stage');
   const ASPECT = 9/16; // 43" signage mounted portrait
+  const rotateRight = new URLSearchParams(location.search).get('rotate') === 'right';
+  stageEl.classList.toggle('rotate-right', rotateRight);
   let W = 0, H = 0;
   function resize(){
     const ww = innerWidth, wh = innerHeight;
-    let w, h;
-    if(ww/wh > ASPECT){ h = wh; w = h*ASPECT; } else { w = ww; h = w/ASPECT; }
+    const fitWidth = rotateRight ? wh : ww;
+    const fitHeight = rotateRight ? ww : wh;
+    const w = Math.min(fitWidth, fitHeight*ASPECT);
+    const h = w/ASPECT;
     Object.assign(stageEl.style, { width:w+'px', height:h+'px', left:((ww-w)/2)+'px', top:((wh-h)/2)+'px' });
     stageEl.style.setProperty('--u', (w/100)+'px');
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -226,6 +302,14 @@
     W = w; H = h;
   }
   addEventListener('resize', resize); resize();
+  document.addEventListener('fullscreenchange', resize);
+  addEventListener('keydown', async e => {
+    if(e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    try {
+      if(document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen?.();
+    } catch(e) { /* The browser may disallow fullscreen for embedded previews. */ }
+  });
 
   // ================= assets (all from config.js) =================
   function loadImg(src, onload){
@@ -249,7 +333,7 @@
   });
   const FISH_IDS = Object.keys(FISH);
   const CLS = CFG.classes;
-  const IMG = { bg: loadImg(CFG.images.background), boat: loadImg(CFG.images.boat), float: loadImg(CFG.images.float) };
+  const IMG = { bg: loadImg(CFG.images.background), float: loadImg(CFG.images.float) };
   const SND = {};
   Object.keys(CFG.sounds||{}).forEach(k => { if(CFG.sounds[k]){ const a = new Audio(CFG.sounds[k]); a.preload = 'auto'; SND[k] = a; } });
 
@@ -261,12 +345,31 @@
 
   // ================= static texts =================
   const T = CFG.text;
-  $('tRibbon').textContent = T.ribbon; $('tTitle1').textContent = T.title1; $('tTitle2').textContent = T.title2;
-  $('tCatch').innerHTML = T.catch; $('tCoop').textContent = T.coop; $('startBtn').textContent = T.start;
-  $('retryBtn').textContent = T.retry; $('promoText').innerHTML = T.promo;
-  if(CFG.images.promo) $('promoImg').src = CFG.images.promo; else $('promoImg').remove();
-  $('tWords').innerHTML = SPECIALS.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('')
-    + NORMALS.slice(0,2).map(w => `<span class="chip">${w.text} +${w.bonus}</span>`).join('');
+  $('tRibbon').textContent = T.ribbon;
+  $('tTitle1').textContent = T.title1;
+  $('tTitle2').textContent = T.title2;
+  $('tCatch').innerHTML = T.catch;
+  $('startBtn').textContent = T.start;
+  $('retryBtn').textContent = T.retry;
+  $('promoText').innerHTML = T.promo;
+  if(CFG.promotePanelFishing && T.panelPromo){
+    $('panelPromo').textContent = T.panelPromo;
+    $('panelPromo').classList.remove('hidden');
+  }
+  function showImageOnLoad(id, src, onShow){
+    if(!src) return;
+    const img = $(id);
+    img.addEventListener('load', () => {
+      img.classList.remove('hidden');
+      if(onShow) onShow();
+    }, {once:true});
+    img.src = src;
+  }
+  showImageOnLoad('titleLogo', '../assets/title-text.png', () => {
+    $('tTitle1').classList.add('visually-hidden');
+  });
+  showImageOnLoad('titleArt', '../assets/hero-illustration.png');
+  showImageOnLoad('promoImg', CFG.images.promo);
 
   // ================= sound / rumble =================
   // Built-in sounds are synthesized (no files needed). Any sound given a
@@ -325,7 +428,7 @@
     }
   }
   function rumble(gp, ms, strong){
-    try{ if(gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble',{duration:ms||180,strongMagnitude:strong!=null?strong:.9,weakMagnitude:.6}); }catch(e){}
+    try{ gp?.vibrationActuator?.playEffect('dual-rumble', { duration:ms||180, strongMagnitude:strong ?? .9, weakMagnitude:.6 })?.catch(() => {}); }catch(e){}
   }
 
   // ================= screen shake / pop-up text =================
@@ -355,27 +458,41 @@
 
   // ================= input =================
   const keys = {};
-  addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'Space') e.preventDefault(); });
-  addEventListener('keyup',   e => { keys[e.code] = false; });
-  const anyBtn = gp => !!gp && gp.buttons.some(b => b.pressed || b.value > .5);
-  const axisX = gp => { if(!gp) return 0; const x = gp.axes[0]||0; return Math.abs(x) < .2 ? 0 : x; };
-  let gpShown = -1;
-  function pads(){
-    const list = []; const raw = navigator.getGamepads ? navigator.getGamepads() : [];
-    for(const p of raw) if(p) list.push(p);
-    if(list.length !== gpShown){ gpShown = list.length;
-      $('gpStatus').textContent = list.length ? `コントローラー ${list.length}台 つながっています` : 'コントローラー未接続（ボタンを一度おすと認識します）'; }
-    return list;
+  addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if(e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  const ACTION_BUTTONS = [0, 1, 2, 3, 4, 5, 6, 7]; // Xbox A/B/X/Y, LB/RB, LT/RT
+  const buttonDown = (gp, i) => !!gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5);
+  function axisX(gp){
+    const dpad = Number(buttonDown(gp, 15)) - Number(buttonDown(gp, 14));
+    if(dpad !== 0 || buttonDown(gp, 14)) return dpad;
+    const stick = gp.axes[0] || 0;
+    return Math.abs(stick) < .2 ? 0 : stick;
   }
 
-  // Touch (phones): the half of the stage a touch starts in decides the player.
-  // Touch position = aim, holding = the button.
   const touch = [{id:null,x:null},{id:null,x:null}];
-  const relX = t => { const r = stageEl.getBoundingClientRect(); return clamp((t.clientX - r.left)/r.width, 0, 1); };
+  const relX = t => {
+    const r = stageEl.getBoundingClientRect();
+    // A clockwise quarter turn maps local horizontal coordinates to viewport Y.
+    const x = rotateRight ? (t.clientY-r.top)/r.height : (t.clientX-r.left)/r.width;
+    return clamp(x, 0, 1);
+  };
+  function clearLocalInput(){
+    for(const code of Object.keys(keys)) keys[code] = false;
+    touch.forEach(s => { s.id = null; s.x = null; });
+    P.forEach(p => {
+      if(p.source?.startsWith('local:')) { p.charging = false; p.holding = false; p.awaitNeutral = true; }
+    });
+  }
+  addEventListener('blur', clearLocalInput);
   stageEl.addEventListener('touchstart', e => {
-    if(mode !== 'playing') return; // let taps reach the Start/Retry buttons
+    if(mode !== 'playing') return;
     for(const t of e.changedTouches){
-      const rx = relX(t), i = rx < .5 ? 0 : 1;
+      const rx = relX(t);
+      const soloLane = P[0].source === 'local:1' ? 1 : 0;
+      const i = playerCount() === 1 ? (touch[soloLane].id === null ? soloLane : 1-soloLane) : (rx < .5 ? 0 : 1);
       if(touch[i].id === null){ touch[i].id = t.identifier; touch[i].x = rx; }
     }
     e.preventDefault();
@@ -386,10 +503,46 @@
     e.preventDefault();
   }, {passive:false});
   const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id === t.identifier){ s.id = null; s.x = null; } }); };
-  stageEl.addEventListener('touchend', tEnd); stageEl.addEventListener('touchcancel', tEnd);
+  stageEl.addEventListener('touchend', tEnd);
+  stageEl.addEventListener('touchcancel', e => {
+    for(const p of P){
+      const lane = Number(p.source?.split(':')[1]);
+      if(p.source?.startsWith('local:') && Array.from(e.changedTouches).some(t => t.identifier === touch[lane].id)){
+        p.charging = false;
+        p.holding = false;
+        p.awaitNeutral = true;
+      }
+    }
+    tEnd(e);
+  });
+
+  let gpShown = -1, previousInput = new Map();
+  function readInputs(){
+    const frames = new Map();
+    function add(id, held, ax, tx = null, gp = null){
+      const was = previousInput.get(id);
+      frames.set(id, { id, held, pressed:held && !(was?.held && was.gp?.id === gp?.id), ax, tx, gp });
+    }
+    let raw = [];
+    try { raw = navigator.getGamepads?.() || []; } catch(e) { /* An embedded preview may disallow Gamepad. */ }
+    let count = 0;
+    for(const gp of raw){
+      if(!gp || gp.connected === false) continue;
+      count++;
+      add('pad:' + gp.index, ACTION_BUTTONS.some(i => buttonDown(gp, i)), axisX(gp), null, gp);
+    }
+    if(count !== gpShown){
+      gpShown = count;
+      $('gpStatus').textContent = count ? `コントローラー ${count}台 つながっています` : 'コントローラー未接続';
+    }
+    add('local:0', !!keys.Space || touch[0].id !== null, Number(!!keys.KeyD) - Number(!!keys.KeyA), touch[0].x);
+    add('local:1', !!keys.Enter || touch[1].id !== null, Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft), touch[1].x);
+    previousInput = frames;
+    return frames;
+  }
 
   // ================= perspective =================
-  const HORIZON = 0.30, NEAR_Y = 0.80;
+  const HORIZON = 0.29, NEAR_Y = 0.735;
   function project(x, depth){
     const t = clamp(depth, 0, 1);
     const farY = H*(HORIZON+0.03), nearY = H*NEAR_Y;
@@ -398,21 +551,27 @@
   }
 
   // ================= words / cards =================
-  // Three word cards are shown at once (one special + two normal). A caught
-  // letter drops into the card it helps most; leftovers are kept and used
-  // when a new card appears. This avoids small words (かに, おか…) eating the
-  // letters the big ones (おさかにゃ) need, which instant free-form matching would.
-  let cards = [], specialIdx = 0, stock = [], made = [];
+  const ALL_WORDS_MODE = CFG.words.mode === 'all';
+  const WORDS = [...new Map([...SPECIALS, ...NORMALS].map(def => [def.text, def])).values()];
+  const ORDERED_WORDS = (CFG.words.ordered || []).map(text => ({
+    text, chars:[...text], bonus:[...text].length, kind:'normal', tag:CFG.words.normalTag
+  }));
+  const collection = new Map(), completedWords = new Set();
+  const caughtLetters = [];
+  let cards = [], stock = [], made = [];
   const newCard = def => ({ def, filled: def.chars.map(()=>false), done:false });
   function pickNormal(len){
     const shown = new Set(cards.filter(c => c).map(c => c.def.text));
-    let pool = NORMALS.filter(n => !shown.has(n.text) && (len === 3 ? n.chars.length >= 3 : n.chars.length === 2));
-    if(!pool.length) pool = NORMALS.filter(n => !shown.has(n.text));
-    if(!pool.length) pool = NORMALS;
+    const available = NORMALS.filter(n => !shown.has(n.text) && !completedWords.has(n.text));
+    let pool = available.filter(n => len === 3 ? n.chars.length >= 3 : n.chars.length === 2);
+    if(!pool.length) pool = available;
     return pool[Math.floor(Math.random()*pool.length)];
   }
   function resetWords(){
-    specialIdx = 0; stock = []; made = []; cards = [null,null,null];
+    collection.clear();
+    caughtLetters.length = 0;
+    completedWords.clear();
+    stock = []; made = []; cards = [null,null,null];
     cards[0] = newCard(SPECIALS[0]); cards[1] = newCard(pickNormal(3)); cards[2] = newCard(pickNormal(2));
     renderCards();
   }
@@ -421,26 +580,32 @@
     cards.forEach(c => { if(c && !c.done) c.def.chars.forEach((ch,k) => { if(!c.filled[k]) s.add(ch); }); });
     return s;
   }
-  // letters to highlight on the fish: only for the card closest to done
-  // (ties go to the special card), otherwise everything would glow
-  function focusLetters(){
+  function focusedCard(){
+    if(!made.length && cards[2] && !cards[2].done) return cards[2];
     let best = null, br = -1;
     cards.forEach(c => {
       if(!c || c.done) return;
       const r = c.filled.filter(Boolean).length / c.def.chars.length + (c.def.kind !== 'normal' ? .01 : 0);
       if(r > br){ br = r; best = c; }
     });
+    return best;
+  }
+  // Highlight one target at a time. Start with the short card for an early solo win.
+  function focusLetters(){
+    const best = focusedCard();
     const s = new Set();
     if(best) best.def.chars.forEach((ch,k) => { if(!best.filled[k]) s.add(ch); });
     return s;
   }
   function placeLetter(ch){
+    if(ALL_WORDS_MODE){ collectLetter(ch); return; }
+    const focus = focusedCard();
     let best = null, bestSc = -1;
     cards.forEach((c,ci) => {
       if(!c || c.done) return;
       const k = c.def.chars.findIndex((x,j) => x === ch && !c.filled[j]);
       if(k < 0) return;
-      const sc = (c.filled.filter(Boolean).length+1)/c.def.chars.length*10 + c.def.bonus*.1;
+      const sc = (c === focus ? 20 : 0) + (c.filled.filter(Boolean).length+1)/c.def.chars.length*10 + c.def.bonus*.1;
       if(sc > bestSc){ bestSc = sc; best = {ci,k}; }
     });
     if(!best){ stock.push(ch); if(stock.length > 6) stock.shift(); renderCards(); return; }
@@ -448,31 +613,89 @@
     renderCards(best.ci, best.k);
     if(c.filled.every(Boolean)) completeCard(best.ci);
   }
+  function collectionSlots(def){
+    const used = new Map();
+    return def.chars.map(ch => {
+      const count = (used.get(ch) || 0) + 1;
+      used.set(ch, count);
+      return (collection.get(ch) || 0) >= count;
+    });
+  }
+  function awardWords(defs){
+    const bonus = defs.reduce((sum, def) => sum + def.bonus, 0);
+    for(const def of defs){ completedWords.add(def.text); made.push(def); }
+    const featured = defs.find(def => def.kind !== 'normal') || defs[0];
+    addScore(bonus);
+    const discovered = !cards.some(card => card?.def.text === featured.text);
+    queueBanner(defs.length === 1 ? {type:'word', def:featured, discovered} : {type:'combo', defs, bonus, def:featured});
+  }
+  function matchesCatchOrder(chars){
+    let matched = 0;
+    for(const letter of caughtLetters){
+      if(letter === chars[matched] && ++matched === chars.length) return true;
+    }
+    return false;
+  }
+  function collectLetter(ch){
+    caughtLetters.push(ch);
+    collection.set(ch, (collection.get(ch) || 0) + 1);
+    const defs = WORDS.filter(def => !completedWords.has(def.text) && collectionSlots(def).every(Boolean));
+    defs.push(...ORDERED_WORDS.filter(def => !completedWords.has(def.text) && matchesCatchOrder(def.chars)));
+    if(defs.length) awardWords(defs);
+    const animatedSlots = [];
+    cards.forEach((card, ci) => {
+      if(!card || card.done) return;
+      const filled = collectionSlots(card.def);
+      animatedSlots[ci] = filled.map((on,k) => on && !card.filled[k]);
+      card.filled = filled;
+      if(completedWords.has(card.def.text)){
+        card.done = true;
+        replaceCard(ci, card);
+      }
+    });
+    renderCards(undefined, undefined, animatedSlots);
+  }
   function completeCard(ci){
     const c = cards[ci]; if(!c || c.done || mode !== 'playing') return;
-    c.done = true; addScore(c.def.bonus); made.push(c.def);
-    renderCards(); queueBanner({type:'word', def:c.def}); sfx(c.def.kind === 'normal' ? 'word' : 'special'); confetti(c.def.kind); addShake(c.def.kind === 'normal' ? .01 : .02);
+    c.done = true;
+    if(!completedWords.has(c.def.text)) awardWords([c.def]);
+    renderCards();
+    replaceCard(ci, c);
+  }
+  function replaceCard(ci, card){
     setTimeout(() => {
-      if(mode !== 'playing' || cards[ci] !== c) return;
+      if(mode !== 'playing' || cards[ci] !== card) return;
       let def;
-      if(c.def.kind !== 'normal'){ specialIdx = (specialIdx+1) % SPECIALS.length; def = SPECIALS[specialIdx]; }
-      else def = pickNormal(ci === 1 ? 3 : 2);
-      const nc = newCard(def); cards[ci] = nc;
-      nc.def.chars.forEach((ch,k) => { const si = stock.indexOf(ch); if(si >= 0){ stock.splice(si,1); nc.filled[k] = true; } });
+      if(ci === 0) def = SPECIALS.find(w => !completedWords.has(w.text));
+      def = def || pickNormal(ci === 2 ? 2 : 3);
+      const next = def ? newCard(def) : null;
+      cards[ci] = next;
+      if(next && ALL_WORDS_MODE) next.filled = collectionSlots(def);
+      else if(next) def.chars.forEach((ch,k) => {
+        const si = stock.indexOf(ch);
+        if(si >= 0){ stock.splice(si,1); next.filled[k] = true; }
+      });
       renderCards();
-      if(nc.filled.every(Boolean)) setTimeout(() => completeCard(ci), 400);
+      if(next && !ALL_WORDS_MODE && next.filled.every(Boolean)){
+        setTimeout(() => { if(cards[ci] === next) completeCard(ci); }, 400);
+      }
     }, 1500);
   }
-  function renderCards(popCi, popK){
+  function renderCards(popCi, popK, animatedSlots = []){
     $('cards').innerHTML = cards.map((c,ci) => {
       if(!c) return '';
       const cls = 'card' + (c.def.kind !== 'normal' ? ' special '+c.def.kind : '') + (c.done ? ' done' : '');
       const slots = c.def.chars.map((ch,k) =>
-        `<div class="slot${c.filled[k]?' on':''}${ci===popCi&&k===popK?' pop':''}">${ch}</div>`).join('');
+        `<div class="slot${c.filled[k]?' on':''}${(ci===popCi&&k===popK)||animatedSlots[ci]?.[k]?' pop':''}">${ch}</div>`).join('');
       return `<div class="${cls}"><div class="tag">${c.def.tag}</div><div class="slots">${slots}</div><div class="bonus">${c.done ? 'できた！' : 'そろうと +'+c.def.bonus+'点'}</div></div>`;
     }).join('');
     $('madeRow').innerHTML = made.length ? 'できた：' + made.map(w => `<span class="chip ${w.kind}">${w.text}</span>`).join('') : '';
-    $('stockRow').innerHTML = stock.length ? 'とっておき：' + stock.map(ch => `<span class="chip stock">${ch}</span>`).join('') : '';
+    if(ALL_WORDS_MODE){
+      const letters = Array.from(collection, ([ch,count]) => `<span class="chip stock">${ch}${count > 1 ? `×${count}` : ''}</span>`);
+      $('stockRow').innerHTML = letters.length ? 'つった文字：' + letters.join('') : '';
+    } else {
+      $('stockRow').innerHTML = stock.length ? 'とっておき：' + stock.map(ch => `<span class="chip stock">${ch}</span>`).join('') : '';
+    }
   }
 
   // ================= score =================
@@ -480,29 +703,50 @@
   function addScore(n){ score += n; const el = $('score'); el.textContent = score; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
   // ================= banners =================
-  const bq = []; let bBusy = false, bTimer = null, bCur = null;
+  const bq = [];
+  let bTimer = null, activeBanner = null;
+  const bannerEl = $('banner');
   function queueBanner(b){
-    // during a rush, drop older "caught" banners so word bonuses aren't delayed
-    while(bq.length > 2){ const i = bq.findIndex(x => x.type === 'catch'); if(i < 0) break; bq.splice(i,1); }
+    // Bound pending catches so a busy two-player round does not replay old fish.
+    const pendingCatches = bq.filter(next => next.type === 'catch');
+    if(b.type === 'catch' && pendingCatches.length >= 2) bq.splice(bq.indexOf(pendingCatches[0]),1);
     bq.push(b);
-    if(!bBusy) nextBanner();
-    else if(b.type === 'word' && bCur === 'catch'){ clearTimeout(bTimer); bTimer = setTimeout(nextBanner, 350); } // words jump the line
+    if(!activeBanner) nextBanner();
   }
   function nextBanner(){
-    const b = bq.shift(), el = $('banner');
-    if(!b){ bBusy = false; bCur = null; el.innerHTML = ''; return; }
-    bBusy = true; bCur = b.type;
+    activeBanner = bq.shift() || null;
+    if(!activeBanner){ bannerEl.replaceChildren(); return; }
+    const b = activeBanner;
     if(b.type === 'catch'){
       const f = FISH[b.id];
-      el.innerHTML = `<div class="bn catch"><img src="${f.img}" alt=""><div><div class="bn-name">${f.name} ゲット！</div><div class="bn-pts">+${b.pts}点</div></div><div class="bn-letter">${f.tagLetter}</div></div>`;
+      bannerEl.innerHTML = `<div class="bn catch"><img alt=""><div><div class="bn-name">${f.name} ゲット！</div><div class="bn-pts">+${b.pts}点</div></div><div class="bn-letter">${f.tagLetter}</div></div>`;
+      const img = bannerEl.querySelector('img');
+      img.addEventListener('error', () => { img.hidden = true; }, {once:true});
+      img.src = f.img;
       bTimer = setTimeout(nextBanner, 1000);
+      return;
+    }
+    if(b.type === 'combo'){
+      const words = b.defs.map(def => `<span class="bn-word">${def.text}</span>`).join('');
+      bannerEl.innerHTML = `<div class="bn word combo"><div class="bn-tag">${b.defs.length} ことばコンボ！</div><div class="bn-combo-words">${words}</div><div class="bn-pts">+${b.bonus}点</div></div>`;
     } else {
       const d = b.def;
-      el.innerHTML = `<div class="bn word ${d.kind}"><div class="bn-tag">${d.kind === 'normal' ? 'ことばボーナス！' : d.tag+'！'}</div><div class="bn-word">${d.text}</div><div class="bn-pts">+${d.bonus}点</div></div>`;
-      bTimer = setTimeout(nextBanner, 1800);
+      const label = b.discovered ? '発見ボーナス！' : d.kind === 'normal' ? 'ことばボーナス！' : `${d.tag}！`;
+      bannerEl.innerHTML = `<div class="bn word ${d.kind}"><div class="bn-tag">${label}</div><div class="bn-word">${d.text}</div><div class="bn-pts">+${d.bonus}点</div></div>`;
     }
+    const kind = b.def.kind;
+    sfx(kind === 'normal' && b.type === 'word' ? 'word' : 'special');
+    confetti(kind); addShake(kind === 'normal' ? .01 : .02);
+    bTimer = setTimeout(nextBanner, 1800);
   }
-  function clearBanners(){ clearTimeout(bTimer); bq.length = 0; bBusy = false; bCur = null; $('banner').innerHTML = ''; }
+  function clearBanners(){
+    clearTimeout(bTimer);
+    bq.length = 0;
+    activeBanner = null;
+    bannerEl.classList.remove('lower');
+    bannerEl.style.visibility = '';
+    bannerEl.replaceChildren();
+  }
 
   // ================= particles =================
   let parts = [];
@@ -573,8 +817,8 @@
     while(free < MAX_FISH){ spawnFish(); free++; }
     // make sure every letter the cards still need has a fish carrying it
     if(mode === 'playing'){
-      for(const ch of neededLetters()){
-        if(fishes.some(f => f.letter === ch && !f.hooked && f.flee <= 0)) continue;
+      for(const ch of new Set([...focusLetters(), ...neededLetters()])){
+        if(fishes.some(f => f.letter === ch && !f.claimedBy && !f.hooked && f.flee <= 0)) continue;
         const ids = FISH_IDS.filter(k => FISH[k].letter === ch).sort((a,b) => CLS[FISH[b].cls].weight - CLS[FISH[a].cls].weight);
         if(ids.length && fishes.length < MAX_FISH + 4) spawnFish(ids[0]);
       }
@@ -582,63 +826,102 @@
   }
 
   // ================= players =================
-  const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5;
+  const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
+  const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
   const P = CFG.players.slice(0,2).map((pc,i) => ({
-    i, name:pc.name, color:pc.color, cat:loadImg(pc.img), homeX: i === 0 ? .27 : .73,
-    x:0, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
-    phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
-    hooked:null, warn:0, pull:0, fightCD:0, fightT:0, hp:1, tired:false, slack:0, combo:0, comboT:0, reelTick:0,
-    jump:0, bounce:0, flyFish:null, prevHeld:false, msg:'', msgT:0
+    i, name:pc.name, color:pc.color, cat:loadImg(pc.img),
+    active:i === 0, source:null, padId:null
   }));
-  function resetPlayer(p){
+  function resetPlayer(p, x = .5){
     if(p.biter) scare(p.biter);
     if(p.hooked) scare(p.hooked);
-    Object.assign(p, { x:p.homeX, depth:0, st:'aim', charging:false, charge:0, phase:'idle', biter:null, hooked:null,
-      warn:0, pull:0, fightCD:0, fightT:0, hp:1, tired:false, slack:0, combo:0, comboT:0, reelTick:0,
-      jump:0, bounce:0, flyFish:null, dip:0, msg:'', msgT:0, prevHeld:true });
+    Object.assign(p, { x, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
+      phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
+      hooked:null, pull:0, fightCD:0, fightT:0, combo:0, comboT:0, reelTick:0,
+      jump:0, bounce:0, flyFish:null, walk:0, facing:1, joinProgress:1,
+      joinX:x, entryX:x, holding:false, awaitNeutral:true, msg:'', msgT:0 });
   }
-  P.forEach(resetPlayer);
-  const say = (p, text, t) => { p.msg = text; p.msgT = t || 1.5; };
-  let firstDone = false, caughtCount = {};
+  P.forEach(p => resetPlayer(p));
+  let caughtCount = {}, firstDone = false;
 
-  function clampX(p){
-    // both players can roam the whole pond and pass each other
-    p.x = clamp(p.x, .13, .87);
-  }
   function chooseFish(p){
-    let cands = fishes.filter(f => !f.hooked && !f.claimedBy && f.flee <= 0 && f.fade >= 1);
-    if(!firstDone){ const easy = cands.filter(f => f.cls !== 'big'); if(easy.length) cands = easy; }
-    // fish whose letter a card needs come to the bait more readily (and the
-    // glowing ones most of all), so words actually get finished in 45s
-    const need = neededLetters(), focus = focusLetters();
-    let best = null, bd = Infinity;
-    for(const f of cands){
-      let d = Math.hypot((f.x-p.x)*1.3, f.depth-p.depth);
-      if(focus.has(f.letter)) d *= .35; else if(need.has(f.letter)) d *= .6;
-      if(d < bd){ bd = d; best = f; }
+    // The water projection changes the apparent spacing between fish.
+    const float = project(p.x, p.depth);
+    let nearest = null, minDistSq = Infinity;
+    for(const f of fishes){
+      if(f.gone || f.hooked || f.claimedBy || f.flee > 0 || f.fade < .65) continue;
+      const point = project(f.x, f.depth);
+      const distSq = (point.x - float.x)**2 + (point.y - float.y)**2;
+      if(distSq < minDistSq){ nearest = f; minDistSq = distSq; }
     }
-    return best;
+    return nearest;
   }
 
-  // Player flow: aim → (hold) charge → (release) cast → wait (a fish swims up,
-  // nibbles, then the float sinks) → press = hook → hold to reel → landed.
-  function updatePlayer(p, dt, ax, held, tx, gp){
-    const pressed = held && !p.prevHeld;
-    if(p.msgT > 0) p.msgT -= dt;
+  function claimNearbyFish(p){
+    const f = chooseFish(p);
+    if(f){
+      f.claimedBy = p;
+      p.biter = f;
+      p.phase = 'approach';
+    } else {
+      p.phase = 'idle';
+      p.idleT = .3;
+    }
+  }
+
+  function beginCast(p){
+    p.charging = false;
+    p.castTo = MIN_CAST + Math.min(1, p.charge)*(MAX_CAST-MIN_CAST);
+    p.castT = 0;
+    p.st = 'cast';
+    p.bounce = 1;
+    sfx('cast');
+  }
+
+  function missFish(p, early){
+    scare(p.biter);
+    p.biter = null;
+    p.phase = 'idle';
+    p.idleT = early ? 1 : .7;
+    p.dip = 0;
+    p.msg = early ? 'まだ はやい！ しずむまで まってね' : 'にげられた… しずんだら すぐ おしてね';
+    p.msgT = 1.8;
+    sfx('miss');
+    if(early) splash(p.x, p.depth, 8);
+  }
+
+  // Holding aims the cast; releasing sends the float. All action buttons share
+  // the same pressed/held state, including for the hook and the reel.
+  function updatePlayer(p, dt, input){
+    const { ax, tx, gp } = input;
+    if(!input.connected){
+      p.awaitNeutral = true;
+      p.charging = false;
+    }
+    if(p.awaitNeutral && input.connected && !input.held) p.awaitNeutral = false;
+    const held = input.connected && !p.awaitNeutral && input.held;
+    const pressed = held && input.pressed;
+    p.walk = 0;
+    if(p.joinProgress < 1){
+      p.joinProgress = Math.min(1, p.joinProgress + dt/JOIN_SECONDS);
+      p.x = p.entryX + (p.joinX - p.entryX) * p.joinProgress;
+      p.walk = p.joinProgress < 1 ? p.facing : 0;
+      // The action that joins the round never casts a line.
+      if(input.held) p.awaitNeutral = true;
+      return;
+    }
+    p.msgT = Math.max(0, p.msgT - dt);
     switch(p.st){
       case 'aim': {
-        if(tx !== null){ p.x = tx; }
-        else {
-          let dx = ax;
-          if(p.i === 0){ if(keys.KeyA) dx -= 1; if(keys.KeyD) dx += 1; }
-          else { if(keys.ArrowLeft) dx -= 1; if(keys.ArrowRight) dx += 1; }
-          p.x += clamp(dx,-1,1)*.8*dt;
-        }
-        clampX(p);
+        const x0 = p.x;
+        const dx = tx === null ? ax : clamp((tx-p.x)*8, -1, 1);
+        p.x = clamp(p.x + dx*.8*dt, DECK_LEFT, DECK_RIGHT);
+        p.walk = dt > 0 ? (p.x-x0)/(.8*dt) : 0;
+        if(Math.abs(p.walk) > .04) p.facing = Math.sign(p.walk);
         if(pressed){ p.charging = true; p.charge = 0; }
         if(p.charging){
           if(held) p.charge = Math.min(1, p.charge + dt/CHARGE_TIME);
-          else { p.charging = false; p.castTo = MIN_CAST + p.charge*(MAX_CAST-MIN_CAST); p.castT = 0; p.st = 'cast'; sfx('cast'); p.bounce = 1; }
+          else beginCast(p);
         }
         break;
       }
@@ -646,57 +929,105 @@
         p.castT += dt;
         const t = Math.min(1, p.castT/CAST_TIME);
         p.depth = p.castTo * (1-(1-t)*(1-t));
-        if(t >= 1){ p.depth = p.castTo; p.st = 'wait'; p.phase = 'idle'; p.idleT = firstDone ? rand(.5,1.2) : .3; splash(p.x, p.depth, 14); sfx('splash'); }
+        if(t >= 1){
+          p.depth = p.castTo;
+          p.st = 'wait';
+          p.phase = 'idle';
+          p.idleT = firstDone ? rand(.5,1.2) : .3;
+          splash(p.x, p.depth, 14);
+          sfx('splash');
+        }
         break;
       }
       case 'wait': {
         if(p.phase === 'idle'){
           if(held){ p.st = 'retrieve'; break; }
           p.idleT -= dt;
-          if(p.idleT <= 0){ const f = chooseFish(p); if(f){ f.claimedBy = p; p.biter = f; p.phase = 'approach'; } else p.idleT = .3; }
+          if(p.idleT <= 0) claimNearbyFish(p);
         } else if(p.phase === 'approach'){
           const f = p.biter;
           if(!f || f.gone){ p.biter = null; p.phase = 'idle'; p.idleT = .3; break; }
           if(held){ scare(f); p.biter = null; p.st = 'retrieve'; break; }
-          const dx = p.x - f.x, dd = (p.depth + .015) - f.depth, dist = Math.hypot(dx, dd), sp = .5*dt;
-          if(dist <= sp + .01){ f.x = p.x; f.depth = p.depth + .015; p.phase = 'nibble'; p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2)); p.nibT = .55; sfx('nibble'); }
-          else { f.x += dx/dist*sp; f.depth += dd/dist*sp; if(Math.abs(dx) > .005) f.dir = dx<0?-1:1; }
+          const dx = p.x - f.x, dd = (p.depth + .015) - f.depth;
+          const dist = Math.hypot(dx, dd), speed = .5*dt;
+          if(dist <= speed + .01){
+            f.x = p.x;
+            f.depth = p.depth + .015;
+            p.phase = 'nibble';
+            p.msgT = 0;
+            p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2));
+            p.nibT = NIBBLE_TIME;
+            sfx('nibble');
+          } else {
+            f.x += dx/dist*speed;
+            f.depth += dd/dist*speed;
+            if(Math.abs(dx) > .005) f.dir = dx<0 ? -1 : 1;
+          }
         } else if(p.phase === 'nibble'){
-          const f = p.biter;
-          if(pressed){ scare(f); p.biter = null; p.phase = 'idle'; p.idleT = 1; p.dip = 0; say(p, 'まだ はやい！ しずむまで まってね', 1.8); sfx('miss'); splash(p.x, p.depth, 8); break; }
+          if(pressed){ missFish(p, true); break; }
           p.nibT -= dt;
-          p.dip = Math.max(0, Math.sin((1 - p.nibT/.55)*Math.PI))*.45;
+          p.dip = Math.max(0, Math.sin((1 - p.nibT/NIBBLE_TIME)*Math.PI))*.45;
           if(p.nibT <= 0){
-            if(p.nibbles > 0){ p.nibbles--; p.nibT = .55; sfx('nibble'); const fp = project(p.x, p.depth); pop('つん', fp.x + rand(-1,1)*W*.05, fp.y - W*.08, {size:.045, color:'#fff', life:.6}); }
-            else { p.phase = 'bite'; p.biteT = CLS[f.cls].window; p.dip = 1; sfx('bite'); rumble(gp, 220); splash(p.x, p.depth, 16); addShake(.01); p.bounce = 1; }
+            if(p.nibbles > 0){
+              p.nibbles--;
+              p.nibT = NIBBLE_TIME;
+              sfx('nibble');
+              const fp = project(p.x, p.depth);
+              pop('つん', fp.x + rand(-1,1)*W*.05, fp.y - W*.08, {size:.045, color:'#fff', life:.6});
+            }
+            else {
+              p.phase = 'bite';
+              p.biteT = CLS[p.biter.cls].window;
+              p.dip = 1;
+              p.bounce = 1;
+              sfx('bite');
+              rumble(gp, 220);
+              splash(p.x, p.depth, 16);
+              addShake(.01);
+            }
           }
         } else if(p.phase === 'bite'){
           const f = p.biter;
           p.biteT -= dt;
-          if(pressed){
-            p.hooked = f; f.hooked = true; f.claimedBy = null; p.biter = null; p.st = 'reel'; p.dip = 0;
-            // first tug comes quickly so the resistance is felt right away
-            p.fightCD = rand(.5,.8); p.pull = 0; p.fightT = 0; p.combo = 0; p.dart = 0; p.dartTo = rand(-1,1); p.dartT = 0; p.splashT = 0;
-            sfx('hook'); rumble(gp, 200); addShake(.025); splash(p.x, p.depth, 22);
-            const fp = project(p.x, p.depth); pop('ガツン！', fp.x, fp.y - W*.1, {size:.11, color:'#ffd43b', life:1});
-          } else if(p.biteT <= 0){
-            scare(f); p.biter = null; p.phase = 'idle'; p.idleT = .7; p.dip = 0;
-            say(p, 'にげられた… しずんだら すぐ おしてね', 1.8); sfx('miss');
+          if(p.biteT <= 0){ missFish(p, false); }
+          else if(pressed){
+            p.hooked = f;
+            f.hooked = true;
+            f.claimedBy = null;
+            p.biter = null;
+            p.st = 'reel';
+            p.phase = 'idle';
+            p.dip = 0;
+            p.fightCD = rand(.5,.8);
+            p.pull = 0;
+            p.fightT = 0;
+            p.combo = 0;
+            p.dart = 0;
+            p.dartTo = rand(-1,1);
+            p.dartT = 0;
+            p.splashT = 0;
+            sfx('hook');
+            rumble(gp, 200);
+            addShake(.025);
+            splash(p.x, p.depth, 22);
+            const fp = project(p.x, p.depth);
+            pop('ガツン！', fp.x, fp.y - W*.1, {size:.11, color:'#ffd43b', life:1});
           }
         }
         break;
       }
       case 'retrieve': {
-        if(held){ p.depth = Math.max(0, p.depth - .8*dt); if(p.depth <= 0) p.st = 'aim'; }
-        else if(p.depth > .08){ p.st = 'wait'; p.phase = 'idle'; p.idleT = .5; }
-        else { p.st = 'aim'; p.depth = 0; }
+        if(held){
+          p.depth = Math.max(0, p.depth - .8*dt);
+          if(p.depth <= 0) p.st = 'aim';
+        } else if(p.depth > .08){
+          p.st = 'wait'; p.phase = 'idle'; p.idleT = .5;
+        } else {
+          p.st = 'aim'; p.depth = 0;
+        }
         break;
       }
       case 'reel': {
-        // The fight, kept simple: the fish shudders, splashes and darts left
-        // and right, and every so often pulls back hard ("ぐいぐい！").
-        // Holding on (or mashing) during a pull keeps it from dragging the
-        // line back out, but nothing fails: the fish always comes in in the end.
         const f = p.hooked, c = CLS[f.cls], fi = c.fight || {};
         const every = fi.every || [1.2,2], pullT = fi.pullTime || .6;
         const fp = project(f.x, p.depth);
@@ -706,34 +1037,50 @@
           p.pull -= dt;
           p.depth = Math.min(1, p.depth + (fi.pull||.12) * (held ? .3 : 1) * dt);
           if(pressed){
-            p.combo++; p.comboT = .6;
-            p.depth = Math.max(0, p.depth - .03); p.pull -= .05;
-            sfx('mash', p.combo); rumble(gp, 60, .5); addShake(.006); p.bounce = 1;
-            pop(p.combo > 1 ? `グイッ！×${p.combo}` : 'グイッ！', fp.x + rand(-1,1)*W*.08, fp.y - W*.12, {size:.06 + Math.min(p.combo,10)*.004, color:'#fff', stroke:'#e8262b', life:.6, rot:rand(-.2,.2)});
+            p.combo++;
+            p.comboT = .6;
+            p.depth = Math.max(0, p.depth - .03);
+            p.pull -= .05;
+            sfx('mash', p.combo);
+            rumble(gp, 60, .5);
+            addShake(.006);
+            p.bounce = 1;
+            pop(p.combo > 1 ? `グイッ！×${p.combo}` : 'グイッ！', fp.x + rand(-1,1)*W*.08, fp.y - W*.12,
+              {size:.06 + Math.min(p.combo,10)*.004, color:'#fff', stroke:'#e8262b', life:.6, rot:rand(-.2,.2)});
           }
           if(p.pull <= 0) p.fightCD = rand(every[0], every[1]);
         } else {
           p.fightCD -= dt;
           if(p.fightCD <= 0){
-            p.pull = pullT; rumble(gp, Math.round(pullT*1000)); splash(f.x, p.depth, 16); sfx('tug'); addShake(.015);
+            p.pull = pullT;
+            rumble(gp, Math.round(pullT*1000));
+            addShake(.015);
+            splash(f.x, p.depth, 16);
+            sfx('tug');
             pop('ぐいぐい！', fp.x, fp.y - W*.1, {size:.075, color:'#ff9f1c', life:.8});
           }
           if(held){
             p.depth = Math.max(0, p.depth - c.reel*dt);
-            p.reelTick -= dt; if(p.reelTick <= 0){ sfx('reel'); p.reelTick = .07; }
+            p.reelTick -= dt;
+            if(p.reelTick <= 0){ sfx('reel'); p.reelTick = .07; }
           }
         }
-        // dart left and right: pick a new spot every so often and swim to it fast
         p.dartT -= dt;
-        if(p.dartT <= 0){ p.dartTo = rand(-1,1); p.dartT = rand(.35,.8) * (p.pull > 0 ? .6 : 1); }
+        if(p.dartT <= 0){
+          p.dartTo = rand(-1,1);
+          p.dartT = rand(.35,.8) * (p.pull > 0 ? .6 : 1);
+        }
         p.dart += (p.dartTo - p.dart) * Math.min(1, dt*(p.pull > 0 ? 9 : 5));
-        const sway = (fi.sway||.08) * (p.pull > 0 ? 1.4 : 1) * (.5 + .5*Math.min(1, p.depth*2.5)); // calmer right at the boat
+        const sway = (fi.sway||.08) * (p.pull > 0 ? 1.4 : 1) * (.5 + .5*Math.min(1, p.depth*2.5));
         f.x = clamp(p.x + p.dart*sway, .03, .97);
         f.dir = (p.dartTo - p.dart) > 0 ? 1 : -1;
-        f.depth = p.depth + .015; f.tug = p.pull > 0;
-        // keep splashing while it struggles
+        f.depth = p.depth + .015;
+        f.tug = p.pull > 0;
         p.splashT -= dt;
-        if(p.splashT <= 0){ splash(f.x, p.depth, p.pull > 0 ? 7 : 3); p.splashT = (p.pull > 0 ? .08 : .18) / (fi.splash||1); }
+        if(p.splashT <= 0){
+          splash(f.x, p.depth, p.pull > 0 ? 7 : 3);
+          p.splashT = (p.pull > 0 ? .08 : .18) / (fi.splash||1);
+        }
         if(p.depth <= 0) landFish(p, f, gp);
         break;
       }
@@ -743,17 +1090,26 @@
     if(p.jump > 0) p.jump = Math.max(0, p.jump - dt);
     if(p.flyFish){ p.flyFish.t += dt; if(p.flyFish.t > .8) p.flyFish = null; }
     p.holding = held;
-    p.prevHeld = held;
   }
 
   function landFish(p, f, gp){
     const from = project(f.x, .02);
-    f.gone = true; f.hooked = false; p.hooked = null; p.st = 'aim'; p.depth = 0; p.pull = 0;
+    f.gone = true;
+    f.hooked = false;
+    p.hooked = null;
+    p.st = 'aim';
+    p.phase = 'idle';
+    p.depth = 0;
+    p.pull = 0;
     firstDone = true;
     caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
     const pts = CLS[f.cls].points;
-    addScore(pts); sfx('catch'); rumble(gp, 250); addShake(f.cls === 'big' ? .03 : .015);
-    p.jump = .7; p.flyFish = { id:f.id, t:0, x0:from.x, y0:from.y, dir:f.dir };  // fish leaps out of the water into the boat
+    addScore(pts);
+    sfx('catch');
+    rumble(gp, 250);
+    addShake(f.cls === 'big' ? .03 : .015);
+    p.jump = .7;
+    p.flyFish = { id:f.id, t:0, x0:from.x, y0:from.y, dir:f.dir };
     splash(f.x, .02, f.cls === 'big' ? 40 : 24);
     const b = project(p.x, 0);
     pop(`+${pts}点`, b.x, b.y - W*.35, {size:.09, color:'#fff', stroke:'#e8262b', life:1.1});
@@ -763,104 +1119,259 @@
   }
 
   function instruction(p){
+    if(p.joinProgress < 1) return { text:'', style:'info' };
     if(p.msgT > 0) return { text:p.msg, style:'info' };
-    switch(p.st){
-      case 'aim': return p.charging ? { text:'はなして なげる！', style:'go' } : { text:'ながおしで ためる', style:'info' };
-      case 'cast': return { text:'それっ！', style:'go' };
-      case 'wait':
-        if(p.phase === 'bite') return { text:'いまだ！ おして！', style:'alert' };
-        if(p.phase === 'nibble') return { text:'つんつん… まだだよ', style:'info' };
-        return { text:'まってね…', style:'info' };
-      case 'retrieve': return { text:'まきもどし中', style:'info' };
-      case 'reel':
-        if(p.pull > 0) return { text: p.holding ? 'ふんばれ！ れんだで グイッ！' : 'ひかれてる！ おして ふんばれ！', style:'alert' };
-        return { text:'おしつづけて まく！', style:'go' };
+    if(p.st === 'aim'){
+      if(p.jump > .35) return { text:'', style:'info' };
+      return p.charging ? { text:'はなして なげる！', style:'go' } : { text:'ながおしで ためる', style:'info' };
     }
+    if(p.st === 'wait') return { text:p.phase === 'nibble' ? 'つんつん… まだだよ' : 'まってね…', style:'info' };
+    if(p.st === 'retrieve') return { text:'まきもどし中', style:'info' };
+    if(p.st === 'reel') return { text:p.pull > 0 ? 'ふんばれ！ れんだで グイッ！' : 'おしつづけて まく！', style:'go' };
     return { text:'', style:'info' };
   }
 
   // ================= drawing =================
-  function drawCloud(cx, cy, r){
+  function waveStroke(points, color, width){
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.arc(cx-r*1.1, cy+r*.25, r*.75, 0, Math.PI*2); ctx.arc(cx+r*1.1, cy+r*.3, r*.7, 0, Math.PI*2);
-    ctx.rect(cx-r*1.5, cy+r*.3, r*3, r*.7); ctx.fill();
+    ctx.moveTo(points[0], points[1]);
+    ctx.bezierCurveTo(...points.slice(2));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function drawCloud(x, y, s){
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.beginPath(); ctx.moveTo(-1.75,.29);
+    ctx.bezierCurveTo(-2,.05,-1.63,-.41,-1.16,-.32);
+    ctx.bezierCurveTo(-1.18,-1.05,-.14,-1.37,.28,-.58);
+    ctx.bezierCurveTo(.51,-.89,1.25,-.61,1.17,-.21);
+    ctx.bezierCurveTo(1.67,-.38,2,.02,1.78,.3);
+    ctx.bezierCurveTo(.64,.58,-.65,.54,-1.75,.29);
+    ctx.fillStyle = '#fff9e9'; ctx.fill();
+    waveStroke([-1.65,.32,-.84,.48,.79,.49,1.67,.31], '#d3eff0', .1);
+    ctx.restore();
+  }
+  function drawIsland(x, y, s, far){
+    ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+    ctx.beginPath(); ctx.moveTo(-1.7,.07);
+    ctx.bezierCurveTo(-1.6,-.31,-.99,-.25,-.77,-.42);
+    ctx.bezierCurveTo(-.42,-.56,-.47,-.93,-.16,-.88);
+    ctx.bezierCurveTo(.17,-.96,.24,-.42,.67,-.48);
+    ctx.bezierCurveTo(1.14,-.45,1.34,-.21,1.68,.06);
+    ctx.fillStyle = far ? '#73abb0' : '#478e91'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-1.5,.06);
+    ctx.bezierCurveTo(-.85,-.37,-.5,.09,-.03,-.48);
+    ctx.bezierCurveTo(.25,-.7,.54,-.31,1.39,.07);
+    ctx.fillStyle = far ? '#8dc1bc' : '#75aea0'; ctx.fill();
+    waveStroke([-1.74,.07,-.55,.14,.62,.12,1.75,.07], '#deebe0', .05);
+    ctx.restore();
   }
   function drawWorld(now){
     const hy = H*HORIZON;
     if(ready(IMG.bg)){ ctx.drawImage(IMG.bg, 0, 0, W, H); return; }
-    let g = ctx.createLinearGradient(0,0,0,hy);
-    g.addColorStop(0,'#bfe9ff'); g.addColorStop(1,'#e9f8ff');
-    ctx.fillStyle = g; ctx.fillRect(0,0,W,hy+1);
-    ctx.fillStyle = 'rgba(255,255,255,.95)';
-    [[.15,.20,.05,6],[.6,.25,.04,9],[.9,.17,.055,7]].forEach(c => {
-      const dx = ((c[0] + now/1000*c[3]/1000) % 1.3) - .15; drawCloud(W*dx, H*c[1], W*c[2]);
+    let g = ctx.createLinearGradient(0,0,0,hy+1);
+    g.addColorStop(0,'#51bedd'); g.addColorStop(.59,'#a6e3e8'); g.addColorStop(1,'#fff1ca');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,hy+2);
+    ctx.fillStyle = '#ffe9a9'; ctx.beginPath(); ctx.arc(W*.78, H*.195, W*.074, 0, Math.PI*2); ctx.fill();
+    [[.13,.145,.107,190000],[.59,.188,.059,280000],[.99,.088,.104,230000]].forEach(([x,y,s,period]) => {
+      drawCloud(W*(((x+.2+now/period)%1.4)-.2), H*y, W*s);
     });
-    // small islands on the horizon for a sense of distance
-    ctx.fillStyle = '#6cc489';
-    ctx.beginPath(); ctx.ellipse(W*.18, hy, W*.16, H*.022, 0, Math.PI, 0); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(W*.86, hy, W*.12, H*.016, 0, Math.PI, 0); ctx.fill();
-    g = ctx.createLinearGradient(0,hy,0,H);
-    g.addColorStop(0,'#8fdcf7'); g.addColorStop(.4,'#3bb0e6'); g.addColorStop(1,'#126fb5');
-    ctx.fillStyle = g; ctx.fillRect(0,hy,W,H-hy);
-    // ripple lines that drift toward the viewer, closer together near the horizon
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, W*.003);
-    for(let k=0;k<9;k++){
-      const d = 1 - (((k/9) + now/9000) % 1), y = project(.5, d).y;
-      ctx.globalAlpha = .1 + .3*(1-d); ctx.beginPath();
-      for(let x=0;x<=W+1;x+=W/40){ const yy = y + Math.sin(x/W*14 + now/700 + k)*W*.004*(1.2-d); x === 0 ? ctx.moveTo(x,yy) : ctx.lineTo(x,yy); }
-      ctx.stroke();
+    for(let i=0;i<4;i++){
+      const x=W*((.27+i*.092+now/100000)%1.2-.1), y=H*(.237-(i%3)*.02), f=(1+Math.sin(now/255+i))*.45, s=W*(.006+i*.0007);
+      waveStroke([x-s,y-f*s,x-s*.4,y-s,x+s*.06,y+s*.28,x+s,y-f*s], '#476e79', W*.0017);
     }
-    ctx.globalAlpha = 1;
+    g = ctx.createLinearGradient(0,hy,0,H*.82);
+    g.addColorStop(0,'#65cbd0'); g.addColorStop(.3,'#24a8b9'); g.addColorStop(.73,'#197f9a'); g.addColorStop(1,'#125772');
+    ctx.fillStyle = g; ctx.fillRect(0,hy,W,H-hy);
+    drawIsland(W*.33, hy+W*.003, W*.139, true);
+    drawIsland(W*.04, hy+W*.003, W*.145, false);
+    drawIsland(W*.92, hy+W*.003, W*.083, false);
+    // Warm reflection under the sun; the short dashes break up as they approach.
+    ctx.save(); ctx.lineCap = 'round';
+    for(let i=0;i<18;i++){
+      const t = i/18, y = hy+H*(.009+t*t*.27);
+      const x = W*(.775 + Math.sin(i*2.6+now/680)*(.014+t*.063)), span = W*(.013 + t*.057);
+      ctx.globalAlpha = (.32-i*.013)*(.78+Math.sin(now/350+i)*.21);
+      waveStroke([x-span,y,x-span*.1,y-W*.002,x+span*.48,y+W*.004,x+span,y], '#fff4c4', W*(.002+t*.002));
+    }
+    ctx.restore();
+    // Perspective stretches the near crests and narrows the horizon's reflected light.
+    ctx.save(); ctx.lineCap = 'round';
+    for(let k=0;k<33;k++){
+      const d = 1-((k/33 + now/21500)%1), j = (k*17%31)/30, p = project(j,d);
+      const x = p.x + W*.035*Math.sin(now/1500+k), y = p.y, ww = W*(.022 + k%6*.009)*(1.2-d*.65), a = W*(1-d*.74)*.007;
+      ctx.globalAlpha = Math.sin(d*Math.PI)*(.18 + (k%4)*.08);
+      waveStroke([x-ww,y,x-ww*.3,y-a,x+ww*.12,y-a*.8,x+ww,y+a*.4], '#e8ffeb', W*(.0021-d*.0014));
+      if(k%4 === 1) waveStroke([x+ww*.4,y+a*1.8,x+ww*.66,y+a*1.3,x+ww*.87,y+a*1.45,x+ww*1.35,y+a*1.4], '#7ed7d5', W*.004);
+    }
+    ctx.restore();
+  }
+
+  const deckPath = new Path2D('M 0 .789 Q .23 .804 .50 .799 Q .76 .804 1 .789 L 1 1 L 0 1 Z');
+  const deckRail = new Path2D('M 0 .758 Q .5 .788 1 .758 L 1 .807 Q .5 .831 0 .807 Z');
+  const deckRailInset = new Path2D('M 0 .77 Q .5 .799 1 .77 L 1 .794 Q .5 .819 0 .794 Z');
+  function drawDeck(){
+    ctx.save();
+    ctx.scale(W, H);
+    const floor = ctx.createLinearGradient(0,.8,0,1);
+    floor.addColorStop(0,'#dda369'); floor.addColorStop(.4,'#c28651'); floor.addColorStop(1,'#9a623f');
+    ctx.fillStyle = floor; ctx.fill(deckPath);
+    ctx.save(); ctx.clip(deckPath);
+    for(let i=-1;i<=11;i++){
+      const x = i/10;
+      waveStroke([.5+(x-.5)*.67,.793,x,.89,x,.96,.5+(x-.5)*1.35,1.02], '#774628', .0025);
+      waveStroke([.506+(x-.5)*.67,.793,x+.006,.89,x+.006,.96,.506+(x-.5)*1.35,1.02], '#dfaa74', .002);
+    }
+    for(let i=0;i<6;i++){
+      const y = .807 + i*.036;
+      waveStroke([0,y,.24,y+.012,.76,y+.012,1,y], '#97603b', .002);
+    }
+    for(let i=0;i<24;i++){
+      const x = (i*23%47)/46, y=.818+(i*9%27)*.0067;
+      waveStroke([x-.01,y,x-.017,y+.01,x+.011,y+.027,x+.005,y+.034], i%2 ? '#ca925d' : '#ac734a', .0017);
+    }
+    ctx.restore();
+    // Gunwale: cream bevel, stained boards, brass-colored fixture bolts.
+    ctx.fillStyle = '#895334'; ctx.fill(deckRail);
+    ctx.fillStyle = '#b47547'; ctx.fill(deckRailInset);
+    waveStroke([0,.755,.26,.778,.74,.778,1,.755], '#633c2b', .011);
+    waveStroke([0,.752,.26,.775,.74,.775,1,.752], '#dca56d', .006);
+    waveStroke([0,.749,.26,.771,.74,.771,1,.749], '#f8ce90', .002);
+    waveStroke([0,.79,.26,.812,.74,.812,1,.79], '#6d412c', .002);
+    for(const x of [.05,.19,.81,.95]){
+      const y = .773 + .052*x*(1-x);
+      ctx.fillStyle = '#6e422e'; ctx.fillRect(x-.018,y-.02,.036,.058);
+      ctx.fillStyle = '#b98a56'; ctx.fillRect(x-.016,y-.022,.028,.055);
+      ctx.fillStyle = '#f3cc8d'; ctx.fillRect(x-.012,y-.021,.006,.052);
+      ctx.fillStyle = '#614232';
+      for(const dy of [.006,.026]) {
+          ctx.beginPath(); ctx.ellipse(x,y+dy,.004,.0024,0,0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore();
+    drawDeckFixtures();
+  }
+
+  function drawDeckFixtures(){
+    // Rope and float frame the deck without interrupting the walking path.
+    ctx.save(); ctx.translate(W*.031,H*.849); ctx.rotate(-.11);
+    ctx.fillStyle='rgba(69,37,27,.23)'; ctx.beginPath(); ctx.ellipse(0,W*.027,W*.076,W*.055,0,0,Math.PI*2); ctx.fill();
+    for(let k=0;k<4;k++){
+      ctx.beginPath(); ctx.ellipse(0,0,W*(.064-k*.012),W*(.039-k*.0065),0,0,Math.PI*2);
+      ctx.strokeStyle='#815134'; ctx.lineWidth=W*.015; ctx.stroke();
+      ctx.strokeStyle=k%2 ? '#f0c184' : '#e1a768'; ctx.lineWidth=W*.009; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save(); ctx.translate(W*.973,H*.843); ctx.rotate(.17);
+    ctx.beginPath(); ctx.arc(0,0,W*.071,0,Math.PI*2); ctx.strokeStyle='#663e2e'; ctx.lineWidth=W*.037; ctx.stroke();
+    ctx.strokeStyle='#f6d9a5'; ctx.lineWidth=W*.03; ctx.stroke();
+    [[-.35,.35],[1.25,1.89],[2.79,3.49],[4.4,5]].forEach(([a,b]) => {
+      ctx.beginPath(); ctx.arc(0,0,W*.071,a,b); ctx.strokeStyle='#f07456'; ctx.lineWidth=W*.029; ctx.stroke();
+    });
+    ctx.restore();
   }
 
   const fishSize = (f, s) => W*CLS[f.cls].size*s;
+  function drawFishFallback(w, color){
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(w*.045, 0, w*.39, w*.175, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-w*.22,0); ctx.lineTo(-w*.49,-w*.17); ctx.lineTo(-w*.46,w*.18); ctx.closePath(); ctx.fill();
+  }
   function drawFish(f){
-    const sil = SIL[f.id]; if(!sil) return;
-    const p = project(f.x, f.depth), w = fishSize(f, p.s), h = w*sil.height/sil.width;
+    const sil = SIL[f.id];
+    const p = project(f.x, f.depth), w = fishSize(f, p.s);
     ctx.save();
-    ctx.globalAlpha = (f.hooked ? .62 : .42) * f.fade * (f.flee > 0 ? Math.min(1, f.flee) : 1);
-    const brr = f.hooked ? W*.007*(1 + (f.tug ? 1.2 : 0)) : 0;
-    ctx.translate(p.x + rand(-1,1)*brr, p.y + Math.sin(f.bob)*W*.004 + rand(-1,1)*brr);
+    ctx.globalAlpha = (f.hooked ? .69 : .46) * f.fade * (f.flee > 0 ? Math.min(1, f.flee) : 1);
+    const brr = f.hooked ? W*.006*(1 + (f.tug ? 1.1 : 0)) : 0;
+    ctx.translate(p.x + Math.sin(f.bob*17)*brr, p.y + Math.sin(f.bob)*W*.005 + Math.sin(f.bob*21)*brr);
     ctx.scale(f.dir, 1);
-    ctx.drawImage(sil, -w/2, -h/2, w, h);
+    if(sil){
+      const h = w*sil.height/sil.width;
+      const shadowAlpha = ctx.globalAlpha;
+      const art = FISH[f.id].image;
+      if(ready(art)){
+        ctx.globalAlpha = shadowAlpha*.38;
+        ctx.drawImage(art, -w/2, -h/2, w, h);
+      }
+      ctx.globalAlpha = shadowAlpha*.88;
+      ctx.drawImage(sil, -w/2, -h/2, w, h);
+    } else drawFishFallback(w, '#073056');
     ctx.restore();
   }
-  // letter tag: always big enough to read from a distance, ring color = size class
-  function drawTag(f, need, now){
-    if(f.flee > 0 || !SIL[f.id]) return;
-    const p = project(f.x, f.depth), w = fishSize(f, p.s);
-    const R = W*.043, x = p.x, y = p.y - w*.32 - R*.4;
+  // Separate nearby tags when schools bunch up, keeping a visible tether to the fish.
+  function drawTags(order, need, now, rigs){
+    const R = W*.043;
+    const floats = rigs.filter(r => r.f).map(({f}) => ({
+      x:f.x, y:f.bite ? f.surface-f.r*2.7 : f.y, rx:R*2.2, ry:R*(f.bite ? 2.7 : 2.2)
+    }));
+    const labels = order.filter(f => f.flee <= 0 && !f.hooked && f.claimedBy?.phase !== 'bite').map(f => {
+      const p = project(f.x, f.depth), y = p.y - fishSize(f, p.s)*.32 - R*.4;
+      return { f, originX:p.x, originY:y, x:p.x, y };
+    });
+    for(let pass=0;pass<3;pass++){
+      for(let i=0;i<labels.length;i++){
+        for(let j=i+1;j<labels.length;j++){
+          const a = labels[i], b = labels[j], dx = b.x-a.x, dy = b.y-a.y;
+          const dist = Math.hypot(dx,dy), overlap = R*2.25-dist;
+          if(overlap <= 0) continue;
+          const pushX = dist > 0 ? dx/dist*overlap*.5 : overlap*.5;
+          const pushY = dist > 0 ? dy/dist*overlap*.5 : 0;
+          a.x -= pushX; b.x += pushX;
+          a.y -= pushY; b.y += pushY;
+        }
+      }
+      for(const label of labels){
+        for(const f of floats){
+          const dx = label.x-f.x, dy = label.y-f.y, dist = Math.hypot(dx/f.rx,dy/f.ry);
+          if(dist >= 1) continue;
+          label.x = f.x + (dist > 0 ? dx/dist : f.rx);
+          label.y = f.y + (dist > 0 ? dy/dist : 0);
+        }
+        label.x = clamp(label.x, R*1.3, W-R*1.3);
+        label.y = clamp(label.y, H*.305, H*.72);
+      }
+    }
+    labels.forEach(label => drawTag(label, R, need, now));
+  }
+  function drawTag({f,x,y,originX,originY}, R, need, now){
     ctx.save(); ctx.globalAlpha = f.fade;
+    if(Math.hypot(x-originX,y-originY) > R*.58){
+      ctx.beginPath(); ctx.moveTo(originX,originY+R*.52); ctx.lineTo(x,y);
+      ctx.strokeStyle = 'rgba(248,250,222,.48)'; ctx.lineWidth = R*.075; ctx.stroke();
+    }
     if(need.has(f.letter)){
-      ctx.beginPath(); ctx.arc(x, y, R*(1.45 + .12*Math.sin(now/180)), 0, Math.PI*2);
-      ctx.fillStyle = 'rgba(255,212,59,.6)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, R*(1.36 + .09*Math.sin(now/180)), 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,212,59,.54)'; ctx.fill();
     }
     ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI*2);
-    ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.lineWidth = R*.2; ctx.strokeStyle = CLS[f.cls].color; ctx.stroke();
-    ctx.fillStyle = '#0b2f5e'; ctx.font = `900 ${R*1.25}px sans-serif`;
+    ctx.fillStyle = '#fff8e8'; ctx.fill();
+    ctx.lineWidth = R*.18; ctx.strokeStyle = CLS[f.cls].color; ctx.stroke();
+    ctx.fillStyle = '#153e54';
+    ctx.font = `900 ${R*1.25}px "Noto Sans CJK JP", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(FISH[f.id].tagLetter, x, y + R*.06);
+    ctx.fillText(FISH[f.id].tagLetter, x, y + R*.045);
     ctx.restore();
   }
 
-  function floatPos(p){
+  // Bobber drawing and line use the same transformed surface position.
+  function floatPos(p, now){
     const pos = (p.st === 'reel' && p.hooked) ? project(p.hooked.x, p.depth) : project(p.x, p.depth);
+    const r = W*.03*pos.s;
     let y = pos.y;
-    if(p.st === 'cast'){ const t = Math.min(1, p.castT/CAST_TIME); y -= Math.sin(t*Math.PI)*H*.16; }
-    return { x:pos.x, y, s:pos.s };
+    if(p.st === 'cast') y -= Math.sin(Math.min(1,p.castT/CAST_TIME)*Math.PI)*H*.16;
+    if(p.st === 'wait') y += Math.sin(now/400 + p.i)*r*.12 + p.dip*r*.9;
+    return { x:pos.x, y, r, bite:p.st === 'wait' && p.phase === 'bite', surface:pos.y, attach:y-r*1.6 };
   }
-  function drawFloat(p, now){
-    const f = floatPos(p), r = W*.03*f.s;
-    let y = f.y;
-    const biting = p.st === 'wait' && p.phase === 'bite';
+
+  function drawFloat(p, now, f){
+    const { y, r, bite:biting } = f;
     if(p.st === 'wait'){
-      y += Math.sin(now/400 + p.i)*r*.12 + p.dip*r*.9;
       ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, W*.003);
       const rings = biting ? 3 : 1;
       for(let k=0;k<rings;k++){
         const ph = ((now/(biting ? 350 : 1200)) + k/rings) % 1;
-        ctx.globalAlpha = (1 - ph)*.8; ctx.beginPath(); ctx.ellipse(f.x, f.y + r*.4, r*(1+ph*2.2), r*(.35+ph*.8), 0, 0, Math.PI*2); ctx.stroke();
+        ctx.globalAlpha = (1 - ph)*.8; ctx.beginPath(); ctx.ellipse(f.x, f.surface + r*.4, r*(1+ph*2.2), r*(.35+ph*.8), 0, 0, Math.PI*2); ctx.stroke();
       }
       ctx.globalAlpha = 1;
     }
@@ -876,7 +1387,7 @@
     ctx.restore();
     if(biting){
       const s = 1 + .12*Math.sin(now/90);
-      ctx.save(); ctx.translate(f.x, f.y - r*3.2); ctx.scale(s, s);
+      ctx.save(); ctx.translate(f.x, f.surface - r*3.2); ctx.scale(s, s);
       ctx.font = `900 ${W*.1}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = W*.012; ctx.strokeStyle = '#fff'; ctx.strokeText('！', 0, 0);
       ctx.fillStyle = '#e8262b'; ctx.fillText('！', 0, 0);
@@ -884,80 +1395,237 @@
     }
   }
 
-  function drawRig(p, now){
-    const base = project(p.x, 0), size = W*.27;
-    const bx = base.x, by = base.y + H*.05 + Math.sin(now/450 + p.i*2)*W*.004;
-    // rod (and the cat's lean) points toward the middle of the pond, wherever the boat is
-    p.side = p.side || (p.i === 0 ? 1 : -1);
-    if(p.x < .45) p.side = 1; else if(p.x > .55) p.side = -1;
-    const side = p.side;
-    // rod winds back while charging, then points out over the water
-    const back = p.charging ? p.charge : 0;
-    const handX = bx + side*size*.12, handY = by - size*.45;
-    // rod bends toward the water under line tension, and shakes during a tug
-    const bend = p.st === 'reel' ? (p.pull > 0 ? 1 : .5) : 0;
-    const shake = p.st === 'reel' && p.pull > 0 ? Math.sin(now/30)*size*.035 : 0;
-    const tipX = bx + side*size*(.38 - back*.55 + bend*.12) + shake, tipY = by - size*(1.05 - back*.25 - bend*.3);
-    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.5, W*.0035);
-    if(p.st !== 'aim'){
-      // line to the float: slack while waiting, taut while reeling
-      const f = floatPos(p);
-      const sag = p.st === 'wait' ? H*.04 : p.st === 'reel' ? -H*.01 : 0;
-      if(p.st === 'reel' && p.pull > 0 && !p.holding) ctx.strokeStyle = '#ff6b6b';
-      ctx.beginPath(); ctx.moveTo(tipX, tipY);
-      ctx.quadraticCurveTo((tipX+f.x)/2, (tipY+f.y)/2 + sag, f.x, f.y - W*.03*f.s);
-      ctx.stroke();
+  const ink = '#654940';
+  const catColors = [
+    { fur:'#ab7d6f', shade:'#8c665b', light:'#c99786' },
+    { fur:'#cbd1d0', shade:'#aeb8b9', light:'#fafaf6' }
+  ];
+  function catStroke(path, stroke, width){
+    ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(path);
+  }
+  function catShape(path, fill){
+    ctx.fillStyle = fill; ctx.fill(path); catStroke(path, ink, .021);
+  }
+  function catPaw(x, y, r, fill){
+    ctx.beginPath(); ctx.ellipse(x, y, r, r*.65, -.19, 0, Math.PI*2);
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = .02; ctx.stroke();
+  }
+
+  const nekosukeHeadMask = new Path2D('M 43 0 L 283 0 L 321 168 L 307 183 L 228 195 L 217 163 L 184 163 L 171 194 L 51 199 Z');
+  // Per-frame feet and paw centers are measured in the source cell's pixels.
+  const nyantaIdle = { footX:185, footY:383, gripX:299, gripY:64 };
+  const nyantaSprites = {};
+  function outlinedCat(image, region){
+    const [x,y,w,h] = region;
+    const art = Object.assign(document.createElement('canvas'), { width:w, height:h });
+    const layer = art.getContext('2d');
+    for(let angle=0; angle<Math.PI*2-.01; angle+=Math.PI/4){
+      layer.drawImage(image,x,y,w,h,Math.cos(angle)*6,Math.sin(angle)*6,w,h);
+    }
+    layer.globalCompositeOperation = 'source-in';
+    layer.fillStyle = '#fff1cb';
+    layer.fillRect(0,0,w,h);
+    layer.globalCompositeOperation = 'source-over';
+    layer.drawImage(image,x,y,w,h,0,0,w,h);
+    return art;
+  }
+  function buildNyantaFrame(image, i, name, footX, footY, gripX, gripY, lowerX, lowerY){
+    const col = i%4, row = Math.floor(i/4);
+    const x = Math.floor(col*image.naturalWidth/4), y = Math.floor(row*image.naturalHeight/2);
+    const w = Math.floor((col+1)*image.naturalWidth/4)-x, h = Math.floor((row+1)*image.naturalHeight/2)-y;
+    nyantaSprites[name] = { image:outlinedCat(image,[x,y,w,h]), footX, footY, gripX, gripY, lowerX, lowerY };
+  }
+  loadImg(CFG.nyantaRearSprites, image => {
+    const frames = [
+      ['idle',230,404,324,194,313,240], ['walkA',230,405,329,187,317,230],
+      ['walkB',233,404,343,187,331,231], ['charge',213,405,354,144,348,187],
+      ['cast',197,405,386,133,378,168], ['bite',231,404,355,151,349,191],
+      ['reel',235,404,327,198,313,239], ['brace',262,404,340,194,331,233]
+    ];
+    frames.forEach((frame, i) => buildNyantaFrame(image, i, ...frame));
+  });
+  loadImg(CFG.nyantaSprites, image => buildNyantaFrame(image, 7, 'catch',220,389,327,113));
+  function nyantaFrame(p, walking, step){
+    if(p.i !== 0) return null;
+    if(ready(p.cat) && !nyantaIdle.image) nyantaIdle.image = outlinedCat(p.cat,[0,0,400,400]);
+    let frame = 'idle';
+    if(p.jump > 0 && p.jump <= .61 && p.st === 'aim' && !p.charging) frame = 'catch';
+    else if(p.st === 'reel' || p.st === 'retrieve') frame = p.pull > 0 ? 'brace' : 'reel';
+    else if(p.st === 'wait' && p.phase === 'bite') frame = 'bite';
+    else if(p.st === 'cast') frame = 'cast';
+    else if(p.charging) frame = 'charge';
+    else if(walking) frame = step < 0 ? 'walkA' : 'walkB';
+    return nyantaSprites[frame] || (nyantaIdle.image ? nyantaIdle : null);
+  }
+
+  const nyantaScale = .00242;
+  function drawNyanta(pose){
+    const { image, footX, footY } = pose.nyanta;
+    ctx.save();
+    ctx.rotate(pose.bodyAngle);
+    ctx.scale(nyantaScale*pose.bodyWidth, nyantaScale*pose.bodyHeight);
+    ctx.drawImage(image, -footX, -footY);
+    ctx.restore();
+  }
+  const catBody = new Path2D('M -.15 -.58 Q .05 -.62 .21 -.52 Q .31 -.36 .255 -.145 Q .23 -.045 .068 -.047 Q -.035 -.025 -.178 -.075 Q -.291 -.1 -.263 -.249 Q -.295 -.465 -.15 -.58 Z');
+  const catBib = new Path2D('M .027 -.45 Q .13 -.35 .155 -.23 Q .176 -.137 .071 -.126 Q -.093 -.111 -.089 -.209 Q -.088 -.325 .027 -.45 Z');
+  function drawCatHead(p, pose, colors){
+    ctx.save();
+    ctx.translate(pose.lean*.67, -.535 + pose.crouch*.63);
+    ctx.rotate(pose.lean*.48 + pose.headTurn);
+    if(p.i === 1 && ready(p.cat)){
+      ctx.save();
+      ctx.translate(-.52, -.385);
+      ctx.scale(.00235, .00235); ctx.clip(nekosukeHeadMask);
+      ctx.drawImage(p.cat, 0, 0, 400, 400); ctx.restore();
     } else {
-      ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX, tipY + size*.25); ctx.stroke();
-      ctx.fillStyle = '#e8262b'; ctx.beginPath(); ctx.arc(tipX, tipY + size*.28, W*.014, 0, Math.PI*2); ctx.fill();
+      catShape(new Path2D('M -.35 -.09 Q -.42 -.25 -.32 -.32 L -.30 -.39 L -.11 -.29 Q 0 -.32 .12 -.29 L .29 -.39 L .32 -.26 Q .43 -.17 .35 -.05 Q .29 .11 0 .11 Q -.28 .12 -.35 -.09 Z'), colors.fur);
+      for(const x of [-.12,.12]){
+        ctx.beginPath(); ctx.ellipse(x,-.12,.024,.035,0,0,Math.PI*2); ctx.fillStyle=ink; ctx.fill();
+      }
+      catPaw(0, -.046, .028, ink);
     }
-    // boat
-    if(ready(IMG.boat)){ ctx.drawImage(IMG.boat, bx - size*.6, by - size*.15, size*1.2, size*.5); }
-    else {
-      const hw = size*.6;
-      ctx.beginPath(); ctx.moveTo(bx-hw, by); ctx.quadraticCurveTo(bx, by + size*.55, bx+hw, by); ctx.closePath();
-      ctx.fillStyle = '#c98a4b'; ctx.fill(); ctx.lineWidth = W*.006; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.fillStyle = p.color; ctx.fillRect(bx-hw*.9, by, hw*1.8, size*.07);
-      ctx.fillStyle = '#fff'; ctx.font = `900 ${size*.11}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(p.name, bx, by + size*.1);
-    }
-    // "hang on!" glow while holding against a tug
-    if(p.st === 'reel' && p.pull > 0 && p.holding){
-      ctx.save(); ctx.globalAlpha = .45 + .25*Math.sin(now/60);
-      ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(bx, by - size*.4, size*(.55 + .05*Math.sin(now/50)), 0, Math.PI*2); ctx.fill();
-      ctx.restore();
-    }
-    // cat: squats while charging, leans back fighting, hops on bites/casts, jumps on a catch
-    if(ready(p.cat)){
-      let sx = 1, sy = 1, rot = 0, oy = 0, ox = 0;
-      if(p.charging){ sy = 1 - .14*p.charge; sx = 1 + .08*p.charge; ox = Math.sin(now/40)*size*.01*p.charge; }
-      if(p.st === 'reel'){ rot = -side*(p.pull > 0 ? .16 : .06); if(p.pull > 0) ox = Math.sin(now/30)*size*.025; }
-      if(p.bounce > 0){ oy -= Math.sin(p.bounce*Math.PI)*size*.06; }
-      if(p.jump > 0){ const k = 1 - p.jump/.7; oy -= Math.sin(k*Math.PI)*size*.35; rot += Math.sin(k*Math.PI*2)*.15; }
-      ctx.save(); ctx.translate(bx + ox, by - size*.4 + oy); ctx.rotate(rot); ctx.scale(sx, sy);
-      ctx.drawImage(p.cat, -size*.45, -size*.45 - (1-sy)*size*.45, size*.9, size*.9);
-      ctx.restore();
-    }
-    // rod
-    ctx.strokeStyle = '#7a4a1f'; ctx.lineWidth = W*.012; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(handX - side*size*.06, handY + size*.12); ctx.lineTo(tipX, tipY); ctx.stroke();
-    ctx.lineCap = 'butt';
-    // the caught fish leaps out of the water and lands in the boat
-    if(p.flyFish){
-      const ff = p.flyFish, k = Math.min(1, ff.t/.8), F = FISH[ff.id];
-      if(ready(F.image)){
-        const x = ff.x0 + (bx - ff.x0)*k, y = ff.y0 + (by - size*.5 - ff.y0)*k - Math.sin(k*Math.PI)*H*.18;
-        const fw = W*CLS[F.cls].size*1.3*(1 - k*.4), fh = fw*F.image.naturalHeight/F.image.naturalWidth;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(k*Math.PI*3)*.5); ctx.scale(ff.dir, 1);
-        ctx.drawImage(F.image, -fw/2, -fh/2, fw, fh); ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCat(p, pose, colors){
+    const { lean, crouch, step, handX, handY, brace } = pose;
+    const tail = new Path2D();
+    tail.moveTo(-.19,-.16);
+    tail.bezierCurveTo(-.33,-.125,-.51,-.23,-.50,-.36 + pose.tail);
+    catStroke(tail, ink, .115); catStroke(tail, colors.fur, .077);
+    catPaw(-.145+step*.055, -.025-Math.max(0,step)*.068, .097, colors.shade);
+    catPaw(.146-step*.055, -.025+Math.min(0,step)*.068, .097, colors.fur);
+    ctx.save();
+    ctx.translate(lean*.4, crouch*.41); ctx.rotate(lean*.36);
+    catShape(catBody, colors.fur);
+    if(p.i === 1){ ctx.fillStyle = colors.light; ctx.fill(catBib); }
+    ctx.restore();
+    drawCatHead(p, pose, colors);
+    const elbow = new Path2D();
+    elbow.moveTo(-.08 + lean*.3, -.35 + crouch*.35);
+    elbow.quadraticCurveTo(-.02, -.22 + crouch*.25 + step*.022, handX-.08, handY+.072+brace*.014);
+    catStroke(elbow, ink, .118); catStroke(elbow, colors.shade, .084);
+    const forearm = new Path2D();
+    forearm.moveTo(.17 + lean*.3, -.39 + crouch*.39);
+    forearm.quadraticCurveTo(.175 + lean*.3, handY + .056 + step*.022, handX, handY);
+    catStroke(forearm, ink, .12); catStroke(forearm, colors.fur, .085);
+  }
+
+  function rigPose(p, now){
+    const walking = Math.abs(p.walk || 0) > .03;
+    const step = walking ? Math.sin(now/73 + p.i)*Math.min(1, Math.abs(p.walk)*1.4) : 0;
+    const cast = p.st === 'cast' ? Math.sin(Math.min(1, p.castT/CAST_TIME)*Math.PI) : 0;
+    const charge = p.charging ? clamp(p.charge, 0, 1) : 0;
+    const bite = p.st === 'wait' && p.phase === 'bite';
+    const recoil = p.bounce > 0 ? Math.sin(p.bounce*Math.PI) : 0;
+    const reel = p.st === 'reel', brace = reel && p.pull > 0 ? 1 : 0;
+    const winding = reel && p.holding ? Math.sin(now/55)*.029 : 0;
+    const jump = p.jump > 0 ? Math.sin((1-p.jump/.7)*Math.PI) : 0;
+    const breath = Math.sin(now/470+p.i)*.021;
+    const lean = cast*.205 - charge*.18 - brace*.203 + (reel ? -.055 : 0) + step*.065 - recoil*.065;
+    const crouch = charge*.16 + brace*.092 + breath - (bite ? .067 : 0);
+    const nyanta = nyantaFrame(p, walking, step);
+    const bodyAngle = lean*.64 + step*.043 - jump*.083 + winding*.64;
+    const bodyHeight = 1 - crouch*.44 + jump*.045;
+    const bodyWidth = p.jump > 0 ? 1 - .22*Math.max(0,1-Math.abs(p.jump-.61)/.09) : 1;
+    let handX = .29 + cast*.15 - charge*.10 + jump*.16 + brace*.028 + winding;
+    let handY = -.425 + crouch*.41 - jump*.16 + cast*.058 - recoil*.08 + winding*.48;
+    let angle = -1.13 + cast*.68 - charge*.72 + (reel ? .29 : 0) + brace*.21 - jump*.5 - recoil*.28 + winding;
+    let lowerGrip = null;
+    if(nyanta){
+      const sin = Math.sin(bodyAngle), cos = Math.cos(bodyAngle);
+      const grip = (x,y) => {
+        x = (x-nyanta.footX)*nyantaScale*bodyWidth;
+        y = (y-nyanta.footY)*nyantaScale*bodyHeight;
+        return {x:x*cos-y*sin,y:x*sin+y*cos};
+      };
+      const upper = grip(nyanta.gripX,nyanta.gripY);
+      handX = upper.x; handY = upper.y;
+      if(nyanta.lowerX !== undefined){
+        lowerGrip = grip(nyanta.lowerX,nyanta.lowerY);
+        angle = Math.atan2(handY-lowerGrip.y, handX-lowerGrip.x);
       }
     }
-    // power gauge while charging
+    const by = H*.905 - W*(jump*.255 + Math.abs(step)*.04 + recoil*.048);
+    const bx = W*p.x;
+    const side = (walking && p.facing) ? p.facing : (p.x > .53 ? -1 : p.x < .47 ? 1 : (p.facing || 1));
+    const size = W*.245;
+    const bend = .055 + cast*.16 + brace*.30 + (reel ? .1 : 0);
+    const tipTremor = reel || bite ? Math.sin(now/27+p.i)*shake/W*.9 : 0;
+    const tipX = handX + Math.cos(angle)*.81 + bend*.22 + tipTremor;
+    const tipY = handY + Math.sin(angle)*.81 + bend*.30 + tipTremor*.6;
+    return {
+      bx, by, side, size, step, jump, lean, crouch, handX, handY, angle, brace, tipX, tipY,
+      nyanta, bodyAngle, bodyHeight, bodyWidth, lowerGrip,
+      tail: step*.11 + Math.sin(now/314+p.i)*.048 + jump*.08,
+      headTurn: (bite ? -.055 : 0) + step*.072 + recoil*.052
+    };
+  }
+
+  function drawRigLine(p, pose, f){
+    const { bx, by, side, size, tipX, tipY } = pose;
+    const x = bx + side*size*tipX, y = by + size*tipY;
+    const endX = f ? f.x : x, endY = f ? f.attach : y+size*.163;
+    const sag = p.st === 'wait' ? H*.04 : p.st === 'reel' ? -H*.01 : 0;
+    ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.quadraticCurveTo((x+endX)/2, (y+endY)/2+sag, endX,endY);
+    ctx.strokeStyle = 'rgba(8,64,72,.5)'; ctx.lineWidth = W*.006; ctx.stroke();
+    ctx.strokeStyle = p.pull > 0 && !p.holding ? '#ff6b6b' : '#fffaf0';
+    ctx.lineWidth = W*.0026; ctx.stroke();
+    if(!f){
+      ctx.fillStyle = '#ef6350'; ctx.beginPath(); ctx.arc(endX,endY+W*.007,W*.009,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  function drawRig(p, pose, now){
+    const { bx, by, side, size, handX, handY, angle, tipX, tipY, lowerGrip } = pose;
+    const colors = catColors[p.i] || catColors[0];
+    ctx.fillStyle = 'rgba(60,34,24,.25)'; ctx.beginPath(); ctx.ellipse(bx,H*.91,size*(.29-pose.jump*.07),size*.062,0,0,Math.PI*2); ctx.fill();
+    if(p.st === 'reel' && p.pull > 0 && p.holding){
+      ctx.save();
+      ctx.globalAlpha = .45 + .25*Math.sin(now/60);
+      ctx.fillStyle = '#ffd43b';
+      ctx.beginPath(); ctx.arc(bx, by - size*.4, size*(.55 + .05*Math.sin(now/50)), 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(bx, by); ctx.scale(size*side,size);
+    if(!pose.nyanta) drawCat(p, pose, colors);
+    const angleX = Math.cos(angle), angleY = Math.sin(angle);
+    const handleX = lowerGrip ? lowerGrip.x-angleX*.135 : handX-angleX*.22;
+    const handleY = lowerGrip ? lowerGrip.y-angleY*.135 : handY-angleY*.22;
+    const rod = new Path2D();
+    rod.moveTo(handleX,handleY);
+    if(lowerGrip) rod.lineTo(handX,handY);
+    rod.quadraticCurveTo(handX+angleX*.55,handY+angleY*.55,tipX,tipY);
+    catStroke(rod, '#513b32', .04); catStroke(rod, '#efa859', .021);
+    const handle = new Path2D();
+    handle.moveTo(handleX,handleY); handle.lineTo(handX,handY);
+    catStroke(handle, '#5b453a', .07); catStroke(handle, '#a07759', .045);
+    if(pose.nyanta) drawNyanta(pose);
+    else {
+      catPaw(handX,handY,.067,colors.fur);
+      catPaw(handX-angleX*.122,handY-angleY*.122,.057,colors.shade);
+    }
+    ctx.restore();
+    if(p.flyFish){
+      const ff = p.flyFish, k = Math.min(1, ff.t/.8), fish = FISH[ff.id];
+      const x = ff.x0 + (bx - ff.x0)*k;
+      const y = ff.y0 + (by - size*.5 - ff.y0)*k - Math.sin(k*Math.PI)*H*.18;
+      const fw = W*CLS[fish.cls].size*1.3*(1-k*.4);
+      ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(k*Math.PI*3)*.5); ctx.scale(ff.dir,1);
+      if(ready(fish.image)){
+        const fh = fw*fish.image.naturalHeight/fish.image.naturalWidth;
+        ctx.drawImage(fish.image,-fw/2,-fh/2,fw,fh);
+      } else drawFishFallback(fw, CLS[fish.cls].color);
+      ctx.restore();
+    }
     if(p.charging){
       const gx = bx - side*size*.62, gh = size*.75, gw = W*.03, gy = by - gh*.9;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(gx-gw/2, gy, gw, gh);
-      const g = ctx.createLinearGradient(0, gy+gh, 0, gy); g.addColorStop(0,'#ffd43b'); g.addColorStop(1,'#e8262b');
-      ctx.fillStyle = g; ctx.fillRect(gx-gw/2, gy + gh*(1-p.charge), gw, gh*p.charge);
+      const gauge = ctx.createLinearGradient(0, gy+gh, 0, gy);
+      gauge.addColorStop(0,'#ffd43b'); gauge.addColorStop(1,'#e8262b');
+      ctx.fillStyle = gauge; ctx.fillRect(gx-gw/2, gy + gh*(1-p.charge), gw, gh*p.charge);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = W*.004; ctx.strokeRect(gx-gw/2, gy, gw, gh);
     }
   }
@@ -973,48 +1641,105 @@
     }
     return [ws.slice(0,bestI).join(' '), ws.slice(bestI).join(' ')];
   }
-  function drawBubble(p, now){
-    const ins = instruction(p); if(!ins.text) return;
-    // bubbles stay on their own side (1P left, 2P right) so they never overlap,
-    // even when the boats pass each other
-    const bw = W*.47, cx = p.i === 0 ? bw/2 + W*.02 : W - bw/2 - W*.02, cy = H*.955;
-    let fs = W*.048;
+  function drawBubble(p, count){
+    const ins = instruction(p); if(!ins.text || (p.st === 'wait' && p.phase === 'bite')) return;
+    // Keep prompts in the deck footer so the fishing area stays clear.
+    const bw = W*(count === 1 ? .7 : .455);
+    const cx = count === 1 ? W/2 : W*(p.i === 0 ? .255 : .745);
+    let fs = W*.045;
     ctx.font = `900 ${fs}px sans-serif`;
-    let lines = wrapText(ins.text, bw*.9);
-    while(lines.some(l => ctx.measureText(l).width > bw*.92) && fs > W*.03){ fs *= .92; ctx.font = `900 ${fs}px sans-serif`; lines = wrapText(ins.text, bw*.9); }
-    const bh = fs*(lines.length*1.25 + .7);
-    const sc = ins.style === 'alert' ? 1 + .06*Math.sin(now/80) : ins.style === 'warn' ? 1 + .03*Math.sin(now/60) : 1;
-    ctx.save(); ctx.translate(cx, cy - bh/2); ctx.scale(sc, sc);
-    ctx.fillStyle = ins.style === 'alert' ? '#e8262b' : ins.style === 'warn' ? '#ff9f1c' : ins.style === 'go' ? '#ffd43b' : '#ffffff';
-    ctx.strokeStyle = p.color; ctx.lineWidth = W*.008;
+    let lines = wrapText(ins.text, bw*.88);
+    while(lines.some(line => ctx.measureText(line).width > bw*.90) && fs > W*.027){
+      fs *= .92; ctx.font = `900 ${fs}px sans-serif`; lines = wrapText(ins.text, bw*.88);
+    }
+    const bh = fs*(lines.length*1.12 + .91), cy = H*.981-bh/2;
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.fillStyle = ins.style === 'go' ? '#fff0b8' : '#fdf0da';
+    ctx.strokeStyle = p.i === 0 ? '#286584' : '#a34543'; ctx.lineWidth = W*.0045;
     ctx.beginPath();
-    if(ctx.roundRect) ctx.roundRect(-bw/2, -bh/2, bw, bh, fs*.6); else ctx.rect(-bw/2, -bh/2, bw, bh);
+    if(ctx.roundRect) ctx.roundRect(-bw/2,-bh/2,bw,bh,fs*.55); else ctx.rect(-bw/2,-bh/2,bw,bh);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = (ins.style === 'alert' || ins.style === 'warn') ? '#ffffff' : '#0b2f5e';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((l,k) => ctx.fillText(l, 0, (k - (lines.length-1)/2)*fs*1.25));
+    ctx.fillStyle = '#513e37'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((line,k) => ctx.fillText(line, 0, (k-(lines.length-1)/2)*fs*1.12));
     ctx.restore();
   }
 
   function draw(now){
     ctx.clearRect(0,0,W,H);
+    const active = P.filter(p => p.active !== false);
+    const rigs = active.map(p => ({ p, pose:rigPose(p,now), f:p.st === 'aim' ? null : floatPos(p,now) }));
+    if(activeBanner){
+      const bites = rigs.filter(rig => rig.f?.bite);
+      // Leave the bite cue visible when the other player is celebrating a catch.
+      const high = bites.some(({f}) => f.surface < H*.53);
+      const low = bites.some(({f}) => f.surface > H*.60);
+      bannerEl.classList.toggle('lower', high && !low);
+      bannerEl.style.visibility = high && low ? 'hidden' : '';
+    }
+
     ctx.save();
     if(shake > 0) ctx.translate(rand(-1,1)*shake, rand(-1,1)*shake);
     drawWorld(now);
     const need = mode === 'playing' ? focusLetters() : new Set();
     const order = fishes.slice().sort((a,b) => b.depth - a.depth);
     order.forEach(drawFish);
-    order.forEach(f => drawTag(f, need, now));
-    P.forEach(p => { if(p.st !== 'aim') drawFloat(p, now); });
-    P.forEach(p => drawRig(p, now));
     drawParts();
+    drawTags(order, need, now, rigs);
+    drawDeck();
+    rigs.forEach(({p,pose,f}) => drawRigLine(p,pose,f));
+    rigs.forEach(({p,f}) => { if(f) drawFloat(p,now,f); });
+    rigs.forEach(({p,pose}) => drawRig(p,pose,now));
     drawPops();
     ctx.restore();
-    if(mode === 'playing') P.forEach(p => drawBubble(p, now));
+    if(mode === 'playing') active.forEach(p => drawBubble(p, active.length));
   }
 
   // ================= game flow =================
-  let mode = 'title', timeLeft = CFG.playSeconds, lastTs = null, prevAny = false, resultAt = 0, resultTimer = null, cdTimer = null;
+  let mode = 'title', timeLeft = CFG.playSeconds, playUntil = 0, lastTs = null;
+  let resultAt = 0, resultTimer = null, cdTimer = null;
+  const playerCount = () => P.filter(p => p.active).length;
+  const noInput = { connected:false, held:false, pressed:false, ax:0, tx:null, gp:null };
+  function playerInput(p, frames){
+    const input = frames.get(p.source);
+    return input && (!p.padId || input.gp?.id === p.padId) ? input : null;
+  }
+  function bindInput(p, input){
+    p.source = input.id;
+    p.padId = input.gp?.id ?? null;
+    p.awaitNeutral = true;
+  }
+  function joinPressed(frames){
+    for(const input of frames.values()){
+      if(!input.pressed || P.some(p => p.active && playerInput(p, frames) === input)) continue;
+      if(input.gp?.id){
+        // A reconnected pad can receive a new browser index. The old seat
+        // keeps its fish, clock and score, even when the index changes.
+        const disconnected = P.find(p => p.active && p.padId === input.gp.id && !playerInput(p, frames));
+        if(disconnected){
+          bindInput(disconnected, input);
+          continue;
+        }
+      }
+      const seat = P.find(p => !p.active);
+      if(!seat) continue;
+      const fromRight = P[0].x < .57;
+      const entry = fromRight ? 1.11 : -.11;
+      resetPlayer(seat, entry);
+      seat.active = true;
+      seat.joinX = fromRight ? .73 : .27;
+      seat.joinProgress = 0;
+      seat.facing = fromRight ? -1 : 1;
+      bindInput(seat, input);
+    }
+  }
+  function resetSeats(){
+    for(const p of P){
+      resetPlayer(p);
+      p.active = p.i === 0;
+      p.source = null;
+      p.padId = null;
+    }
+  }
 
   function playCountKey(){ const d = new Date(); return 'osakanya-plays-' + d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
   function showPlayCount(){ try{ const n = +localStorage.getItem(playCountKey()) || 0; $('playCount').textContent = `きょうの プレイ回数：${n}回`; }catch(e){} }
@@ -1022,52 +1747,106 @@
   showPlayCount();
 
   // ---------- ranking ----------
-  // Every finished game is logged as {score, words, fish, at}. When the game
-  // is started through server.py on the signage PC, the log is saved to the
-  // file game/data/ranking.json (survives browser resets / PC restarts).
-  // Otherwise (GitHub Pages, phones) it's kept in this browser.
-  // The top N for "today" (or all-time, per config) is computed from the log.
+  // The browser keeps a local copy. The signage PC also syncs through server.py.
   const RK = Object.assign({ size:5, scope:'day', title:'きょうの ランキング' }, CFG.ranking||{});
+  const RANK_RULESET = `${RK.ruleset || 'event-words-v2'}-${ALL_WORDS_MODE ? 'all' : 'cards'}`;
   const dayOf = t => { const d = new Date(t); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
   const LOCAL_KEY = 'osakanya-plays';
-  let serverMode = false, playLog = [];
-  function loadLocal(){ try{ const a = JSON.parse(localStorage.getItem(LOCAL_KEY)); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-  function saveLocal(){ try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(playLog.slice(-1000))); }catch(e){} }
-  playLog = loadLocal();
-  fetch('/api/ranking', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(a => {
-    if(Array.isArray(a)){ serverMode = true; playLog = a; refreshBoards(); }
-  }).catch(() => {});
-  function loadRank(){
+  const RANK_QUEUE_KEY = 'osakanya-ranking-pending';
+  const validRank = entry => entry && Number.isFinite(entry.at) && Number.isFinite(entry.score);
+  const rankPlayers = entry => entry.players === 1 ? 1 : 2; // previous versions recorded the shared two-player score
+  const rankLabel = players => players === 1 ? 'ひとり' : 'ふたり';
+  let useRankingServer = location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  let playLog = readRankingStorage(LOCAL_KEY).filter(validRank);
+  const pendingRank = readRankingStorage(RANK_QUEUE_KEY).filter(op => op && (op.reset || validRank(op.entry)));
+  let syncingRank = false;
+  function readRankingStorage(key){
+    try{ const values = JSON.parse(localStorage.getItem(key)); return Array.isArray(values) ? values : []; }
+    catch(e){ return []; }
+  }
+  function saveRankingStorage(key, values){
+    try{ localStorage.setItem(key, JSON.stringify(values.slice(-1000))); }catch(e){}
+  }
+  async function syncRanking(){
+    if(!useRankingServer || syncingRank) return;
+    syncingRank = true;
+    try{
+      const response = await fetch('/api/ranking', {cache:'no-store'});
+      if(response.status === 404){ useRankingServer = false; return; }
+      if(!response.ok) return;
+      const entries = await response.json();
+      if(!Array.isArray(entries)) return;
+      let synced = entries.filter(validRank);
+      while(pendingRank.length){
+        const op = pendingRank[0];
+        const request = op.reset ? {method:'POST'} : {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(op.entry), keepalive:true
+        };
+        const saved = await fetch(op.reset ? '/api/ranking/reset' : '/api/ranking', request);
+        if(!saved.ok) return;
+        if(op.reset) synced = [];
+        else if(!synced.some(e => e.id === op.entry.id)) synced.push(op.entry);
+        pendingRank.shift();
+        saveRankingStorage(RANK_QUEUE_KEY, pendingRank);
+      }
+      playLog = synced;
+      saveRankingStorage(LOCAL_KEY, playLog);
+      refreshBoards();
+    }catch(e){
+      // Keep the browser copy and retry pending operations on the next result or reconnect.
+    }finally{ syncingRank = false; }
+  }
+  function loadRank(players = 2){
     const today = dayOf(Date.now());
-    return playLog.filter(e => RK.scope !== 'day' || dayOf(e.at) === today)
-      .slice().sort((a,b) => b.score - a.score || a.at - b.at).slice(0, RK.size);
+    return playLog.filter(e => e.ruleset === RANK_RULESET && rankPlayers(e) === players && (RK.scope !== 'day' || dayOf(e.at) === today))
+      .sort((a,b) => b.score - a.score || a.at - b.at).slice(0, RK.size);
+  }
+  function queueRank(op){
+    if(!useRankingServer) return;
+    pendingRank.push(op);
+    saveRankingStorage(RANK_QUEUE_KEY, pendingRank);
+    syncRanking();
   }
   function saveRank(entry){
-    playLog.push(entry); saveLocal();
-    if(serverMode) fetch('/api/ranking', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(entry) }).catch(() => {});
-    return loadRank().indexOf(entry);
+    entry.id = entry.at + '-' + (Math.random().toString(36).slice(2) || '0');
+    playLog.push(entry);
+    saveRankingStorage(LOCAL_KEY, playLog);
+    queueRank({entry});
+    return loadRank(rankPlayers(entry)).indexOf(entry);
   }
   function resetRanking(){
-    playLog = []; saveLocal();
-    if(serverMode) fetch('/api/ranking/reset', { method:'POST' }).catch(() => {});
+    playLog = [];
+    saveRankingStorage(LOCAL_KEY, playLog);
+    queueRank({reset:true});
     refreshBoards(); staffMsg('ランキングを リセットしました');
   }
-  function refreshBoards(){ if(mode === 'title' && attractShowRank) $('titleRank').innerHTML = rankHTML(loadRank()); }
+  function refreshBoards(){ if(mode === 'title' && attractShowRank) $('titleRank').innerHTML = attractRankHTML(); }
   function staffMsg(t){ const el = $('staffMsg'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(staffMsg._t); staffMsg._t = setTimeout(() => el.classList.add('hidden'), 3000); }
   // reset: open the page with ?reset once, or hold the R key for 3 seconds on the title screen
-  if(/reset/.test(location.search)) setTimeout(resetRanking, 600);
+  const rankURL = new URL(location.href);
+  if(rankURL.searchParams.has('reset')){
+    rankURL.searchParams.delete('reset');
+    history.replaceState(history.state, '', rankURL);
+    setTimeout(resetRanking, 600);
+  }
+  window.addEventListener('online', syncRanking);
+  syncRanking();
   let rHold = 0;
-  function rankHTML(list, meAt){
+  function rankHTML(list, meAt, players = 2){
     const medal = ['🥇','🥈','🥉'];
     let rows = '';
     for(let i=0;i<RK.size;i++){
       const e = list[i];
       if(!e){ rows += `<div class="rankRow empty"><span class="pos">${i+1}位</span><span class="sc">--</span><span class="wd"></span></div>`; continue; }
       const t = new Date(e.at), tm = (RK.scope === 'day' ? '' : (t.getMonth()+1)+'/'+t.getDate()+' ') + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+      const words = Array.isArray(e.words) ? e.words.filter(w => typeof w === 'string').join('・').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') : '';
       rows += `<div class="rankRow${e.at === meAt ? ' me' : ''}"><span class="pos">${medal[i]||''}${i+1}位</span><span class="sc">${e.score}<small>点</small></span>`
-        + `<span class="wd">${(e.words||[]).join('・')}</span><span class="tm">${tm}</span></div>`;
+        + `<span class="wd">${words}</span><span class="tm">${tm}</span></div>`;
     }
-    return `<div class="rankBox"><h2>🏆 ${RK.title}</h2>${rows}</div>`;
+    return `<div class="rankBox"><h2>🏆 ${rankLabel(players)} · ${RK.title}</h2>${rows}</div>`;
+  }
+  function attractRankHTML(){
+    return `<div class="rankBoards">${rankHTML(loadRank(1), undefined, 1)}${rankHTML(loadRank(2), undefined, 2)}</div>`;
   }
   // signage attract: alternate the title and the ranking every few seconds
   let attractT = 0, attractShowRank = false;
@@ -1075,52 +1854,79 @@
     attractShowRank = showRank;
     $('titleMain').classList.toggle('hidden', showRank);
     $('titleRank').classList.toggle('hidden', !showRank);
-    if(showRank){ $('titleRank').innerHTML = rankHTML(loadRank()); $('titleRank').firstChild.classList.add('fadeIn'); }
+    if(showRank){ $('titleRank').innerHTML = attractRankHTML(); $('titleRank').firstChild.classList.add('fadeIn'); }
     else $('titleMain').classList.add('fadeIn');
     attractT = 0;
   }
 
   function toTitle(){
     clearTimeout(resultTimer);
-    $('resultScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden');
-    showPlayCount(); mode = 'title'; setAttract(false);
+    resetSeats();
+    $('resultScreen').classList.add('hidden');
+    $('titleScreen').classList.remove('hidden');
+    showPlayCount();
+    mode = 'title';
+    setAttract(false);
   }
-  function startCountdown(){
+  function startCountdown(input = { id:'local:0' }){
     if(mode === 'countdown' || mode === 'playing') return;
+    if(mode === 'result' && performance.now() - resultAt < 1500) return;
+    initAudio();
     clearTimeout(resultTimer);
-    $('titleScreen').classList.add('hidden'); $('resultScreen').classList.add('hidden');
+    resetSeats();
+    bindInput(P[0], input);
+    fishes = [];
+    parts = [];
+    pops = [];
+    $('titleScreen').classList.add('hidden');
+    $('resultScreen').classList.add('hidden');
     $('countdownScreen').classList.remove('hidden');
     mode = 'countdown';
-    const seq = ['3','2','1','スタート！']; let i = 0;
-    $('countNum').textContent = seq[0]; sfx('count');
+    const seq = ['3','2','1','スタート！'];
+    let i = 0;
+    $('countNum').textContent = seq[0];
+    sfx('count');
     clearInterval(cdTimer);
     cdTimer = setInterval(() => {
       i++;
-      if(i >= seq.length){ clearInterval(cdTimer); $('countdownScreen').classList.add('hidden'); startPlaying(); return; }
-      $('countNum').textContent = seq[i]; sfx(i === seq.length-1 ? 'go' : 'count');
-    }, 700);
+      if(i >= seq.length){
+        clearInterval(cdTimer);
+        $('countdownScreen').classList.add('hidden');
+        startPlaying();
+        return;
+      }
+      $('countNum').textContent = seq[i];
+      sfx(i === seq.length-1 ? 'go' : 'count');
+    }, 600);
   }
   function startPlaying(){
-    P.forEach(resetPlayer);
-    score = 0; $('score').textContent = '0'; firstDone = false; caughtCount = {};
+    score = 0;
+    firstDone = false;
+    $('score').textContent = '0';
+    caughtCount = {};
     clearBanners();
     mode = 'playing';
     resetWords();
     timeLeft = CFG.playSeconds;
-    $('timer').textContent = Math.ceil(timeLeft);
+    playUntil = performance.now() + timeLeft*1000;
+    for(const p of P) p.awaitNeutral = !!playerInput(p, previousInput)?.held;
+    const timer = $('timer');
+    timer.textContent = Math.ceil(timeLeft);
+    timer.classList.remove('hurry');
     $('hud').classList.remove('hidden');
     bumpPlayCount();
   }
   function endGame(){
     mode = 'result';
-    P.forEach(resetPlayer);
+    const players = playerCount();
+    for(const p of P){ p.walk = 0; p.charging = false; p.holding = false; }
     touch.forEach(s => { s.id = null; s.x = null; });
     $('hud').classList.add('hidden'); clearBanners();
     $('finalScore').textContent = score;
     const total = Object.values(caughtCount).reduce((a,b) => a+b, 0);
     $('finalFish').textContent = `つったお魚：${total}ひき　できたことば：${made.length}こ`;
     $('finalWords').innerHTML = made.map(w => `<span class="chip ${w.kind}">${w.text} +${w.bonus}</span>`).join('');
-    const entry = { score, words: made.map(w => w.text), fish: total, at: Date.now() };
+    const entry = { players, score, words: made.map(w => w.text), fish: total, at: Date.now(), ruleset:RANK_RULESET };
     const pos = score > 0 ? saveRank(entry) : -1;
     // Medal follows the ranking so the two never disagree: 1st/2nd/3rd on the
     // board = gold/silver/bronze. Below that: just a word of praise by score.
@@ -1129,7 +1935,7 @@
     $('rank').innerHTML = (pos >= 0 && MEDALS[pos]) ? `<span class="medal">${MEDALS[pos].medal}</span>${praise} ${MEDALS[pos].label}` : praise;
     $('rankIn').classList.toggle('hidden', pos < 0);
     if(pos >= 0){ $('rankIn').textContent = pos === 0 ? '👑 きょうの 1位！' : `ランクイン！ ${pos+1}位`; if(RK.scope !== 'day' && pos === 0) $('rankIn').textContent = '👑 さいこう記録！'; confetti(pos === 0 ? 'title' : 'normal'); sfx(pos === 0 ? 'special' : 'word'); }
-    $('resultRank').innerHTML = rankHTML(loadRank(), entry.at);
+    $('resultRank').innerHTML = rankHTML(loadRank(players), entry.at, players);
     $('resultScreen').classList.remove('hidden');
     resultAt = performance.now();
     resultTimer = setTimeout(toTitle, 20000); // nobody there → back to the attract screen
@@ -1137,32 +1943,43 @@
 
   function loop(ts){
     if(lastTs === null) lastTs = ts;
-    const dt = Math.min(.05, (ts - lastTs)/1000); lastTs = ts;
-    const gps = pads();
-    const gp = [gps[0]||null, gps[1]||null];
+    const dt = Math.min(.05, (ts - lastTs)/1000);
+    lastTs = ts;
+    const inputs = readInputs();
 
     if(mode === 'playing'){
-      P.forEach((p,i) => {
-        const held = anyBtn(gp[i]) || (i === 0 ? keys.Space : keys.Enter) || touch[i].id !== null;
-        updatePlayer(p, dt, axisX(gp[i]), !!held, touch[i].x, gp[i]);
-      });
       const before = Math.ceil(timeLeft);
-      timeLeft -= dt;
-      const after = Math.max(0, Math.ceil(timeLeft));
+      timeLeft = Math.max(0, (playUntil - ts)/1000);
+      const after = Math.ceil(timeLeft);
       if(after !== before && after <= 10 && after > 0) sfx('tick');
-      const tEl = $('timer'); tEl.textContent = after; tEl.classList.toggle('hurry', timeLeft <= 10);
-      if(timeLeft <= 0){ sfx('end'); endGame(); }
-      prevAny = true;
-    } else {
-      if(mode === 'title'){ rHold = keys.KeyR ? rHold + dt : 0; if(rHold > 3){ rHold = -999; resetRanking(); } if(!keys.KeyR && rHold < 0) rHold = 0;
-        attractT += dt; if(attractT > (attractShowRank ? 6 : 8)) setAttract(!attractShowRank); }
-      // signage has no mouse: any controller button / key starts
-      const any = anyBtn(gp[0]) || anyBtn(gp[1]) || !!keys.Space || !!keys.Enter;
-      if(any && !prevAny){
-        if(mode === 'title') startCountdown();
-        else if(mode === 'result' && performance.now() - resultAt > 1500) startCountdown();
+      const timer = $('timer');
+      if(after !== before) timer.textContent = after;
+      timer.classList.toggle('hurry', timeLeft <= 10);
+      if(timeLeft === 0){
+        sfx('end');
+        endGame();
+      } else {
+        joinPressed(inputs);
+        for(const p of P){
+          if(!p.active) continue;
+          const input = playerInput(p, inputs);
+          updatePlayer(p, dt, input ? { ...input, connected:true } : noInput);
+        }
       }
-      prevAny = any;
+    } else if(mode === 'countdown'){
+      joinPressed(inputs);
+    } else {
+      if(mode === 'title'){
+        rHold = keys.KeyR ? rHold + dt : 0;
+        if(rHold > 3){ rHold = -999; resetRanking(); }
+        attractT += dt;
+        if(attractT > (attractShowRank ? 6 : 8)) setAttract(!attractShowRank);
+      }
+      const starter = Array.from(inputs.values()).find(input => input.pressed);
+      if(starter && (mode === 'title' || ts - resultAt > 1500)){
+        startCountdown(starter);
+        joinPressed(inputs);
+      }
     }
     updateFish(dt);
     updateParts(dt);
@@ -1171,9 +1988,14 @@
     requestAnimationFrame(loop);
   }
 
-  if(/debug/.test(location.search)) window.__game = { setAttract: v => setAttract(v), P, get pops(){ return pops; }, get mode(){ return mode; }, get score(){ return score; }, get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; } };
-  $('startBtn').addEventListener('click', startCountdown);
-  $('retryBtn').addEventListener('click', startCountdown);
+  if(new URLSearchParams(location.search).has('debug')) window.__game = {
+    setAttract, P,
+    get pops(){ return pops; }, get mode(){ return mode; }, get score(){ return score; },
+    get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; },
+    get timeLeft(){ return timeLeft; }, get playerCount(){ return playerCount(); }, get caughtCount(){ return {...caughtCount}; }
+  };
+  $('startBtn').addEventListener('click', () => startCountdown());
+  $('retryBtn').addEventListener('click', () => startCountdown());
   requestAnimationFrame(loop);
 })();
 </script>
