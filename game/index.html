@@ -853,10 +853,10 @@
   // ================= players =================
   const HOOK_GRADES = [
     { window:.14, text:'ガツン！！', distance:.19, sound:'impact', splash:44, stars:22, shake:.032, size:.15, color:'#ffdf63' },
-    { window:.34, text:'ナイス！', distance:.13, sound:'nice', splash:30, stars:12, shake:.024, size:.13, color:'#ffd43b' },
-    { window:Infinity, text:'ヒット！', distance:.08, sound:'hook', splash:18, stars:0, shake:.016, size:.095, color:'#fff' }
+    { window:.34, text:'ナイス！', distance:.075, sound:'nice', splash:30, stars:12, shake:.024, size:.13, color:'#ffd43b' },
+    { window:Infinity, text:'ヒット！', distance:.045, sound:'hook', splash:18, stars:0, shake:.016, size:.095, color:'#fff' }
   ];
-  const TUG_MIN_WINDOW = .65, TUG_NICE_WINDOW = .32;
+  const TUG_MIN_WINDOW = .65, TUG_IMPACT_WINDOW = .32;
   const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
   const BAIT_ATTRACTION_RADIUS = .13;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
@@ -1076,18 +1076,18 @@
           p.tugElapsed += dt;
           if(input.connected && !input.held) p.tugReady = true;
           if(pressed && p.tugReady){
-            const nice = p.tugElapsed <= TUG_NICE_WINDOW;
-            p.depth -= Math.min(nice ? .07 : .04, p.depth*.25);
+            const impact = p.tugElapsed <= TUG_IMPACT_WINDOW;
+            p.depth -= Math.min(impact ? .06 : .04, p.depth*.25);
             p.pull = 0;
             p.tugReady = false;
-            sfx(nice ? 'nice' : 'mash');
-            rumble(gp, nice ? 160 : 90);
-            addShake(nice ? .024 : .014);
+            sfx(impact ? 'impact' : 'nice');
+            rumble(gp, impact ? 160 : 90);
+            addShake(impact ? .024 : .014);
             p.bounce = 1;
-            splash(f.x, p.depth, nice ? 24 : 14);
-            reelSparkles(f.x, p.depth, nice ? 16 : 12, nice ? 1.5 : 1.65);
-            pop(nice ? 'ナイス！' : 'ガツン！！', clamp(fp.x, W*.43, W*.57), fp.y - W*.12,
-              {size:.135, color:nice ? '#ffd43b' : '#fff5cc', life:.95});
+            splash(f.x, p.depth, impact ? 24 : 14);
+            reelSparkles(f.x, p.depth, impact ? 16 : 12, impact ? 1.65 : 1.3);
+            pop(impact ? 'ガツン！！' : 'ナイス！', clamp(fp.x, W*.43, W*.57), fp.y - W*.12,
+              {size:impact ? .135 : .12, color:impact ? '#fff5cc' : '#ffd43b', life:.95});
           } else {
             p.pull = Math.max(0, p.pull - dt);
             // Releasing keeps the same resistance as holding until the next press.
