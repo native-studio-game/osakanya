@@ -465,7 +465,7 @@
         const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
       }catch(e){}
     }
-    if(actx && actx.state === 'suspended') actx.resume();
+    if(actx && actx.state === 'suspended') actx.resume().catch(()=>{});
     if(CFG.sounds && CFG.sounds.bgm && !bgm){ bgm = new Audio(CFG.sounds.bgm); bgm.loop = true; bgm.volume = CFG.bgmVolume != null ? CFG.bgmVolume : .35; bgm.play().catch(()=>{ bgm = null; }); }
   }
   ['keydown','touchstart','mousedown'].forEach(ev => addEventListener(ev, initAudio, {passive:true}));
@@ -486,8 +486,9 @@
     src.connect(fl); fl.connect(g); g.connect(master); src.start(t); src.stop(t+dur+.02);
   }
   function sfx(name, arg){
-    if(attractView === 'demo') return;
+    // Attract demos use the same effects as real play. Do not queue synthesized sounds while autoplay is blocked.
     if(SND[name]){ try{ const a = SND[name].cloneNode(); a.play().catch(()=>{}); }catch(e){} return; }
+    if(!actx || actx.state !== 'running') return;
     switch(name){
       case 'cast':   noise(.35,.35,0,2500,400); tone(700,.15,'sine',.06,0,1100); break;
       case 'splash': noise(.3,.4,0,1500,250,'lowpass'); break;
@@ -2101,6 +2102,7 @@
       $('titleRank').querySelector('.rankBoards').classList.add('fadeIn');
     }
     if(view === 'demo'){
+      initAudio();
       demoWordAt = null;
       score = 0; caughtCount = {}; firstDone = false;
       $('score').textContent = '0';
