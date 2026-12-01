@@ -62,7 +62,7 @@ window.GAME_CONFIG = {
       { text: "おさかにゃ", bonus: 7, kind: "title", tag: "タイトルボーナス" }
     ],
     normal: ["さかな", "おなか", "おかか", "かに", "さお", "かさ", "すな"],
-    ordered: ["おに", "ささ"],
+    ordered: ["おに", "ささ", "おか", "かお", "なす"],
     normalTag: "ことば"
   },
 
