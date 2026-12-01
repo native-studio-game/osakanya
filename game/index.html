@@ -181,6 +181,11 @@
   #demoGuide{ font-size:calc(var(--u)*4.8); padding:calc(var(--u)*2.2); }
   #demoGuide strong{ display:block; color:#bd3d38; font-size:calc(var(--u)*5.6); margin-bottom:calc(var(--u)*.65); }
   #demoGuide small{ display:block; font-size:calc(var(--u)*3.2); margin-top:calc(var(--u)*.8); color:#496768; }
+  #demoGuide .guideLine{ display:block; white-space:nowrap; }
+  #demoGuide.finale{ background:#fff2b3; border-color:#d09b21; color:#16445a; font-size:calc(var(--u)*6.1); line-height:1.5; padding:calc(var(--u)*3.5) calc(var(--u)*1.5); }
+  #demoGuide.finale strong{ font-size:calc(var(--u)*7); color:#bd3d38; margin-bottom:0; }
+  #startLabel{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 .22em; }
+  #demoGuide,#startLabel,p.catch{ line-break:strict; overflow-wrap:normal; word-break:normal; }
   @keyframes demoStartBlink{ 0%,100%{opacity:.95} 50%{opacity:.25} }
   #titleScreen.demo #startBtn{ position:absolute; top:69%; left:50%; transform:translateX(-50%); width:96%; pointer-events:auto; background:none; border:0; box-shadow:none; animation:demoStartBlink 1.6s ease-in-out infinite; padding:0; color:rgba(255,255,255,.85); font-size:calc(var(--u)*4.7); text-shadow:0 1px 3px #16445a; }
   #titleScreen.demo #startBtn .startIcon{ display:none; }
@@ -1785,7 +1790,8 @@
     ctx.font=`900 ${fs}px sans-serif`;
     const items=active.map(p=>{
       const ins=instruction(p);
-      const lines=ins.text ? wrapText(ins.text,maxW-pad*2-badgeW-badgeGap) : [];
+      const promptLines={ 'ながおしで ためる':['ながおしで','ためる'], 'はなして なげる！':['はなして','なげる！'], 'つんつん… まだだよ':['つんつん…','まだだよ'], 'グイグイ！ いま おして！':['グイグイ！','いまおして！'], 'グイグイ！ はなして！':['グイグイ！','はなして！'], 'おしつづけて まく！':['おしつづけて','まく！'], 'いま おして！':['いまおして！'], 'まだ はやい！ しずむまで まってね':['まだはやい！','しずむまで','まってね'], 'にげられた… しずんだら すぐ おしてね':['にげられた…','しずんだら','すぐおしてね'] };
+      const lines=ins.text ? (promptLines[ins.text] || wrapText(ins.text,maxW-pad*2-badgeW-badgeGap)) : [];
       const longest=lines.length?Math.max(...lines.map(line=>ctx.measureText(line).width)):0;
       const bw=lines.length?Math.min(maxW,Math.max(W*.16,longest+pad*2+badgeW+badgeGap)):badgeW+pad;
       const bh=Math.max(W*.057,lines.length*fs*1.16+pad*2);
@@ -1872,7 +1878,7 @@
     }else if(demoLesson<=3){
       const rig=rigs.find(r=>r.p===demoFocusPlayer)||rigs.find(r=>r.f);
       if(rig?.f){const f=rig.f;holes.push({x:f.x-W*.14,y:f.surface-W*.20,w:W*.28,h:W*.34});}
-    }else {
+    }else if(demoLesson<6){
       const els=demoLesson===4?[$('scoreBox')]:[$('cards'),$('madeRow'),$('scoreBox')];
       const sr=stageEl.getBoundingClientRect();
       for(const el of els){if(!el||!el.offsetWidth||!el.offsetHeight)continue;
@@ -1887,7 +1893,7 @@
     for(const r of holes){g.beginPath();g.roundRect(r.x,r.y,r.w,r.h,W*.025);g.stroke();}
     const target=holes.length?holes[0]:null;
     const gh=guide.offsetHeight||H*.13;
-    let center=demoLesson<=1?H*.55:demoLesson>=4?H*.43:(target&&target.y>H*.45?H*.31:H*.65);
+    let center=demoLesson===6?H*.46:demoLesson<=1?H*.55:demoLesson>=4?H*.43:(target&&target.y>H*.45?H*.31:H*.65);
     if(target&&center-gh/2<target.y+target.h+W*.02&&center+gh/2>target.y-W*.02)
       center=target.y>H*.45?Math.max(H*.27,target.y-gh/2-W*.045):Math.min(H*.64,target.y+target.h+gh/2+W*.045);
     guide.style.top=clamp(center/H,.25,.65)*100+'%';
@@ -2069,7 +2075,7 @@
     attractView = view;
     attractT = 0; demoLesson = -1; demoPause = 0; demoFrozenAt = null;
     $('titleScreen').classList.remove('focus');
-    $('demoFocus').classList.add('hidden'); demoFocusPlayer=null;
+    $('demoFocus').classList.add('hidden'); $('demoGuide').classList.remove('finale'); demoFocusPlayer=null;
     $('titleScreen').classList.toggle('demo', view === 'demo');
     $('demoLabel').classList.toggle('hidden', view !== 'demo');
     $('demoGuide').classList.toggle('hidden', view !== 'demo');
@@ -2102,7 +2108,7 @@
     const caught = P.filter(p => p.demoAI.caught).length;
     if(demoPause > 0){
       demoPause -= dt;
-      if(demoPause <= 0){ $('titleScreen').classList.remove('focus'); guide.classList.add('hidden'); $('demoFocus').classList.add('hidden'); demoFrozenAt=null; }
+      if(demoPause <= 0){ $('titleScreen').classList.remove('focus'); guide.classList.add('hidden'); $('demoFocus').classList.add('hidden'); demoFrozenAt=null; if(demoLesson===6){setAttract('rank');} }
       return;
     }
     let lesson=demoLesson, target=null;
@@ -2112,19 +2118,25 @@
     else if(demoLesson===2 && (target=P.find(p=>p.st==='reel' && p.pull>0))) lesson=3;
     else if(demoLesson===3 && caught>0) lesson=4;
     else if(demoLesson===4 && made.length && caught===2 && !activeBanner && !bq.length) lesson=5;
+    else if(demoLesson===5) lesson=6;
     if(lesson!==demoLesson){
       demoLesson=lesson; demoFocusPlayer=target;
       const lessons=[
-        ['① 移動','スティックを左右に倒すと、ねこが移動するよ！',4],
-        ['② 投げる','ボタンを長押しでためて、はなして飛ばすよ！',5],
-        ['③ ヒット','「！」が出たらボタンを押そう！',5],
-        ['④ 引き寄せ','グイグイ！のときは、ボタンをはなしてタイミングよく押そう！',6],
-        ['⑤ 得点','お魚を釣ると得点がもらえるよ！',4],
-        ['⑥ ことばボーナス','釣った文字でことばを作るとボーナス点！',5]
+        ['① 移動',['スティックを左右に倒すと','ねこが移動するよ！'],4],
+        ['② 投げる',['ボタンを長押しでためて','はなして飛ばすよ！'],5],
+        ['③ ヒット',['「！」が出たら','ボタンを押そう！'],5],
+        ['④ 引き寄せ',['グイグイ！のときは','ボタンをいったんはなして','タイミングよく押そう！'],6],
+        ['⑤ 得点',['お魚を釣ると','得点がもらえるよ！'],4],
+        ['⑥ ことばボーナス',['釣った文字でことばを作ると','ボーナス点がもらえるよ！'],5],
+        ['たくさん得点しよう！！',['おさかなを釣って','ことばをつなげて'],6]
       ];
       const [heading,body,seconds]=lessons[lesson];
-      demoPause=seconds; guide.innerHTML='<strong>'+heading+'</strong>'+body+'<small>このあと実演するよ！</small>';
+      demoPause=seconds;
+      guide.classList.toggle('finale',lesson===6);
+      const lines=body.map(line=>'<span class="guideLine">'+line+'</span>').join('');
+      guide.innerHTML=lesson===6?lines+'<strong>'+heading+'</strong>':'<strong>'+heading+'</strong>'+lines+'<small>このあと実演するよ！</small>';
       if(lesson===5) guide.querySelector('small').textContent='ふたりでことばが完成！';
+      if(lesson===4) guide.querySelector('small').textContent='釣った魚が得点になるよ！';
       guide.classList.remove('hidden'); $('demoFocus').classList.remove('hidden');
       $('titleScreen').classList.add('focus'); demoFrozenAt=performance.now();
       return;
@@ -2155,7 +2167,7 @@
       }
       updatePlayer(p, dt, { ...noInput, connected:true, ax, held, pressed:held && !p.holding });
     }
-    if(demoLesson===5 && demoWordAt !== null && attractT-demoWordAt > 4 && !activeBanner && !bq.length) setAttract('rank');
+
   }
 
   function toTitle(){
