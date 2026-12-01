@@ -135,7 +135,7 @@
     padding:calc(var(--u)*.8) calc(var(--u)*4.2); border:calc(var(--u)*.45) solid #fff9ed;
     border-radius:calc(var(--u)*2); box-shadow:0 calc(var(--u)*.7) 0 #78372f80;
   }
-  #titleMain .logo .l2{ position:absolute; inset:auto auto 0 50%; transform:translateX(-50%) rotate(3deg); }
+  #titleMain .logo .l2{ position:absolute; inset:auto auto calc(var(--u)*.8) 50%; transform:translateX(-50%); background:none; border:0; box-shadow:none; padding:0; color:#fff9ed; font-size:calc(var(--u)*5.5); letter-spacing:.04em; white-space:nowrap; -webkit-text-stroke:calc(var(--u)*.9) #13647b; paint-order:stroke fill; }
   .titleArt{
     display:block; width:calc(var(--u)*82); height:calc(var(--u)*71); object-fit:cover; object-position:center 57%;
     border:calc(var(--u)*1.1) solid #fff4d3; border-radius:calc(var(--u)*6); background:#b7e6ec;
@@ -171,7 +171,12 @@
   #startLabel span{ display:inline-block; white-space:nowrap; }
   @keyframes startPulse{ 50%{ transform:scale(1.045); } }
   @media (prefers-reduced-motion:reduce){ #startBtn{ animation:none; } }
-  #titleScreen.demo{ background:none; justify-content:space-between; }
+  #titleScreen.demo{ background:none; pointer-events:none; overflow:hidden; }
+  #titleScreen.demo #demoLabel{ position:absolute; top:23%; left:50%; transform:translateX(-50%); font-size:calc(var(--u)*3.4); padding:calc(var(--u)*.5) calc(var(--u)*2); background:#fff8e9e6; color:var(--navy); border:0; box-shadow:none; }
+  #demoGuide{ position:absolute; top:27%; left:5%; width:90%; color:#16445a; font-size:calc(var(--u)*4.3); font-weight:900; line-height:1.35; text-wrap:balance; background:#fff9e9e8; border-radius:calc(var(--u)*2); padding:calc(var(--u)*1.2) calc(var(--u)*2); }
+  #titleScreen.demo #startBtn{ position:absolute; top:69%; left:50%; transform:translateX(-50%); width:96%; pointer-events:auto; background:none; border:0; box-shadow:none; animation:none; padding:0; color:rgba(255,255,255,.65); font-size:calc(var(--u)*4.7); text-shadow:0 1px 3px #16445a; }
+  #titleScreen.demo #startBtn .startIcon{ display:none; }
+  #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
   #countdownScreen{ justify-content:center; background:#133f592f; pointer-events:none; }
   #countNum{
@@ -263,6 +268,7 @@
     <div class="ribbon" id="tRibbon"></div>
     <div id="titleRank" class="hidden"></div>
     <div class="ribbon hidden" id="demoLabel">プレイデモ</div>
+    <div id="demoGuide" class="hidden"></div>
     <div id="titleMain">
       <h1 class="logo">
         <img class="wordmark hidden" id="titleLogo" alt="" aria-hidden="true">
@@ -386,7 +392,7 @@
   const T = CFG.text;
   $('tRibbon').innerHTML = 'イオンモール須坂 <span class="highlight">限定</span>イベント！';
   $('tTitle1').textContent = T.title1;
-  $('tTitle2').textContent = T.title2;
+  $('tTitle2').textContent = 'ことばつりゲーム';
   $('tCatch').innerHTML = T.catch;
   const startLabel = $('startLabel');
   const startText = T.start.replace('ボタンを おして', 'ボタンをおして');
@@ -1206,11 +1212,9 @@
     p.depth = 0;
     p.pull = 0;
     const pts = CLS[f.cls].points;
-    if(attractView !== 'demo'){
-      firstDone = true;
-      caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
-      addScore(pts);
-    }
+    firstDone = true;
+    caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
+    addScore(pts);
     sfx('catch');
     rumble(gp, 250);
     addShake(f.cls === 'big' ? .03 : .015);
@@ -1220,7 +1224,7 @@
     const b = project(p.x, 0);
     pop(`+${pts}点`, b.x, b.y - W*.35, {size:.09, color:'#fff', stroke:'#e8262b', life:1.1});
     pop(f.cls === 'big' ? 'おおもの！' : 'やった！', b.x, b.y - W*.47, {size:.07, color:'#ffd43b', life:1.1});
-    if(attractView === 'demo') return;
+    if(attractView === 'demo' && p.demoAI) p.demoAI.caught = true;
     queueBanner({ type:'catch', id:f.id, pts });
     placeLetter(f.letter);
   }
@@ -1804,7 +1808,7 @@
     ctx.save();
     if(shake > 0) ctx.translate(rand(-1,1)*shake, rand(-1,1)*shake);
     drawWorld(now);
-    const need = mode === 'playing' ? focusLetters() : new Set();
+    const need = mode === 'playing' || attractView === 'demo' ? focusLetters() : new Set();
     const order = fishes.slice().sort((a,b) => b.depth - a.depth);
     order.forEach(drawFish);
     drawParts();
@@ -1880,7 +1884,7 @@
   const RANK_QUEUE_KEY = recordingMode ? 'osakanya-recording-pending' : 'osakanya-ranking-pending';
   const validRank = entry => entry && Number.isFinite(entry.at) && Number.isFinite(entry.score);
   const rankPlayers = entry => entry.players === 1 ? 1 : 2; // previous versions recorded the shared two-player score
-  const rankLabel = players => players === 1 ? 'ひとり' : 'ふたり';
+  const rankLabel = players => players === 1 ? 'ひとりプレイ' : 'ふたりプレイ';
   let useRankingServer = !recordingMode && location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   let playLog = readRankingStorage(LOCAL_KEY).filter(validRank);
   const pendingRank = readRankingStorage(RANK_QUEUE_KEY).filter(op => op && (op.reset || validRank(op.entry)));
@@ -1975,20 +1979,22 @@
   }
   const attractSequence = [
     { view:'title', seconds:8 },
-    { view:'demo', seconds:10 },
+    { view:'demo', seconds:32 },
     { view:'rank', seconds:6 }
   ];
+  let demoWordAt = null;
   function setAttract(view){
     if(attractView === 'demo' || view === 'demo'){
       resetSeats();
-      fishes = [];
-      parts = [];
-      pops = [];
+      clearBanners();
+      fishes = []; parts = []; pops = [];
+      $('hud').classList.add('hidden');
     }
     attractView = view;
     attractT = 0;
     $('titleScreen').classList.toggle('demo', view === 'demo');
     $('demoLabel').classList.toggle('hidden', view !== 'demo');
+    $('demoGuide').classList.toggle('hidden', view !== 'demo');
     $('tRibbon').classList.toggle('hidden', view !== 'title');
     $('titleMain').classList.toggle('hidden', view !== 'title');
     $('titleRank').classList.toggle('hidden', view !== 'rank');
@@ -1996,21 +2002,66 @@
       $('titleRank').innerHTML = attractRankHTML();
       $('titleRank').querySelector('.rankBoards').classList.add('fadeIn');
     }
+    if(view === 'demo'){
+      demoWordAt = null;
+      score = 0; caughtCount = {}; firstDone = false;
+      $('score').textContent = '0';
+      $('timer').textContent = '45';
+      $('timer').classList.remove('hurry');
+      resetWords();
+      const word = WORDS.find(w => w.text === 'かに');
+      if(word){ cards[2] = newCard(word); renderCards(); }
+      $('hud').classList.remove('hidden');
+      for(const p of P){
+        resetPlayer(p, p.i === 0 ? .18 : .82);
+        p.active = true; p.awaitNeutral = false;
+        p.demoAI = { targetX:p.i === 0 ? .36 : .64, charge:.43, id:p.i === 0 ? 'hirame' : 'aji', caught:false, biteDelay:p.i === 0 ? .49 : .34, tugDelay:.55, rest:p.i*.65 };
+      }
+    }
   }
   function updateDemo(dt){
-    const p = P[0];
-    let held = false;
-    if(p.st === 'aim') held = attractT > .35 && attractT < 1.3;
-    if(p.st === 'wait' && p.phase === 'idle'){
-      spawnFish(FISH_IDS.find(id => FISH[id].cls === 'small'));
-      const fish = fishes.at(-1);
-      Object.assign(fish, { x:p.x + .1, depth:p.depth + .015, fade:1, claimedBy:p });
-      p.biter = fish;
-      p.phase = 'approach';
+    const guide = $('demoGuide');
+    const caught = P.filter(p => p.demoAI.caught).length;
+    if(made.length && caught === 2 && demoWordAt === null) demoWordAt = attractT;
+    if(demoWordAt !== null){
+      guide.textContent = 'ことばができた！ ボーナス点ゲット！';
+    } else if(caught){
+      guide.textContent = 'お魚を釣ると得点！ ことばを作るとボーナス！';
+    } else if(attractT < 2.5){
+      guide.textContent = 'スティックを倒すと移動するよ！';
+    } else if(P.some(p => p.st === 'reel')){
+      guide.textContent = 'グイグイ！に合わせてボタンを押すと強く引き寄せられるよ！';
+    } else if(P.some(p => p.st === 'wait')){
+      guide.textContent = '「！」が出たらボタンを押すと魚がヒットするよ！';
+    } else {
+      guide.textContent = 'ボタンを長押しでためて、はなして飛ばすよ！';
     }
-    if(p.st === 'wait' && p.phase === 'bite') held = true;
-    if(p.st === 'reel') held = p.pull <= 0 || p.tugReady;
-    updatePlayer(p, dt, { ...noInput, connected:true, held, pressed:held && !p.holding });
+    for(const p of P){
+      const ai = p.demoAI;
+      let held = false, ax = 0;
+      if(p.st === 'aim' && !ai.caught){
+        ai.rest -= dt;
+        const dx = ai.targetX - p.x;
+        if(Math.abs(dx) > .018 && !p.charging) ax = clamp(dx*5,-.8,.8);
+        else if(ai.rest <= 0) held = p.charging ? p.charge < ai.charge : attractT > 2.5 + p.i*.8;
+      }
+      if(p.st === 'wait' && p.phase === 'idle'){
+        spawnFish(ai.id);
+        const fish = fishes.at(-1);
+        Object.assign(fish, { x:p.x + (p.i === 0 ? .06 : -.06), depth:p.depth + .015, fade:1, claimedBy:p });
+        p.biter = fish; p.phase = 'approach';
+      }
+      if(p.st === 'wait' && p.phase === 'bite'){
+        const elapsed = CLS[p.biter.cls].window + BITE_REACTION_GRACE - p.biteT;
+        held = elapsed >= ai.biteDelay;
+      }
+      if(p.st === 'reel'){
+        if(p.pull <= 0) held = true;
+        else held = p.tugElapsed < .15 || p.tugElapsed >= ai.tugDelay;
+      }
+      updatePlayer(p, dt, { ...noInput, connected:true, ax, held, pressed:held && !p.holding });
+    }
+    if(demoWordAt !== null && attractT-demoWordAt > 4 && !activeBanner && !bq.length) setAttract('rank');
   }
 
   function toTitle(){
@@ -2129,7 +2180,7 @@
         if(rHold > 3){ rHold = -999; resetRanking(); }
         attractT += dt;
         const step = attractSequence.findIndex(item => item.view === attractView);
-        if(attractT >= attractSequence[step].seconds){
+        if(attractT >= attractSequence[step].seconds && (attractView !== 'demo' || demoWordAt !== null || attractT >= 45)){
           setAttract(attractSequence[(step + 1) % attractSequence.length].view);
         }
         if(attractView === 'demo') updateDemo(dt);
@@ -2148,7 +2199,7 @@
   }
 
   if(new URLSearchParams(location.search).has('debug')) window.__game = {
-    setAttract: showRank => setAttract(showRank ? 'rank' : 'title'), P,
+    setAttract: view => setAttract(typeof view === 'string' ? view : view ? 'rank' : 'title'), P,
     get pops(){ return pops; }, get mode(){ return mode; }, get score(){ return score; },
     get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; },
     get timeLeft(){ return timeLeft; }, get playerCount(){ return playerCount(); }, get caughtCount(){ return {...caughtCount}; }
