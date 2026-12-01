@@ -412,6 +412,7 @@
       case 'nibble': tone(1500,.04,'sine',.08); break;
       case 'bite':   tone(1320,.07,'square',.09); tone(1320,.07,'square',.09,.1); tone(1760,.12,'square',.09,.2); noise(.25,.3,0,900,300,'lowpass'); break;
       case 'hook':   tone(160,.25,'sine',.45,0,60); noise(.25,.45,0,800,200,'lowpass'); tone(880,.1,'triangle',.12,.03); break;
+      case 'nice':   tone(880,.12,'triangle',.2); tone(1320,.2,'triangle',.2,.08); break;
       case 'reel':   noise(.025,.18,0,3200,null,'bandpass'); break;
       case 'warn':   tone(520,.09,'square',.07); tone(620,.09,'square',.07,.1); break;
       case 'tug':    tone(110,.35,'sawtooth',.14,0,55); noise(.35,.35,0,600,150,'lowpass'); break;
@@ -826,7 +827,8 @@
   }
 
   // ================= players =================
-  const NICE_WINDOW = .28, NICE_REEL_DISTANCE = .09, TUG_TAP_GRACE = .22;
+  const NICE_WINDOW = .28, NICE_REEL_DISTANCE = .09;
+  const TUG_MIN_WINDOW = .65, TUG_NICE_WINDOW = .32;
   const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
   const P = CFG.players.slice(0,2).map((pc,i) => ({
@@ -838,7 +840,7 @@
     if(p.hooked) scare(p.hooked);
     Object.assign(p, { x, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
       phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
-      hooked:null, pull:0, fightCD:0, fightT:0, combo:0, comboT:0, reelTick:0, tugTapT:0,
+      hooked:null, pull:0, fightCD:0, fightT:0, reelTick:0, tugReady:false, tugElapsed:0,
       jump:0, bounce:0, flyFish:null, walk:0, facing:1, joinProgress:1,
       joinX:x, entryX:x, holding:false, awaitNeutral:true, msg:'', msgT:0 });
   }
@@ -1003,14 +1005,12 @@
             p.fightCD = rand(.5,.8);
             p.pull = 0;
             p.fightT = 0;
-            p.combo = 0;
-            p.comboT = 0;
-            p.tugTapT = 0;
+            p.tugReady = false;
             p.dart = 0;
             p.dartTo = rand(-1,1);
             p.dartT = 0;
             p.splashT = 0;
-            sfx('hook');
+            sfx(nice ? 'nice' : 'hook');
             rumble(gp, 200);
             addShake(.025);
             splash(p.x, p.depth, 22);
@@ -1018,8 +1018,10 @@
             if(nice){
               p.depth -= Math.min(NICE_REEL_DISTANCE, Math.max(0, p.depth - .02));
               f.depth = p.depth + .015;
+              splash(p.x, p.depth, 12);
             }
-            pop(nice ? 'ナイス！' : 'ガツン！', fp.x, fp.y - W*.1, {size:.11, color:'#ffd43b', life:1});
+            pop(nice ? 'ナイス！' : 'ヒット！', fp.x, fp.y - W*.1,
+              {size:nice ? .12 : .095, color:nice ? '#ffd43b' : '#fff', life:1});
           }
         }
         break;
@@ -1037,46 +1039,48 @@
       }
       case 'reel': {
         const f = p.hooked, c = CLS[f.cls], fi = c.fight || {};
-        const every = fi.every || [1.2,2], pullT = fi.pullTime || .6;
+        const every = fi.every || [1.2,2], pullT = Math.max(TUG_MIN_WINDOW, fi.pullTime || .6);
         const fp = project(f.x, p.depth);
         p.fightT += dt;
-        if(!input.connected) p.tugTapT = 0;
-        if(p.comboT > 0){ p.comboT -= dt; if(p.comboT <= 0) p.combo = 0; }
         if(p.pull > 0){
-          // Keep the line taut between taps, including the end of a tug.
-          if(pressed) p.tugTapT = TUG_TAP_GRACE;
-          p.pull -= dt;
-          p.depth = Math.min(1, p.depth + (fi.pull||.12) * (held || p.tugTapT > 0 ? .3 : 1) * dt);
-          if(pressed){
-            p.combo++;
-            p.comboT = .6;
-            p.depth = Math.max(0, p.depth - .03);
-            p.pull -= .05;
-            sfx('mash', p.combo);
-            rumble(gp, 60, .5);
-            addShake(.006);
+          p.tugElapsed += dt;
+          if(input.connected && !input.held) p.tugReady = true;
+          if(pressed && p.tugReady){
+            const nice = p.tugElapsed <= TUG_NICE_WINDOW;
+            p.depth = Math.max(0, p.depth - (nice ? .15 : .09));
+            p.pull = 0;
+            p.tugReady = false;
+            sfx(nice ? 'nice' : 'mash');
+            rumble(gp, nice ? 160 : 90);
+            addShake(nice ? .024 : .014);
             p.bounce = 1;
-            pop(p.combo > 1 ? `グイッ！×${p.combo}` : 'グイッ！', fp.x + rand(-1,1)*W*.08, fp.y - W*.12,
-              {size:.06 + Math.min(p.combo,10)*.004, color:'#fff', stroke:'#e8262b', life:.6, rot:rand(-.2,.2)});
+            splash(f.x, p.depth, nice ? 24 : 14);
+            pop(nice ? 'ナイス！' : 'グイッ！', fp.x, fp.y - W*.12,
+              {size:nice ? .12 : .09, color:nice ? '#ffd43b' : '#fff', life:.85});
+          } else {
+            p.pull = Math.max(0, p.pull - dt);
+            // Releasing keeps the same resistance as holding until the next press.
+            const braced = held || p.tugReady;
+            p.depth = Math.min(1, p.depth + (fi.pull||.12) * (braced ? .3 : 1) * dt);
           }
           if(p.pull <= 0) p.fightCD = rand(every[0], every[1]);
         } else {
           p.fightCD -= dt;
           if(p.fightCD <= 0){
             p.pull = pullT;
+            p.tugElapsed = 0;
+            p.tugReady = input.connected && !input.held;
             rumble(gp, Math.round(pullT*1000));
             addShake(.015);
             splash(f.x, p.depth, 16);
             sfx('tug');
-            pop('グイグイ！', fp.x, fp.y - W*.1, {size:.075, color:'#ff9f1c', life:.8});
           }
-          if(held || p.tugTapT > 0){
+          if(held){
             p.depth = Math.max(0, p.depth - c.reel*dt);
             p.reelTick -= dt;
             if(p.reelTick <= 0){ sfx('reel'); p.reelTick = .07; }
           }
         }
-        p.tugTapT = Math.max(0, p.tugTapT - dt);
         p.dartT -= dt;
         if(p.dartT <= 0){
           p.dartTo = rand(-1,1);
@@ -1139,7 +1143,10 @@
     }
     if(p.st === 'wait') return { text:p.phase === 'nibble' ? 'つんつん… まだだよ' : 'まってね…', style:'info' };
     if(p.st === 'retrieve') return { text:'まきもどし中', style:'info' };
-    if(p.st === 'reel') return { text:p.pull > 0 ? 'ふんばれ！ れんだで グイッ！' : 'おしつづけて まく！', style:'go' };
+    if(p.st === 'reel'){
+      if(p.pull > 0) return { text:p.tugReady ? 'グイグイ！ いま おして！' : 'グイグイ！ はなして！', style:'go' };
+      return { text:'おしつづけて まく！', style:'go' };
+    }
     return { text:'', style:'info' };
   }
 
