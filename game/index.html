@@ -81,8 +81,8 @@
   #banner.catchBanner.lower{ top:43%; }
   #stage:not(:has(#titleScreen.demo)) #banner.catchBanner{ top:var(--catch-top,30%); }
   #stage:not(:has(#titleScreen.demo)) #banner.catchBanner.lower{ top:var(--catch-top,30%); }
-  #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.catchBanner{ top:52%; }
-  #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.catchBanner.lower{ top:38%; }
+  #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.catchBanner,
+  #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.catchBanner.lower{ top:auto; bottom:43%; }
   #stage:has(#demoGuide.liveCaption:not(.hidden)) #banner.lower:not(.catchBanner){ top:48%; }
   .bn{ max-width:calc(var(--u)*92); animation:celebrateIn .32s cubic-bezier(.2,1.6,.4,1); }
   .bn.catch{ display:flex; align-items:center; gap:calc(var(--u)*2.4); background:var(--cream); border:calc(var(--u)*.9) solid var(--navy);
