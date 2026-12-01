@@ -1883,7 +1883,12 @@
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
     if(attractView==='demo' && demoPause>0) drawDemoFocus(rigs);
-    if(attractView==='demo' && demoLesson===6) $('demoGuide').style.visibility=activeBanner?'hidden':''; else $('demoGuide').style.visibility='';
+    $('demoGuide').style.visibility='';
+    if(attractView==='demo' && demoLesson>=6){
+      // Keep the closing caption visible while moving it clear of catch/word notices.
+      const guide=$('demoGuide');
+      guide.style.top=activeBanner?.type==='catch' && !bannerEl.classList.contains('lower')?'45%':'65%';
+    }
   }
   function drawDemoFocus(rigs){
     const c=$('demoFocus'), g=c.getContext('2d'), guide=$('demoGuide');
@@ -2143,8 +2148,8 @@
       const lessons=[
         ['① 移動',['スティックを左右に倒すと','ねこが移動するよ！'],4],
         ['② 投げる',['ボタン長押しで','ウキを投げるよ！'],4],
-        ['③ ヒット',['「！」が出たら','ボタンを押そう！'],5],
-        ['④ 引き寄せ',['タイミングよく押すと','一気に引きつけられるよ！'],5],
+        ['③ ヒット',['このマークがでたら','ボタンを押そう！'],5],
+        ['④ 引き寄せ',['タイミングよくボタンを押すと','一気に引きつけられるよ！'],5],
         ['⑤ 得点',['お魚を釣ると','得点がもらえるよ！'],4],
         ['⑥ ことばボーナス',['言葉をつくると','ボーナスだよ！'],4],
         ['言葉をつなげて得点しよう！',['おさかなをたくさん釣って'],5]
@@ -2169,21 +2174,20 @@
       }
       return;
     }
-    if(demoLesson===6 && demoWordAt!==null && attractT-demoWordAt>=5){
+    if(demoLesson===6 && demoWordAt!==null && attractT-demoWordAt>=1.5){
       demoLesson=7; demoWordAt=attractT;
-      guide.classList.add('hidden');
       for(const p of P){
         p.demoAI.caught=false; p.demoAI.targetX=p.i===0?.19:.81;
-        p.demoAI.id=p.i===0?'tai':'maguro'; p.demoAI.charge=p.i===0?.35:.55;
-        p.demoAI.rest=.4+p.i*.7;
+        p.demoAI.id=FISH_IDS.filter(id=>FISH[id].cls==='small')[p.i] || FISH_IDS[p.i]; p.demoAI.charge=p.i===0?.35:.48;
+        p.demoAI.rest=.7+p.i*.9;
       }
     }
-    if(demoLesson===7 && demoWordAt!==null && attractT-demoWordAt>=12 && !activeBanner && !bq.length){setAttract('rank');return;}
+    if(demoLesson===7 && demoWordAt!==null && (attractT-demoWordAt>=11 && !activeBanner && !bq.length || attractT-demoWordAt>=14)){setAttract('rank');return;}
     for(const p of P){
       const ai = p.demoAI;
       if(demoLesson===7 && ai.caught && p.st==='aim' && p.jump<=0 && !p.flyFish){
         ai.caught=false; ai.targetX=clamp(p.x+(p.i===0?1:-1)*(p.x<.5?1:-1)*.15,.13,.87);
-        ai.id=FISH_IDS[Math.floor(Math.random()*FISH_IDS.length)]; ai.charge=rand(.25,.65); ai.rest=rand(.5,1.1);
+        ai.id=FISH_IDS[Math.floor(Math.random()*FISH_IDS.length)]; ai.charge=rand(.28,.55); ai.rest=rand(.9,1.5);
         ai.biteDelay=rand(.24,.65); ai.tugDelay=rand(.25,.58);
       }
       let held = false, ax = 0;
@@ -2208,7 +2212,7 @@
         else held = p.tugElapsed < .15 || p.tugElapsed >= ai.tugDelay;
         if(demoLesson<5 && (p.i===1 || P.some(other=>other!==p && other.demoAI.caught)) && p.depth<.18) continue;
       }
-      updatePlayer(p, dt, { ...noInput, connected:true, ax, held, pressed:held && !p.holding });
+      updatePlayer(p, demoLesson===7?dt*.82:dt, { ...noInput, connected:true, ax, held, pressed:held && !p.holding });
     }
 
   }
