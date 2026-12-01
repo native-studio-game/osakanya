@@ -175,7 +175,7 @@
   @media (prefers-reduced-motion:reduce){ #startBtn{ animation:none; } }
   #titleScreen.demo{ background:none; pointer-events:none; overflow:hidden; }
   #titleScreen.demo #demoLabel{ position:absolute; top:1%; left:50%; transform:translateX(-50%); font-size:calc(var(--u)*3.4); padding:calc(var(--u)*.5) calc(var(--u)*2); background:#fff8e9e6; color:var(--navy); border:0; box-shadow:none; }
-  #stage:has(#titleScreen.demo) #hud{ top:calc(var(--u)*8); }
+  #stage:has(#titleScreen.demo) #hud{ top:calc(var(--u)*12); }
   #demoGuide{ position:absolute; top:39%; left:6%; width:88%; transform:translateY(-50%); color:#16445a; font-size:calc(var(--u)*5.5); font-weight:900; line-height:1.45; text-wrap:balance; background:#fff9e9; border:calc(var(--u)*.6) solid #16445a; border-radius:calc(var(--u)*3); padding:calc(var(--u)*3); box-shadow:0 calc(var(--u)*1) 0 #16445a88; }
   #titleScreen.demo.focus{ background:none; }
   #demoFocus{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
@@ -186,11 +186,20 @@
   #demoGuide .guideLine{ display:block; white-space:nowrap; }
   #demoGuide.finale{ background:#fff2b3; border-color:#d09b21; color:#16445a; font-size:calc(var(--u)*6.1); line-height:1.5; padding:calc(var(--u)*3.5) calc(var(--u)*1.5); }
   #demoGuide.finale strong{ font-size:calc(var(--u)*7); color:#bd3d38; margin-bottom:0; }
+  #demoGuide.liveCaption{ top:65%; left:4%; width:92%; transform:none; padding:calc(var(--u)*1.1); border:0; box-shadow:none; background:none; color:white; font-size:calc(var(--u)*4.3); line-height:1.3; text-shadow:0 2px 3px #16445a; -webkit-text-stroke:calc(var(--u)*.65) #16445a; paint-order:stroke fill; }
+  #demoGuide.liveCaption strong{ color:#ffe477; font-size:calc(var(--u)*5.5); margin:0; }
+  #demoGuide.liveCaption.finale .guideLine{ display:inline; white-space:nowrap; }
+  #demoGuide.liveCaption.finale .guideLine + .guideLine::before{ content:'　'; }
+  #titleScreen.demo.focus #startBtn{ top:4%; font-size:calc(var(--u)*3.5); }
   #startLabel{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 .22em; }
   #demoGuide,#startLabel,p.catch{ line-break:strict; overflow-wrap:normal; word-break:normal; }
   @keyframes demoStartBlink{ 0%,100%{opacity:.95} 50%{opacity:.25} }
-  #titleScreen.demo #startBtn{ position:absolute; top:69%; left:50%; transform:translateX(-50%); width:96%; pointer-events:auto; background:none; border:0; box-shadow:none; animation:demoStartBlink 1.6s ease-in-out infinite; padding:0; color:rgba(255,255,255,.85); font-size:calc(var(--u)*4.7); text-shadow:0 1px 3px #16445a; }
+  #titleScreen.demo #startBtn{ position:absolute; top:4%; left:50%; transform:translateX(-50%); width:96%; pointer-events:auto; background:none; border:0; box-shadow:none; animation:demoStartBlink 1.6s ease-in-out infinite; padding:0; color:rgba(255,255,255,.85); font-size:calc(var(--u)*4.7); text-shadow:0 1px 3px #16445a; }
   #titleScreen.demo #startBtn .startIcon{ display:none; }
+  #titleScreen.demo.focus #demoLabel{ top:0.5%; }
+  #titleScreen.demo.focus #startBtn{ top:69%; }
+  #titleScreen.demo.focus:has(#demoGuide) #startBtn{ top:4%; left:50%; width:95%; }
+  #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
   #countdownScreen{ justify-content:center; background:#133f592f; pointer-events:none; }
@@ -1871,6 +1880,7 @@
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
     if(attractView==='demo' && demoPause>0) drawDemoFocus(rigs);
+    if(attractView==='demo' && demoLesson>=5) $('demoGuide').style.visibility=activeBanner?'hidden':''; else $('demoGuide').style.visibility='';
   }
   function drawDemoFocus(rigs){
     const c=$('demoFocus'), g=c.getContext('2d'), guide=$('demoGuide');
@@ -2079,7 +2089,7 @@
     attractView = view;
     attractT = 0; demoLesson = -1; demoPause = 0; demoFrozenAt = null;
     $('titleScreen').classList.remove('focus');
-    $('demoFocus').classList.add('hidden'); $('demoGuide').classList.remove('finale'); demoFocusPlayer=null;
+    $('demoFocus').classList.add('hidden'); $('demoGuide').classList.remove('finale','liveCaption'); $('demoGuide').style.top=''; demoFocusPlayer=null;
     $('titleScreen').classList.toggle('demo', view === 'demo');
     $('demoLabel').classList.toggle('hidden', view !== 'demo');
     $('demoGuide').classList.toggle('hidden', view !== 'demo');
@@ -2121,31 +2131,43 @@
     else if(demoLesson===1 && (target=P.find(p=>p.st==='wait' && p.phase==='bite'))) lesson=2;
     else if(demoLesson===2 && (target=P.find(p=>p.st==='reel' && p.pull>0))) lesson=3;
     else if(demoLesson===3 && caught>0) lesson=4;
-    else if(demoLesson===4 && made.length && caught===2 && !activeBanner && !bq.length) lesson=5;
-    else if(demoLesson===5) lesson=6;
+    else if(demoLesson===4 && !made.length && caught===1 && !activeBanner && !bq.length) lesson=5;
+    else if(demoLesson===4 && made.length) lesson=5;
+    else if(demoLesson===5 && made.length && caught===2 && !activeBanner && !bq.length) lesson=6;
     if(lesson!==demoLesson){
       demoLesson=lesson; demoFocusPlayer=target;
       const lessons=[
         ['① 移動',['スティックを左右に倒すと','ねこが移動するよ！'],4],
-        ['② 投げる',['ボタンを長押しでためて','はなして飛ばすよ！'],5],
+        ['② 投げる',['ボタン長押しで','ウキを投げるよ！'],4],
         ['③ ヒット',['「！」が出たら','ボタンを押そう！'],5],
         ['④ 引き寄せ',['グイグイ！のときは','ボタンをいったんはなして','タイミングよく押そう！'],6],
         ['⑤ 得点',['お魚を釣ると','得点がもらえるよ！'],4],
-        ['⑥ ことばボーナス',['釣った文字でことばを作ると','ボーナス点がもらえるよ！'],5],
+        ['⑥ ことばボーナス',['釣った文字でことばを作ると','ボーナス点がもらえるよ！'],4],
         ['たくさん得点しよう！！',['おさかなを釣って','ことばをつなげて'],6]
       ];
       const [heading,body,seconds]=lessons[lesson];
-      demoPause=seconds; shake=0;
+      demoPause=lesson>=5?0:seconds; if(lesson<5) shake=0;
       guide.classList.toggle('finale',lesson===6);
       const lines=body.map(line=>'<span class="guideLine">'+line+'</span>').join('');
       guide.innerHTML=lesson===6?lines+'<strong>'+heading+'</strong>':'<strong>'+heading+'</strong>'+lines+'<small>このあと実演するよ！</small>';
-      if(lesson===5) guide.querySelector('small').textContent='ふたりでことばが完成！';
-      if(lesson===4) guide.querySelector('small').textContent='釣った魚が得点になるよ！';
-      guide.classList.remove('hidden'); $('demoFocus').classList.remove('hidden');
-      $('titleScreen').classList.add('focus'); demoFrozenAt=performance.now();
+      if(lesson===5) guide.querySelector('small').remove();
+      if(lesson===4) guide.querySelector('small').remove();
+      guide.classList.remove('hidden');
+      if(lesson>=5){
+        $('demoFocus').classList.add('hidden');
+        $('titleScreen').classList.remove('focus');
+        demoFrozenAt=null;
+        guide.classList.add('liveCaption');
+        guide.style.top='';
+        if(lesson===6) demoWordAt=attractT;
+      }else{
+        guide.classList.remove('liveCaption');
+        $('demoFocus').classList.remove('hidden');
+        $('titleScreen').classList.add('focus'); demoFrozenAt=performance.now();
+      }
       return;
     }
-    if(made.length && caught === 2 && demoWordAt === null) demoWordAt = attractT;
+    if(demoLesson===6 && demoWordAt!==null && attractT-demoWordAt>=7 && !activeBanner && !bq.length){setAttract('rank');return;}
     for(const p of P){
       const ai = p.demoAI;
       let held = false, ax = 0;
