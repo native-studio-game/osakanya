@@ -490,6 +490,8 @@
     if(SND[name]){ try{ const a = SND[name].cloneNode(); a.play().catch(()=>{}); }catch(e){} return; }
     if(!actx || actx.state !== 'running') return;
     switch(name){
+      case 'demoGuide': tone(784,.16,'sine',.23,0); tone(1047,.25,'triangle',.19,.13); break;
+      case 'demoFinale': [784,988,1175,1568].forEach((f,i)=>tone(f,i===3?.32:.14,'triangle',.19,i*.10)); break;
       case 'cast':   noise(.35,.35,0,2500,400); tone(700,.15,'sine',.06,0,1100); break;
       case 'splash': noise(.3,.4,0,1500,250,'lowpass'); break;
       case 'nibble': tone(1500,.04,'sine',.08); break;
@@ -2137,6 +2139,7 @@
     else if(demoLesson===5 && made.length && caught===2 && !activeBanner && !bq.length) lesson=6;
     if(lesson!==demoLesson){
       demoLesson=lesson; demoFocusPlayer=target;
+      sfx(lesson===6?'demoFinale':'demoGuide');
       const lessons=[
         ['① 移動',['スティックを左右に倒すと','ねこが移動するよ！'],4],
         ['② 投げる',['ボタン長押しで','ウキを投げるよ！'],4],
