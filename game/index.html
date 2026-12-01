@@ -153,6 +153,19 @@
   button.bigbtn:focus-visible{ outline:calc(var(--u)*.7) solid var(--navy); outline-offset:calc(var(--u)*.6); }
   button.pulse{ animation:buttonGlow 1.7s ease-in-out infinite; }
 
+  #startBtn{
+    display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*3); width:calc(var(--u)*90);
+    padding:calc(var(--u)*2.5) calc(var(--u)*3.5); border-radius:calc(var(--u)*5);
+    background:#ffe26b; border-color:#fff4c9; color:#432314;
+    font-size:calc(var(--u)*8); line-height:1.06; text-wrap:balance;
+  }
+  .startIcon{
+    display:grid; place-items:center; flex:none; width:calc(var(--u)*12); aspect-ratio:1;
+    border-radius:50%; background:#91402f; color:#fff9e9; font-size:calc(var(--u)*6);
+    padding-left:calc(var(--u)*.6);
+  }
+  #startLabel{ min-width:0; }
+
   #countdownScreen{ justify-content:center; background:#133f592f; pointer-events:none; }
   #countNum{
     color:var(--cream); font-size:calc(var(--u)*17.5); font-weight:900; line-height:1;
@@ -250,7 +263,10 @@
       <img class="titleArt hidden" id="titleArt" alt="漁船から魚を釣るねこたち">
       <p class="catch" id="tCatch"></p>
     </div>
-    <button type="button" class="bigbtn pulse" id="startBtn"></button>
+    <button type="button" class="bigbtn pulse" id="startBtn">
+      <span class="startIcon" aria-hidden="true">▶</span>
+      <span id="startLabel"></span>
+    </button>
     <small class="visually-hidden" id="gpStatus"></small>
     <small class="visually-hidden" id="playCount"></small>
   </div>
@@ -349,7 +365,7 @@
   $('tTitle1').textContent = T.title1;
   $('tTitle2').textContent = T.title2;
   $('tCatch').innerHTML = T.catch;
-  $('startBtn').textContent = T.start;
+  $('startLabel').textContent = T.start;
   $('retryBtn').textContent = T.retry;
   $('promoText').innerHTML = T.promo;
   if(CFG.promotePanelFishing && T.panelPromo){
