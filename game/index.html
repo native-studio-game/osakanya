@@ -755,6 +755,17 @@
     const p = project(x, depth);
     for(let i=0;i<n;i++) parts.push({ x:p.x, y:p.y, vx:rand(-1,1)*W*.12, vy:-rand(.3,1)*W*.25, g:W*.6, life:rand(.4,.7), t:0, size:W*rand(.006,.012), color:'#ffffff' });
   }
+  function reelSparkles(x, depth, nice){
+    const pos = project(x, depth);
+    const count = nice ? 12 : 8;
+    for(let i=0; i<count; i++){
+      const angle = i/count*Math.PI*2;
+      const speed = W*rand(.12,.22);
+      parts.push({x:pos.x, y:pos.y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
+        g:0, life:rand(.35,.55), t:0, size:W*rand(.009,.018),
+        color:i%2 ? '#fffaf0' : '#ffd43b', sparkle:true});
+    }
+  }
   function confetti(kind){
     const cols = kind === 'local' ? ['#24a865','#ffd43b','#fff'] : kind === 'title' ? ['#e8262b','#ffd43b','#fff','#3399ff'] : ['#ffd43b','#ff8fab','#3399ff','#fff'];
     const n = kind === 'normal' ? 40 : 90;
@@ -768,7 +779,20 @@
   function drawParts(){
     for(const p of parts){
       ctx.globalAlpha = 1 - p.t/p.life; ctx.fillStyle = p.color;
-      if(p.rect){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); ctx.restore(); }
+      if(p.sparkle){
+        const r = p.size, inner = r*.23;
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y-r);
+        ctx.lineTo(p.x+inner,p.y-inner);
+        ctx.lineTo(p.x+r,p.y);
+        ctx.lineTo(p.x+inner,p.y+inner);
+        ctx.lineTo(p.x,p.y+r);
+        ctx.lineTo(p.x-inner,p.y+inner);
+        ctx.lineTo(p.x-r,p.y);
+        ctx.lineTo(p.x-inner,p.y-inner);
+        ctx.closePath();
+        ctx.fill();
+      } else if(p.rect){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); ctx.restore(); }
       else { ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
@@ -1055,7 +1079,8 @@
             addShake(nice ? .024 : .014);
             p.bounce = 1;
             splash(f.x, p.depth, nice ? 24 : 14);
-            pop(nice ? 'ナイス！' : 'グイッ！', fp.x, fp.y - W*.12,
+            reelSparkles(f.x, p.depth, nice);
+            pop(nice ? 'ナイス！' : 'ガツン！', fp.x, fp.y - W*.12,
               {size:nice ? .12 : .09, color:nice ? '#ffd43b' : '#fff', life:.85});
           } else {
             p.pull = Math.max(0, p.pull - dt);
@@ -1074,6 +1099,7 @@
             addShake(.015);
             splash(f.x, p.depth, 16);
             sfx('tug');
+            pop('グイグイ！', fp.x, fp.y - W*.04, {size:.073, color:'#ffbe66', life:.5});
           }
           if(held){
             p.depth = Math.max(0, p.depth - c.reel*dt);
@@ -1590,7 +1616,7 @@
     ctx.beginPath(); ctx.moveTo(x,y);
     ctx.quadraticCurveTo((x+endX)/2, (y+endY)/2+sag, endX,endY);
     ctx.strokeStyle = 'rgba(8,64,72,.5)'; ctx.lineWidth = W*.006; ctx.stroke();
-    ctx.strokeStyle = p.pull > 0 && !p.holding ? '#ff6b6b' : '#fffaf0';
+    ctx.strokeStyle = '#fffaf0';
     ctx.lineWidth = W*.0026; ctx.stroke();
     if(!f){
       ctx.fillStyle = '#ef6350'; ctx.beginPath(); ctx.arc(endX,endY+W*.007,W*.009,0,Math.PI*2); ctx.fill();
