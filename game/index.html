@@ -20,6 +20,11 @@
   #stage.rotate-right{ transform:rotate(90deg); }
   canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   .hidden{ display:none !important; }
+  #recordTools{ position:fixed; right:12px; bottom:12px; z-index:100; max-width:260px; padding:12px; border-radius:12px; background:#102d39; color:#fff; border:1px solid #8ccbd4; font-size:13px; line-height:1.5; text-align:left; box-shadow:0 4px 18px #0005; }
+  #recordTools button,#recordTools a{ display:block; width:100%; padding:9px 12px; border:0; border-radius:8px; background:#ffe477; color:#16445a; font-weight:900; font-size:14px; text-align:center; text-decoration:none; cursor:pointer; margin-top:6px; }
+  #recordTools p{ margin:4px 0; }
+  #recordTools.recording{ display:none; }
+  #recordTools a[hidden]{ display:none; }
   .visually-hidden{
     position:absolute; width:1px; height:1px; padding:0; margin:-1px;
     overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0;
@@ -350,6 +355,13 @@
     <button type="button" class="bigbtn pulse" id="retryBtn"></button>
   </div>
 </div>
+<aside id="recordTools" class="hidden">
+  <strong>リール録画モード</strong>
+  <p id="recordStatus" role="status">録画開始を押し、このタブを選択してください。</p>
+  <button id="recordStart" type="button">録画開始</button>
+  <a id="recordDownload" hidden>動画を保存</a>
+  <p>ゲーム画面のみ・縦9:16<br>リザルト4秒後に自動停止<br>途中停止：Shift＋V</p>
+</aside>
 
 <script src="config.js?v=nekosuke-sprites-only"></script>
 <script>
@@ -366,6 +378,7 @@
   const displayParams = new URLSearchParams(location.search);
   const displayMode = displayParams.get('mode') === 'signage' || (!displayParams.has('mode') && displayParams.get('rotate') === 'right') ? 'signage' : 'portrait';
   const recordingMode = displayMode === 'portrait';
+  const reelCaptureMode = recordingMode && displayParams.get('record') === '1';
   const rotateRight = displayMode === 'signage';
   // Shift+1: portrait (also recording), Shift+2: rotated signage.
   addEventListener('keydown', e => {
@@ -2400,6 +2413,7 @@
     $('resultScreen').classList.remove('hidden');
     resultAt = performance.now();
     resultTimer = setTimeout(toTitle, 20000); // nobody there → back to the attract screen
+    if(reelCaptureMode) reelResultReached();
   }
 
   function loop(ts){
@@ -2463,6 +2477,118 @@
     get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; },
     get timeLeft(){ return timeLeft; }, get playerCount(){ return playerCount(); }, get caughtCount(){ return {...caughtCount}; }
   };
+  // ================= reel recording (explicit opt-in, portrait only) =================
+  let reelSession=null, reelDownloadURL=null;
+  const recordTools=$('recordTools'), recordStatus=$('recordStatus'), recordStart=$('recordStart'), recordDownload=$('recordDownload');
+  function reelResultReached(){
+    const session=reelSession;
+    if(!session || session.recorder?.state!=='recording') return;
+    clearTimeout(session.endTimer);
+    session.endTimer=setTimeout(()=>{if(reelSession===session) stopReel();},4000);
+  }
+  function releaseReel(session){
+    clearTimeout(session.endTimer);
+    cancelAnimationFrame(session.frame);
+    if(session.audioNode && session.audioMaster){try{session.audioMaster.disconnect(session.audioNode);}catch(e){}}
+    for(const stream of [session.capture,session.output,session.audioNode?.stream]){
+      if(stream) for(const track of stream.getTracks()) track.stop();
+    }
+    if(session.video){session.video.pause();session.video.srcObject=null;session.video.remove();}
+    if(reelSession===session) reelSession=null;
+  }
+  function stopReel(){
+    const session=reelSession;
+    if(!session) return;
+    clearTimeout(session.endTimer);
+    if(session.recorder && session.recorder.state!=='inactive'){
+      try{session.recorder.stop();}catch(e){releaseReel(session);recordTools.classList.remove('recording');recordStart.disabled=false;recordStatus.textContent='録画の停止に失敗しました。';}
+    }else{releaseReel(session);recordTools.classList.remove('recording');recordStart.disabled=false;}
+  }
+  async function startReel(){
+    if(reelSession || !reelCaptureMode) return;
+    if(mode==='playing'||mode==='countdown'||mode==='finishing'){recordStatus.textContent='ゲーム終了後に録画を開始してください。';return;}
+    if(!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){
+      recordStatus.textContent='このブラウザは録画に対応していません。Chromeで開いてください。';return;
+    }
+    const session={chunks:[],frame:0,endTimer:0};
+    reelSession=session;recordStart.disabled=true;
+    recordStatus.textContent='共有画面で「このタブ」を選択してください。';
+    try{
+      unlockAudio();
+      session.capture=await navigator.mediaDevices.getDisplayMedia({
+        video:{displaySurface:'browser',frameRate:{ideal:30,max:30}},
+        audio:true,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'
+      });
+      const track=session.capture.getVideoTracks()[0];
+      if(!track || (track.getSettings().displaySurface && track.getSettings().displaySurface!=='browser')) throw new Error('画面全体ではなく、このChromeタブを選択してください。');
+      const video=document.createElement('video');
+      session.video=video;video.muted=true;video.playsInline=true;
+      Object.assign(video.style,{position:'fixed',left:'-10000px',top:'0',width:'1px',height:'1px',pointerEvents:'none'});
+      document.body.append(video);video.srcObject=session.capture;await video.play();
+      if(!video.videoWidth || !video.videoHeight) throw new Error('映像を取得できませんでした。');
+      if(mode!=='title') toTitle();else setAttract('title');
+      if(reelDownloadURL){URL.revokeObjectURL(reelDownloadURL);reelDownloadURL=null;}
+      recordDownload.hidden=true;recordDownload.removeAttribute('href');
+      recordTools.classList.add('recording');
+      const surface=document.createElement('canvas');surface.width=1080;surface.height=1920;
+      const outCtx=surface.getContext('2d',{alpha:false});
+      const drawReel=()=>{
+        if(reelSession!==session) return;
+        const rect=stageEl.getBoundingClientRect(), sx=video.videoWidth/innerWidth, sy=video.videoHeight/innerHeight;
+        if(video.readyState>=2 && rect.width>0 && rect.height>0){
+          outCtx.drawImage(video,rect.left*sx,rect.top*sy,rect.width*sx,rect.height*sy,0,0,1080,1920);
+        }
+        session.frame=requestAnimationFrame(drawReel);
+      };
+      drawReel();
+      session.output=surface.captureStream(30);
+      let audioTracks=session.capture.getAudioTracks();
+      if(!audioTracks.length){
+        initAudio();
+        if(actx && master){
+          session.audioNode=actx.createMediaStreamDestination();session.audioMaster=master;
+          master.connect(session.audioNode);audioTracks=session.audioNode.stream.getAudioTracks();
+        }
+      }
+      for(const audioTrack of audioTracks) session.output.addTrack(audioTrack);
+      const types=['video/mp4;codecs=avc1.420034,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+      for(const mimeType of types){
+        if(!MediaRecorder.isTypeSupported(mimeType)) continue;
+        try{session.recorder=new MediaRecorder(session.output,{mimeType,videoBitsPerSecond:6500000,audioBitsPerSecond:128000});break;}catch(e){}
+      }
+      if(!session.recorder) session.recorder=new MediaRecorder(session.output,{videoBitsPerSecond:6500000});
+      const recorder=session.recorder;
+      recorder.ondataavailable=e=>{if(e.data.size)session.chunks.push(e.data);};
+      recorder.onstop=()=>{
+        const mime=recorder.mimeType||session.chunks[0]?.type||'video/webm';
+        const ext=mime.includes('mp4')?'mp4':'webm';
+        const blob=new Blob(session.chunks,{type:mime});
+        releaseReel(session);
+        recordTools.classList.remove('recording');recordStart.disabled=false;
+        if(!blob.size){recordStatus.textContent='録画データがありません。もう一度録画してください。';return;}
+        reelDownloadURL=URL.createObjectURL(blob);
+        recordDownload.href=reelDownloadURL;
+        recordDownload.download='osakanya-reel-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;
+        recordDownload.textContent='動画を保存（'+ext.toUpperCase()+'）';
+        recordDownload.hidden=false;
+        recordStatus.textContent='録画完了：'+(blob.size/1048576).toFixed(1)+' MB'+(audioTracks.length?'':'（音声なし）');
+        recordDownload.click();
+      };
+      recorder.onerror=()=>{if(reelSession===session)stopReel();};
+      track.addEventListener('ended',()=>{if(reelSession===session)stopReel();},{once:true});
+      recorder.start(1000);
+    }catch(e){
+      releaseReel(session);recordTools.classList.remove('recording');recordStart.disabled=false;
+      recordStatus.textContent=e.name==='NotAllowedError'?'録画がキャンセルされました。':(e.message||'録画できませんでした。');
+    }
+  }
+  if(reelCaptureMode){
+    recordTools.classList.remove('hidden');
+    recordStart.addEventListener('click',startReel);
+    addEventListener('keydown',e=>{
+      if(e.shiftKey && e.code==='KeyV' && !e.repeat){e.preventDefault();if(reelSession)stopReel();else startReel();}
+    });
+  }
   $('startBtn').addEventListener('click', () => startCountdown());
   $('retryBtn').addEventListener('click', () => startCountdown());
   requestAnimationFrame(loop);
