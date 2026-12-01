@@ -8,14 +8,13 @@
 
 | 用途 | GitHub Pages（オンライン） | 会場PC（ローカル） | 切替キー |
 | --- | --- | --- | --- |
-| 通常・縦表示（9:16） | [縦表示で開く](https://native-studio-game.github.io/osakanya/game/?mode=portrait) | [縦表示](http://localhost:8000/game/?mode=portrait) | Shift + 1 |
+| 縦画面・リール録画（9:16） | [縦表示で開く](https://native-studio-game.github.io/osakanya/game/?mode=portrait) | [縦表示](http://localhost:8000/game/?mode=portrait) | Shift + 1 |
 | 本番サイネージ（右90度回転） | [サイネージで開く](https://native-studio-game.github.io/osakanya/game/?mode=signage) | [サイネージ](http://localhost:8000/game/?mode=signage) | Shift + 2 |
-| リール録画用（9:16） | [録画用で開く](https://native-studio-game.github.io/osakanya/game/?mode=record) | [録画用](http://localhost:8000/game/?mode=record) | Shift + 3 |
 
 - **本番はローカル起動を推奨**：リポジトリ最新版を取得し、`start-game.command`（Mac）または `start-game.bat`（Windows）を起動してから上のローカルURLを開く。会場ランキングをサーバーに保存でき、ネット接続も不要。
-- **録画用**：パネル釣り案内を非表示にし、ランキングを本番と分離。録画自体はOSの画面録画機能等を利用する。
+- **縦画面・録画用**：パネル釣り案内を非表示にし、ランキングを本番と分離。録画自体はOSの画面録画機能等を利用する。
 - **Fキー**：全画面表示の切り替え。モード切り替えはページを再読み込みするため、プレイ終了後に行う。
-- 旧URLの `?rotate=right` も引き続き利用可能。OS側で縦回転している場合は通常の縦表示を使う（二重回転を避ける）。
+- 旧URLの `?rotate=right` と `?mode=record` も引き続き利用可能。後者は縦画面と同じ動作。会場本番では横向き出力とサイネージモードを組み合わせる。
 - ゲームの正本は `main/game/index.html` と `main/game/config.js`。用途別のゲームコピーやブランチは作らない。
 
 ## 目的
@@ -94,7 +93,7 @@ python -m http.server 8000
 
 1. PN-HW432 の縦置き状態を確認します。正面から見て電源ランプが右になる取り付け方向で、システムメニューの「温度センサー設定」は「縦」です。設置については[シャープのセットアップマニュアル](https://smj.jp.sharp/bs/lcd-display/lineup/pnhw/download_files/sharp-lcd_display_pnhw2series_setup.pdf)を参照してください。
 2. MacBook Pro（2015）の内蔵 HDMI 端子と PN-HW432 を HDMI ケーブルで接続し、PN-HW432 で接続した入力を選びます。Mac の「ディスプレイ」設定でミラーリングを解除し、PN-HW432 側を横向きの 1920×1080・60 Hz にして、ブラウザのウィンドウを移します。Windows の場合は `Win + P` の「拡張」を使えます。
-3. Python 3 が入っている会場PCで、macOS の `start-game.command` または Windows の `start-game.bat` から起動します。開いたページの URL を `http://localhost:8000/game/?rotate=right` にすると、ゲームが右へ90度回転します。PC のディスプレイ設定で PN-HW432 を縦向きにした場合は `http://localhost:8000/game/` を開きます。回転はどちらか一方で設定します。
+3. Python 3 が入っている会場PCで、macOS の `start-game.command` または Windows の `start-game.bat` から起動します。開いたページの URL を `http://localhost:8000/game/?rotate=right` にすると、ゲームが右へ90度回転します。本番ランキングを記録するため、PCの出力は横向きに設定し、サイネージモードを使用します。
 4. ブラウザをサイネージ側に表示して `F` を押すと全画面に切り替わります。Chrome の全画面表示メニューも使えます。タイトルがまっすぐ見えて、四隅が切れていない状態でコントローラーと音を確認します。
 
 ローカル起動ではゲーム素材を同梱しており、ネット接続なしで遊べます。ランキングは `game/data/ranking.json` に保存されます。会場設定は `game/config.js` の `words.mode: "all"` です。釣った文字を消費せず、カードに出ていない登録単語も判定します。表示中の言葉だけを使うには `"cards"` に切り替えます。リザルトのパネル釣り案内は `promotePanelFishing: false` で非表示になります。
