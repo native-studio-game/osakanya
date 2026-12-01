@@ -858,6 +858,7 @@
   ];
   const TUG_MIN_WINDOW = .65, TUG_NICE_WINDOW = .32;
   const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
+  const BAIT_ATTRACTION_RADIUS = .13;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
   const P = CFG.players.slice(0,2).map((pc,i) => ({
     i, name:pc.name, color:pc.color, cat:loadImg(pc.img),
@@ -878,7 +879,7 @@
   function chooseFish(p){
     // The water projection changes the apparent spacing between fish.
     const float = project(p.x, p.depth);
-    let nearest = null, minDistSq = Infinity;
+    let nearest = null, minDistSq = (W*BAIT_ATTRACTION_RADIUS)**2;
     for(const f of fishes){
       if(f.gone || f.hooked || f.claimedBy || f.flee > 0 || f.fade < .65) continue;
       const point = project(f.x, f.depth);
@@ -972,13 +973,13 @@
       }
       case 'wait': {
         if(p.phase === 'idle'){
-          if(held){ p.st = 'retrieve'; break; }
+          if(pressed){ p.st = 'retrieve'; break; }
           p.idleT -= dt;
           if(p.idleT <= 0) claimNearbyFish(p);
         } else if(p.phase === 'approach'){
           const f = p.biter;
           if(!f || f.gone){ p.biter = null; p.phase = 'idle'; p.idleT = .3; break; }
-          if(held){ scare(f); p.biter = null; p.st = 'retrieve'; break; }
+          if(pressed){ scare(f); p.biter = null; p.st = 'retrieve'; break; }
           const dx = p.x - f.x, dd = (p.depth + .015) - f.depth;
           const dist = Math.hypot(dx, dd), speed = .5*dt;
           if(dist <= speed + .01){
@@ -1014,7 +1015,6 @@
               sfx('bite');
               rumble(gp, 220);
               splash(p.x, p.depth, 16);
-              addShake(.01);
             }
           }
         } else if(p.phase === 'bite'){
@@ -1411,7 +1411,7 @@
     const r = W*.03*pos.s;
     let y = pos.y;
     if(p.st === 'cast') y -= Math.sin(Math.min(1,p.castT/CAST_TIME)*Math.PI)*H*.16;
-    if(p.st === 'wait') y += Math.sin(now/400 + p.i)*r*.12 + p.dip*r*.9;
+    if(p.st === 'wait') y += p.dip*r*.45;
     return { x:pos.x, y, r, bite:p.st === 'wait' && p.phase === 'bite', surface:pos.y, attach:y-r*1.6 };
   }
 
