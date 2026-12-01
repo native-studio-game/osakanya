@@ -1855,7 +1855,7 @@
     }
 
     ctx.save();
-    if(shake > 0) ctx.translate(rand(-1,1)*shake, rand(-1,1)*shake);
+    if(shake > 0 && !(attractView === 'demo' && demoPause > 0)) ctx.translate(rand(-1,1)*shake, rand(-1,1)*shake);
     drawWorld(now);
     const need = mode === 'playing' || attractView === 'demo' ? focusLetters() : new Set();
     const order = fishes.slice().sort((a,b) => b.depth - a.depth);
@@ -2135,7 +2135,7 @@
         ['たくさん得点しよう！！',['おさかなを釣って','ことばをつなげて'],6]
       ];
       const [heading,body,seconds]=lessons[lesson];
-      demoPause=seconds;
+      demoPause=seconds; shake=0;
       guide.classList.toggle('finale',lesson===6);
       const lines=body.map(line=>'<span class="guideLine">'+line+'</span>').join('');
       guide.innerHTML=lesson===6?lines+'<strong>'+heading+'</strong>':'<strong>'+heading+'</strong>'+lines+'<small>このあと実演するよ！</small>';
