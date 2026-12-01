@@ -823,6 +823,8 @@
   function updateFish(dt){
     for(const f of fishes){
       if(f.fade < 1) f.fade = Math.min(1, f.fade + dt*1.5);
+      // A fish that has reached the bait stays visibly anchored until the bite resolves.
+      if(f.claimedBy?.phase === 'nibble' || f.claimedBy?.phase === 'bite') continue;
       f.bob += dt*2;
       if(f.hooked || f.claimedBy) continue;
       if(f.flee > 0){
@@ -858,7 +860,8 @@
   ];
   const TUG_MIN_WINDOW = .65, TUG_IMPACT_WINDOW = .32;
   const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
-  const BAIT_ATTRACTION_RADIUS = .13;
+  const BAIT_ATTRACTION_RADIUS = .15;
+  const BITE_REACTION_GRACE = .30;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
   const P = CFG.players.slice(0,2).map((pc,i) => ({
     i, name:pc.name, color:pc.color, cat:loadImg(pc.img),
@@ -1009,7 +1012,7 @@
             }
             else {
               p.phase = 'bite';
-              p.biteT = CLS[p.biter.cls].window;
+              p.biteT = CLS[p.biter.cls].window + BITE_REACTION_GRACE;
               p.dip = 1;
               p.bounce = 1;
               sfx('bite');
@@ -1022,7 +1025,7 @@
           p.biteT -= dt;
           if(p.biteT <= 0){ missFish(p, false); }
           else if(pressed){
-            const elapsed = CLS[f.cls].window - p.biteT;
+            const elapsed = CLS[f.cls].window + BITE_REACTION_GRACE - p.biteT;
             const grade = HOOK_GRADES.find(g => elapsed <= g.window);
             p.hooked = f;
             f.hooked = true;
@@ -1173,6 +1176,7 @@
       if(p.jump > .35) return { text:'', style:'info' };
       return p.charging ? { text:'はなして なげる！', style:'go' } : { text:'ながおしで ためる', style:'info' };
     }
+    if(p.st === 'wait' && p.phase === 'bite') return { text:'いま おして！', style:'go' };
     if(p.st === 'wait') return { text:p.phase === 'nibble' ? 'つんつん… まだだよ' : 'まってね…', style:'info' };
     if(p.st === 'retrieve') return { text:'まきもどし中', style:'info' };
     if(p.st === 'reel'){
@@ -1693,7 +1697,7 @@
     return [ws.slice(0,bestI).join(' '), ws.slice(bestI).join(' ')];
   }
   function drawBubble(p, count){
-    const ins = instruction(p); if(!ins.text || (p.st === 'wait' && p.phase === 'bite')) return;
+    const ins = instruction(p); if(!ins.text) return;
     // Keep prompts in the deck footer so the fishing area stays clear.
     const bw = W*(count === 1 ? .7 : .455);
     const cx = count === 1 ? W/2 : W*(p.i === 0 ? .255 : .745);
