@@ -135,7 +135,7 @@
     padding:calc(var(--u)*.8) calc(var(--u)*4.2); border:calc(var(--u)*.45) solid #fff9ed;
     border-radius:calc(var(--u)*2); box-shadow:0 calc(var(--u)*.7) 0 #78372f80;
   }
-  #titleMain .logo .l2{ position:absolute; inset:auto auto calc(var(--u)*.8) 50%; transform:translateX(-50%); background:none; border:0; box-shadow:none; padding:0; color:#fff9ed; font-size:calc(var(--u)*5.5); letter-spacing:.04em; white-space:nowrap; -webkit-text-stroke:calc(var(--u)*.9) #13647b; paint-order:stroke fill; }
+  #titleMain .logo .l2{ position:absolute; inset:auto auto calc(var(--u)*.2) 50%; transform:translateX(-50%); background:none; border:0; box-shadow:none; padding:0; color:#fff4b2; font-size:calc(var(--u)*7.4); letter-spacing:.045em; white-space:nowrap; -webkit-text-stroke:calc(var(--u)*1.15) #13647b; paint-order:stroke fill; text-shadow:0 calc(var(--u)*.45) 0 #13647b; }
   .titleArt{
     display:block; width:calc(var(--u)*82); height:calc(var(--u)*71); object-fit:cover; object-position:center 57%;
     border:calc(var(--u)*1.1) solid #fff4d3; border-radius:calc(var(--u)*6); background:#b7e6ec;
@@ -1772,28 +1772,44 @@
     }
     return [ws.slice(0,bestI).join(' '), ws.slice(bestI).join(' ')];
   }
-  function drawBubble(p, count){
-    const ins = instruction(p); if(!ins.text) return;
-    // Keep prompts in the deck footer so the fishing area stays clear.
-    const bw = W*(count === 1 ? .7 : .455);
-    const cx = clamp(W*p.x, bw/2+W*.015, W-bw/2-W*.015);
-    let fs = W*.045;
-    ctx.font = `900 ${fs}px sans-serif`;
-    let lines = wrapText(ins.text, bw*.88);
-    while(lines.some(line => ctx.measureText(line).width > bw*.90) && fs > W*.027){
-      fs *= .92; ctx.font = `900 ${fs}px sans-serif`; lines = wrapText(ins.text, bw*.88);
+  function drawPlayerPrompts(active){
+    // Measure each caption rather than reserving half the stage per player.
+    ctx.save();
+    const fs=W*.033, pad=W*.018, gap=W*.012, maxW=W*.35, badgeW=W*.070, badgeGap=W*.012;
+    ctx.font=`900 ${fs}px sans-serif`;
+    const items=active.map(p=>{
+      const ins=instruction(p);
+      const lines=ins.text ? wrapText(ins.text,maxW-pad*2-badgeW-badgeGap) : [];
+      const longest=lines.length?Math.max(...lines.map(line=>ctx.measureText(line).width)):0;
+      const bw=lines.length?Math.min(maxW,Math.max(W*.16,longest+pad*2+badgeW+badgeGap)):badgeW+pad;
+      const bh=Math.max(W*.057,lines.length*fs*1.16+pad*2);
+      return {p,ins,lines,bw,bh,cx:clamp(W*p.x,bw/2+gap,W-bw/2-gap)};
+    }).sort((a,b)=>a.p.x-b.p.x||a.p.i-b.p.i);
+    if(items.length===2){
+      const [a,b]=items, minDist=(a.bw+b.bw)/2+gap;
+      if(b.cx-a.cx<minDist){
+        const center=(a.cx+b.cx)/2;
+        a.cx=clamp(center-minDist/2,a.bw/2+gap,W-b.bw/2-gap-minDist);
+        b.cx=a.cx+minDist;
+      }
     }
-    const bh = fs*(lines.length*1.12 + .91), cy = H*.981-bh/2 - (count === 2 && Math.abs(P[0].x-P[1].x)<.46 && p.i===1 ? W*.10 : 0);
-    ctx.save(); ctx.translate(cx, cy);
-    ctx.fillStyle = ins.style === 'go' ? '#fff0b8' : '#fdf0da';
-    ctx.strokeStyle = p.color; ctx.lineWidth = W*.006;
-    ctx.beginPath();
-    if(ctx.roundRect) ctx.roundRect(-bw/2,-bh/2,bw,bh,fs*.55); else ctx.rect(-bw/2,-bh/2,bw,bh);
-    ctx.fill(); ctx.stroke();
-    const anchor = W*p.x-cx, base=clamp(anchor,-bw*.43,bw*.43);
-    ctx.beginPath(); ctx.moveTo(base-W*.018,-bh/2); ctx.lineTo(anchor,-bh/2-W*.022); ctx.lineTo(base+W*.018,-bh/2); ctx.strokeStyle=p.color; ctx.stroke();
-    ctx.fillStyle = '#513e37'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((line,k) => ctx.fillText(line, 0, (k-(lines.length-1)/2)*fs*1.12));
+    const bottom=H*.989;
+    for(const {p,ins,lines,bw,bh,cx} of items){
+      const cy=bottom-bh/2, left=cx-bw/2, top=cy-bh/2;
+      // The player ID is embedded in the caption. No arrow crosses its text.
+      ctx.fillStyle=ins.style==='go'?'#fff0b8':'#fff8e9';
+      ctx.strokeStyle=p.color;ctx.lineWidth=W*.0045;
+      ctx.beginPath();ctx.roundRect(left,top,bw,bh,W*.015);ctx.fill();ctx.stroke();
+      const badgeX=left+pad*.7+badgeW/2;
+      ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(badgeX-badgeW/2,cy-W*.022,badgeW,W*.044,W*.01);ctx.fill();
+      ctx.font=`900 ${W*.031}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff';ctx.fillText(p.name,badgeX,cy);
+      if(lines.length){
+        const tx=left+pad+badgeW+badgeGap+(bw-pad*2-badgeW-badgeGap)/2;
+        ctx.font=`900 ${fs}px sans-serif`;ctx.fillStyle='#513e37';
+        lines.forEach((line,k)=>ctx.fillText(line,tx,cy+(k-(lines.length-1)/2)*fs*1.16,bw-pad*2-badgeW-badgeGap));
+      }
+    }
     ctx.restore();
   }
 
@@ -1835,15 +1851,9 @@
     rigs.forEach(({p,pose,f}) => drawRigLine(p,pose,f));
     rigs.forEach(({p,f}) => { if(f) drawFloat(p,now,f); });
     rigs.forEach(({p,pose}) => drawRig(p,pose,now));
-    if(mode === 'playing' || attractView === 'demo') rigs.forEach(({p,pose}) => {
-      ctx.save(); ctx.font = `900 ${W*.034}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-      const x=pose.bx, y=H*.915;
-      ctx.fillStyle=p.color; ctx.fillRect(x-W*.042,y-W*.024,W*.084,W*.048);
-      ctx.fillStyle='#fff'; ctx.fillText(p.name,x,y); ctx.restore();
-    });
     drawPops();
     ctx.restore();
-    if(mode === 'playing' || attractView === 'demo') active.forEach(p => drawBubble(p, active.length));
+    if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
   }
 
   // ================= game flow =================
