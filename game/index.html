@@ -221,7 +221,7 @@
     -webkit-text-stroke:calc(var(--u)*1.9) var(--navy); paint-order:stroke fill;
   }
 
-  #resultScreen{ gap:calc(var(--u)*1.35); padding:calc(var(--u)*4) calc(var(--u)*4) calc(var(--u)*5); background:linear-gradient(#c3ebeaf2,#74cddfed 60%,#2d86aef5); }
+  #resultScreen{ gap:calc(var(--u)*.85); padding:calc(var(--u)*2.5) calc(var(--u)*3) calc(var(--u)*3); background:linear-gradient(#c3ebeaf2,#74cddfed 60%,#2d86aef5); }
   #resultScreen::before,#resultScreen::after{ content:""; flex:1 0 0; }
   #resultScreen .logo .l2{ font-size:calc(var(--u)*6.3); }
   .rank{ font-size:calc(var(--u)*6.2); font-weight:900; line-height:1.2; }
@@ -244,10 +244,14 @@
   }
   .promo img{ width:calc(var(--u)*29); aspect-ratio:1000/749; height:auto; object-fit:contain; flex:none; border-radius:calc(var(--u)*1.5); }
   .promo b{ color:var(--red); }
-  #panelPromo{ display:block; margin-top:calc(var(--u)*.65); color:var(--green); font-size:calc(var(--u)*3.35); }
+  #resultScreen .promo{ padding:calc(var(--u)*.9) calc(var(--u)*1.5); gap:calc(var(--u)*2); line-height:1.25; }
+  #resultScreen .promo img{ width:calc(var(--u)*23); }
   #retryBtn{ margin-top:calc(var(--u)*1); }
 
-  #titleRank{ width:100%; max-width:calc(var(--u)*89); }
+  #titleRank{ width:100%; max-width:calc(var(--u)*94); }
+  #resultRank{ max-width:calc(var(--u)*94); }
+  #titleScreen:has(#titleRank:not(.hidden)){ gap:calc(var(--u)*1.8); padding-block:calc(var(--u)*2.5); }
+  #titleScreen:has(#titleRank:not(.hidden)) .rankBoards{ gap:calc(var(--u)*1.5); }
   .rankPageTitle{ margin:0 0 calc(var(--u)*1.5); color:#fff; font-weight:900; font-size:calc(var(--u)*7); line-height:1.15; text-shadow:0 calc(var(--u)*.4) 0 #13647b; }
   .rankBoards{ display:grid; grid-template-columns:minmax(0,1fr); gap:calc(var(--u)*2.5); }
   .rankBox{
@@ -269,7 +273,8 @@
   }
   .rankRow .sc{ text-align:right; color:var(--red); font-size:calc(var(--u)*4.7); white-space:nowrap; }
   .rankRow .sc small{ font-size:calc(var(--u)*3.3); color:var(--ink); }
-  .rankRow .wd{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-size:calc(var(--u)*3.1); }
+  .rankRow .wd{ min-width:0; white-space:normal; overflow-wrap:anywhere; text-align:left; font-size:calc(var(--u)*3.1); line-height:1.25; }
+  #resultScreen .rankRow,#titleRank .rankRow{ grid-template-columns:max-content max-content minmax(0,1fr) max-content; gap:calc(var(--u)*1.1); padding-inline:calc(var(--u)*.6); }
   .rankRow .tm{ font-size:calc(var(--u)*2.75); white-space:nowrap; }
   .rankRow.me{ background:#fff1a8; }
   .rankRow.empty{ color:#556e72; }
@@ -336,7 +341,7 @@
     <div id="resultRank"></div>
     <div class="promo">
       <img id="promoImg" class="hidden" alt="おさかにゃのカードゲームと内容物">
-      <div><div id="promoText"></div><span id="panelPromo" class="hidden"></span></div>
+      <div id="promoText"></div>
     </div>
     <button type="button" class="bigbtn pulse" id="retryBtn"></button>
   </div>
@@ -446,10 +451,7 @@
   }
   $('retryBtn').textContent = T.retry;
   $('promoText').innerHTML = T.promo;
-  if(!recordingMode && CFG.promotePanelFishing && T.panelPromo){
-    $('panelPromo').textContent = T.panelPromo;
-    $('panelPromo').classList.remove('hidden');
-  }
+
   function showImageOnLoad(id, src, onShow){
     if(!src) return;
     const img = $(id);
