@@ -154,17 +154,21 @@
   button.pulse{ animation:buttonGlow 1.7s ease-in-out infinite; }
 
   #startBtn{
-    display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*3); width:calc(var(--u)*90);
+    display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*2.5); width:calc(var(--u)*92);
     padding:calc(var(--u)*2.5) calc(var(--u)*3.5); border-radius:calc(var(--u)*5);
     background:#ffe26b; border-color:#fff4c9; color:#432314;
-    font-size:calc(var(--u)*8); line-height:1.06; text-wrap:balance;
+    font-size:calc(var(--u)*5.6); line-height:1.15; animation:startPulse 1.7s ease-in-out infinite;
   }
   .startIcon{
-    display:grid; place-items:center; flex:none; width:calc(var(--u)*12); aspect-ratio:1;
+    display:grid; place-items:center; flex:none; width:calc(var(--u)*10); aspect-ratio:1;
     border-radius:50%; background:#91402f; color:#fff9e9; font-size:calc(var(--u)*6);
     padding-left:calc(var(--u)*.6);
   }
   #startLabel{ min-width:0; }
+  #startLabel span{ display:inline-block; white-space:nowrap; }
+  @keyframes startPulse{ 50%{ transform:scale(1.045); } }
+  @media (prefers-reduced-motion:reduce){ #startBtn{ animation:none; } }
+  #titleScreen.demo{ background:none; justify-content:space-between; }
 
   #countdownScreen{ justify-content:center; background:#133f592f; pointer-events:none; }
   #countNum{
@@ -254,6 +258,7 @@
   <div class="overlay" id="titleScreen">
     <div class="ribbon" id="tRibbon"></div>
     <div id="titleRank" class="hidden"></div>
+    <div class="ribbon hidden" id="demoLabel">プレイデモ</div>
     <div id="titleMain">
       <h1 class="logo">
         <img class="wordmark hidden" id="titleLogo" alt="" aria-hidden="true">
@@ -365,7 +370,18 @@
   $('tTitle1').textContent = T.title1;
   $('tTitle2').textContent = T.title2;
   $('tCatch').innerHTML = T.catch;
-  $('startLabel').textContent = T.start;
+  const startLabel = $('startLabel');
+  const startText = T.start.replace('ボタンを おして', 'ボタンをおして');
+  const wrapAt = startText.lastIndexOf(' ');
+  if(wrapAt < 0){
+    startLabel.textContent = startText;
+  } else {
+    const prompt = document.createElement('span');
+    const action = document.createElement('span');
+    prompt.textContent = startText.slice(0, wrapAt);
+    action.textContent = startText.slice(wrapAt + 1);
+    startLabel.append(prompt, ' ', action);
+  }
   $('retryBtn').textContent = T.retry;
   $('promoText').innerHTML = T.promo;
   if(CFG.promotePanelFishing && T.panelPromo){
@@ -421,6 +437,7 @@
     src.connect(fl); fl.connect(g); g.connect(master); src.start(t); src.stop(t+dur+.02);
   }
   function sfx(name, arg){
+    if(attractView === 'demo') return;
     if(SND[name]){ try{ const a = SND[name].cloneNode(); a.play().catch(()=>{}); }catch(e){} return; }
     switch(name){
       case 'cast':   noise(.35,.35,0,2500,400); tone(700,.15,'sine',.06,0,1100); break;
@@ -481,7 +498,7 @@
     if(e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
-  const ACTION_BUTTONS = [0, 1, 2, 3, 4, 5, 6, 7]; // Xbox A/B/X/Y, LB/RB, LT/RT
+  const ACTION_BUTTONS = [0, 1, 2, 3, 4, 5]; // Xbox A/B/X/Y, LB/RB
   const buttonDown = (gp, i) => !!gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5);
   function axisX(gp){
     const dpad = Number(buttonDown(gp, 15)) - Number(buttonDown(gp, 14));
@@ -1170,10 +1187,12 @@
     p.phase = 'idle';
     p.depth = 0;
     p.pull = 0;
-    firstDone = true;
-    caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
     const pts = CLS[f.cls].points;
-    addScore(pts);
+    if(attractView !== 'demo'){
+      firstDone = true;
+      caughtCount[f.id] = (caughtCount[f.id]||0) + 1;
+      addScore(pts);
+    }
     sfx('catch');
     rumble(gp, 250);
     addShake(f.cls === 'big' ? .03 : .015);
@@ -1183,6 +1202,7 @@
     const b = project(p.x, 0);
     pop(`+${pts}点`, b.x, b.y - W*.35, {size:.09, color:'#fff', stroke:'#e8262b', life:1.1});
     pop(f.cls === 'big' ? 'おおもの！' : 'やった！', b.x, b.y - W*.47, {size:.07, color:'#ffd43b', life:1.1});
+    if(attractView === 'demo') return;
     queueBanner({ type:'catch', id:f.id, pts });
     placeLetter(f.letter);
   }
@@ -1777,12 +1797,13 @@
     rigs.forEach(({p,pose}) => drawRig(p,pose,now));
     drawPops();
     ctx.restore();
-    if(mode === 'playing') active.forEach(p => drawBubble(p, active.length));
+    if(mode === 'playing' || attractView === 'demo') active.forEach(p => drawBubble(p, active.length));
   }
 
   // ================= game flow =================
   let mode = 'title', timeLeft = CFG.playSeconds, playUntil = 0, lastTs = null;
   let resultAt = 0, resultTimer = null, cdTimer = null;
+  let attractView = 'title', attractT = 0;
   const playerCount = () => P.filter(p => p.active).length;
   const noInput = { connected:false, held:false, pressed:false, ax:0, tx:null, gp:null };
   function playerInput(p, frames){
@@ -1906,7 +1927,7 @@
     queueRank({reset:true});
     refreshBoards(); staffMsg('ランキングを リセットしました');
   }
-  function refreshBoards(){ if(mode === 'title' && attractShowRank) $('titleRank').innerHTML = attractRankHTML(); }
+  function refreshBoards(){ if(mode === 'title' && attractView === 'rank') $('titleRank').innerHTML = attractRankHTML(); }
   function staffMsg(t){ const el = $('staffMsg'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(staffMsg._t); staffMsg._t = setTimeout(() => el.classList.add('hidden'), 3000); }
   // reset: open the page with ?reset once, or hold the R key for 3 seconds on the title screen
   const rankURL = new URL(location.href);
@@ -1934,15 +1955,44 @@
   function attractRankHTML(){
     return `<div class="rankBoards">${rankHTML(loadRank(1), undefined, 1)}${rankHTML(loadRank(2), undefined, 2)}</div>`;
   }
-  // signage attract: alternate the title and the ranking every few seconds
-  let attractT = 0, attractShowRank = false;
-  function setAttract(showRank){
-    attractShowRank = showRank;
-    $('titleMain').classList.toggle('hidden', showRank);
-    $('titleRank').classList.toggle('hidden', !showRank);
-    if(showRank){ $('titleRank').innerHTML = attractRankHTML(); $('titleRank').firstChild.classList.add('fadeIn'); }
-    else $('titleMain').classList.add('fadeIn');
+  const attractSequence = [
+    { view:'title', seconds:8 },
+    { view:'demo', seconds:10 },
+    { view:'rank', seconds:6 }
+  ];
+  function setAttract(view){
+    if(attractView === 'demo' || view === 'demo'){
+      resetSeats();
+      fishes = [];
+      parts = [];
+      pops = [];
+    }
+    attractView = view;
     attractT = 0;
+    $('titleScreen').classList.toggle('demo', view === 'demo');
+    $('demoLabel').classList.toggle('hidden', view !== 'demo');
+    $('tRibbon').classList.toggle('hidden', view === 'demo');
+    $('titleMain').classList.toggle('hidden', view !== 'title');
+    $('titleRank').classList.toggle('hidden', view !== 'rank');
+    if(view === 'rank'){
+      $('titleRank').innerHTML = attractRankHTML();
+      $('titleRank').firstChild.classList.add('fadeIn');
+    }
+  }
+  function updateDemo(dt){
+    const p = P[0];
+    let held = false;
+    if(p.st === 'aim') held = attractT > .35 && attractT < 1.3;
+    if(p.st === 'wait' && p.phase === 'idle'){
+      spawnFish(FISH_IDS.find(id => FISH[id].cls === 'small'));
+      const fish = fishes.at(-1);
+      Object.assign(fish, { x:p.x + .1, depth:p.depth + .015, fade:1, claimedBy:p });
+      p.biter = fish;
+      p.phase = 'approach';
+    }
+    if(p.st === 'wait' && p.phase === 'bite') held = true;
+    if(p.st === 'reel') held = p.pull <= 0 || p.tugReady;
+    updatePlayer(p, dt, { ...noInput, connected:true, held, pressed:held && !p.holding });
   }
 
   function toTitle(){
@@ -1952,11 +2002,12 @@
     $('titleScreen').classList.remove('hidden');
     showPlayCount();
     mode = 'title';
-    setAttract(false);
+    setAttract('title');
   }
   function startCountdown(input = { id:'local:0' }){
     if(mode === 'countdown' || mode === 'playing') return;
     if(mode === 'result' && performance.now() - resultAt < 1500) return;
+    if(attractView === 'demo') setAttract('title');
     initAudio();
     clearTimeout(resultTimer);
     resetSeats();
@@ -2059,7 +2110,11 @@
         rHold = keys.KeyR ? rHold + dt : 0;
         if(rHold > 3){ rHold = -999; resetRanking(); }
         attractT += dt;
-        if(attractT > (attractShowRank ? 6 : 8)) setAttract(!attractShowRank);
+        const step = attractSequence.findIndex(item => item.view === attractView);
+        if(attractT >= attractSequence[step].seconds){
+          setAttract(attractSequence[(step + 1) % attractSequence.length].view);
+        }
+        if(attractView === 'demo') updateDemo(dt);
       }
       const starter = Array.from(inputs.values()).find(input => input.pressed);
       if(starter && (mode === 'title' || ts - resultAt > 1500)){
@@ -2075,7 +2130,7 @@
   }
 
   if(new URLSearchParams(location.search).has('debug')) window.__game = {
-    setAttract, P,
+    setAttract: showRank => setAttract(showRank ? 'rank' : 'title'), P,
     get pops(){ return pops; }, get mode(){ return mode; }, get score(){ return score; },
     get made(){ return made; }, get cards(){ return cards; }, get fishes(){ return fishes; },
     get timeLeft(){ return timeLeft; }, get playerCount(){ return playerCount(); }, get caughtCount(){ return {...caughtCount}; }
