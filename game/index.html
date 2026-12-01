@@ -543,9 +543,44 @@
       case 'end':    tone(1800,.5,'square',.08,0,1500); tone(1800,.5,'square',.08,.55,1300); break;
     }
   }
-  function rumble(gp, ms, strong){
-    try{ gp?.vibrationActuator?.playEffect('dual-rumble', { duration:ms||180, strongMagnitude:strong ?? .9, weakMagnitude:.6 })?.catch(() => {}); }catch(e){}
+  // Motor effects belong only to a real round, never the attract demo.
+  const rumbleTimers = new Map();
+  function stopPadRumble(gp){
+    if(!gp) return;
+    const pending=rumbleTimers.get(gp.index);
+    if(pending){clearTimeout(pending.timer);rumbleTimers.delete(gp.index);}
+    const motor=gp.vibrationActuator || pending?.motor;
+    if(!motor) return;
+    try{
+      if(typeof motor.reset==='function'){
+        Promise.resolve(motor.reset()).catch(()=>{
+          try{motor.playEffect('dual-rumble',{startDelay:0,duration:0,strongMagnitude:0,weakMagnitude:0})?.catch(()=>{});}catch(e){}
+        });
+      }else motor.playEffect('dual-rumble',{startDelay:0,duration:0,strongMagnitude:0,weakMagnitude:0})?.catch(()=>{});
+    }catch(e){}
   }
+  function stopAllRumble(){
+    const pads=new Map();
+    for(const [index,record] of rumbleTimers) pads.set(index,record.gp);
+    try{for(const gp of navigator.getGamepads?.()||[]) if(gp) pads.set(gp.index,gp);}catch(e){}
+    for(const gp of pads.values()) stopPadRumble(gp);
+  }
+  function rumble(gp, ms, strong){
+    if(mode!=='playing' || attractView==='demo' || document.hidden || !gp?.connected || !gp.vibrationActuator) return;
+    const motor=gp.vibrationActuator, duration=clamp(Number(ms)||180,30,800);
+    const previous=rumbleTimers.get(gp.index);
+    if(previous) clearTimeout(previous.timer);
+    const record={gp,motor,timer:null};
+    rumbleTimers.set(gp.index,record);
+    record.timer=setTimeout(()=>{
+      if(rumbleTimers.get(gp.index)===record) stopPadRumble(gp);
+    },duration+50);
+    try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:.6})?.catch(()=>{});}catch(e){}
+  }
+  addEventListener('gamepaddisconnected',e=>stopPadRumble(e.gamepad));
+  addEventListener('blur',stopAllRumble);
+  addEventListener('pagehide',stopAllRumble);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAllRumble();});
 
   // ================= screen shake / pop-up text =================
   let shake = 0, pops = [];
@@ -1995,6 +2030,7 @@
     }
   }
   function resetSeats(){
+    stopAllRumble();
     for(const p of P){
       resetPlayer(p);
       p.active = p.i === 0;
@@ -2289,6 +2325,7 @@
     }, 600);
   }
   function startPlaying(){
+    stopAllRumble();
     score = 0;
     firstDone = false;
     $('score').textContent = '0';
@@ -2307,6 +2344,7 @@
   }
   function endGame(){
     mode = 'result';
+    stopAllRumble();
     const players = playerCount();
     for(const p of P){ p.walk = 0; p.charging = false; p.holding = false; }
     touch.forEach(s => { s.id = null; s.x = null; });
