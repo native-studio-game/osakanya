@@ -77,6 +77,8 @@
 
   #banner{ position:absolute; left:0; right:0; top:calc(var(--u)*40); display:flex; justify-content:center; z-index:8; pointer-events:none; }
   #banner.lower{ top:58%; }
+  #banner.catchBanner{ top:60%; }
+  #banner.catchBanner.lower{ top:43%; }
   .bn{ max-width:calc(var(--u)*92); animation:celebrateIn .32s cubic-bezier(.2,1.6,.4,1); }
   .bn.catch{ display:flex; align-items:center; gap:calc(var(--u)*2.4); background:var(--cream); border:calc(var(--u)*.9) solid var(--navy);
     border-radius:calc(var(--u)*4); padding:calc(var(--u)*1.6) calc(var(--u)*3.2); box-shadow:0 calc(var(--u)*1.2) 0 rgba(11,47,94,.35); }
@@ -788,11 +790,13 @@
   }
   function nextBanner(){
     activeBanner = bq.shift() || null;
+    bannerEl.classList.toggle('catchBanner', activeBanner?.type === 'catch');
+    bannerEl.classList.remove('lower');
     if(!activeBanner){ bannerEl.replaceChildren(); return; }
     const b = activeBanner;
     if(b.type === 'catch'){
       const f = FISH[b.id];
-      bannerEl.innerHTML = `<div class="bn catch"><img alt=""><div><div class="bn-name">${f.name} ゲット！</div><div class="bn-pts">+${b.pts}点</div></div><div class="bn-letter">${f.tagLetter}</div></div>`;
+      bannerEl.innerHTML = `<div class="bn catch"><div class="bn-letter">${f.tagLetter}</div><img alt=""><div><div class="bn-name">${f.name} ゲット！</div><div class="bn-pts">+${b.pts}点</div></div></div>`;
       const img = bannerEl.querySelector('img');
       img.addEventListener('error', () => { img.hidden = true; }, {once:true});
       img.src = f.img;
@@ -816,7 +820,7 @@
     clearTimeout(bTimer);
     bq.length = 0;
     activeBanner = null;
-    bannerEl.classList.remove('lower');
+    bannerEl.classList.remove('lower','catchBanner');
     bannerEl.style.visibility = '';
     bannerEl.replaceChildren();
   }
@@ -1846,7 +1850,7 @@
       // Leave the bite cue visible when the other player is celebrating a catch.
       const high = bites.some(({f}) => f.surface < H*.53);
       const low = bites.some(({f}) => f.surface > H*.60);
-      bannerEl.classList.toggle('lower', high && !low);
+      bannerEl.classList.toggle('lower', activeBanner.type === 'catch' ? low && !high : high && !low);
       bannerEl.style.visibility = high && low ? 'hidden' : '';
     }
 
