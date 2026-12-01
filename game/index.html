@@ -2153,9 +2153,7 @@
       demoPause=lesson>=6?0:seconds; if(lesson<6) shake=0;
       guide.classList.toggle('finale',lesson===6);
       const lines=body.map(line=>'<span class="guideLine">'+line+'</span>').join('');
-      guide.innerHTML=lesson===6?lines+'<strong>'+heading+'</strong>':'<strong>'+heading+'</strong>'+lines+'<small>このあと実演するよ！</small>';
-      if(lesson===5) guide.querySelector('small').remove();
-      if(lesson===4) guide.querySelector('small').remove();
+      guide.innerHTML=lesson===6?lines+'<strong>'+heading+'</strong>':'<strong>'+heading+'</strong>'+lines;
       guide.classList.remove('hidden');
       if(lesson>=6){
         $('demoFocus').classList.add('hidden');
