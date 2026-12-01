@@ -110,12 +110,12 @@
   .bn-combo-words{ display:flex; flex-wrap:wrap; justify-content:center; gap:0 calc(var(--u)*3); }
   .bn-combo-words .bn-word{ font-size:calc(var(--u)*7); }
   /* Keep celebrations prominent without hiding most of the fishing area. */
-  .bn.word{ max-width:calc(var(--u)*76); padding:calc(var(--u)*1.5) calc(var(--u)*4); border-radius:calc(var(--u)*3.5); border-width:calc(var(--u)*.7); overflow:hidden; }
-  .bn.word .bn-tag{ font-size:calc(var(--u)*4.6); line-height:1.2; }
-  .bn.word .bn-word{ font-size:calc(var(--u)*11.5); line-height:1.16; white-space:nowrap; -webkit-text-stroke-width:calc(var(--u)*.95); }
-  .bn.word .bn-pts{ font-size:calc(var(--u)*7.6); line-height:1.12; -webkit-text-stroke-width:calc(var(--u)*.75); }
-  .bn.word .bn-combo-words{ gap:0 calc(var(--u)*2); }
-  .bn.word .bn-combo-words .bn-word{ font-size:calc(var(--u)*6.2); }
+  .bn.word{ max-width:calc(var(--u)*82); padding:calc(var(--u)*1.8) calc(var(--u)*4.8); border-radius:calc(var(--u)*4); border-width:calc(var(--u)*.8); overflow:hidden; }
+  .bn.word .bn-tag{ font-size:calc(var(--u)*5.1); line-height:1.2; }
+  .bn.word .bn-word{ font-size:calc(var(--u)*13); line-height:1.16; white-space:nowrap; -webkit-text-stroke-width:calc(var(--u)*1.05); }
+  .bn.word .bn-pts{ font-size:calc(var(--u)*8.4); line-height:1.12; -webkit-text-stroke-width:calc(var(--u)*.82); }
+  .bn.word .bn-combo-words{ gap:0 calc(var(--u)*2.4); }
+  .bn.word .bn-combo-words .bn-word{ font-size:calc(var(--u)*6.8); }
   .bn.word .bn-combo-words .bn-extra{ color:#fff; font-size:calc(var(--u)*3.8); font-weight:900; align-self:center; }
   @keyframes celebrateIn{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
@@ -899,8 +899,8 @@
     }
     const card=bannerEl.firstElementChild;
     if(card){
-      const maxHeight=stageEl.clientHeight*.24;
-      const maxWidth=stageEl.clientWidth*.76;
+      const maxHeight=stageEl.clientHeight*.27;
+      const maxWidth=stageEl.clientWidth*.82;
       const scale=Math.min(1,maxHeight/Math.max(1,card.offsetHeight),maxWidth/Math.max(1,card.scrollWidth));
       if(scale<1){card.style.zoom=String(scale);}
     }
