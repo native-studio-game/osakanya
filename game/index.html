@@ -855,7 +855,7 @@
   // ================= players =================
   const HOOK_GRADES = [
     { window:.26, text:'ガツン！！', distance:.19, sound:'impact', splash:44, stars:22, shake:.032, size:.15, color:'#ffdf63' },
-    { window:.40, text:'ナイス！', distance:.075, sound:'nice', splash:30, stars:12, shake:.024, size:.13, color:'#ffd43b' },
+    { window:.40, text:'ナイス！', distance:.075, sound:'nice', splash:30, stars:12, shake:.024, size:.105, color:'#ffd43b' },
     { window:Infinity, text:'ヒット！', distance:.045, sound:'hook', splash:18, stars:0, shake:.016, size:.095, color:'#fff' }
   ];
   const TUG_MIN_WINDOW = .65, TUG_IMPACT_WINDOW = .32;
@@ -1092,7 +1092,7 @@
             splash(f.x, p.depth, impact ? 24 : 14);
             reelSparkles(f.x, p.depth, impact ? 16 : 12, impact ? 1.65 : 1.3);
             pop(impact ? 'ガツン！！' : 'ナイス！', clamp(fp.x, W*.43, W*.57), fp.y - W*.12,
-              {size:impact ? .135 : .12, color:impact ? '#fff5cc' : '#ffd43b', life:.95});
+              {size:impact ? .135 : .095, color:impact ? '#fff5cc' : '#ffd43b', life:.95});
           } else {
             p.pull = Math.max(0, p.pull - dt);
             // Releasing keeps the same resistance as holding until the next press.
