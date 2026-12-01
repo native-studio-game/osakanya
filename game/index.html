@@ -172,9 +172,12 @@
   @keyframes startPulse{ 50%{ transform:scale(1.045); } }
   @media (prefers-reduced-motion:reduce){ #startBtn{ animation:none; } }
   #titleScreen.demo{ background:none; pointer-events:none; overflow:hidden; }
-  #titleScreen.demo #demoLabel{ position:absolute; top:23%; left:50%; transform:translateX(-50%); font-size:calc(var(--u)*3.4); padding:calc(var(--u)*.5) calc(var(--u)*2); background:#fff8e9e6; color:var(--navy); border:0; box-shadow:none; }
-  #demoGuide{ position:absolute; top:27%; left:5%; width:90%; color:#16445a; font-size:calc(var(--u)*4.3); font-weight:900; line-height:1.35; text-wrap:balance; background:#fff9e9e8; border-radius:calc(var(--u)*2); padding:calc(var(--u)*1.2) calc(var(--u)*2); }
-  #titleScreen.demo #startBtn{ position:absolute; top:69%; left:50%; transform:translateX(-50%); width:96%; pointer-events:auto; background:none; border:0; box-shadow:none; animation:none; padding:0; color:rgba(255,255,255,.65); font-size:calc(var(--u)*4.7); text-shadow:0 1px 3px #16445a; }
+  #titleScreen.demo #demoLabel{ position:absolute; top:1%; left:50%; transform:translateX(-50%); font-size:calc(var(--u)*3.4); padding:calc(var(--u)*.5) calc(var(--u)*2); background:#fff8e9e6; color:var(--navy); border:0; box-shadow:none; }
+  #stage:has(#titleScreen.demo) #hud{ top:calc(var(--u)*8); }
+  #demoGuide{ position:absolute; top:39%; left:6%; width:88%; transform:translateY(-50%); color:#16445a; font-size:calc(var(--u)*5.5); font-weight:900; line-height:1.45; text-wrap:balance; background:#fff9e9; border:calc(var(--u)*.6) solid #16445a; border-radius:calc(var(--u)*3); padding:calc(var(--u)*3); box-shadow:0 calc(var(--u)*1) 0 #16445a88; }
+  #titleScreen.demo.focus{ background:rgba(9,42,58,.48); }
+  @keyframes demoStartBlink{ 0%,100%{opacity:.95} 50%{opacity:.25} }
+  #titleScreen.demo #startBtn{ position:absolute; top:69%; left:50%; transform:translateX(-50%); width:96%; pointer-events:auto; background:none; border:0; box-shadow:none; animation:demoStartBlink 1.6s ease-in-out infinite; padding:0; color:rgba(255,255,255,.85); font-size:calc(var(--u)*4.7); text-shadow:0 1px 3px #16445a; }
   #titleScreen.demo #startBtn .startIcon{ display:none; }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
@@ -1495,7 +1498,7 @@
     if(ready(IMG.float)){ ctx.drawImage(IMG.float, -r, -r*1.4, r*2, r*2.4); }
     else {
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.fill();
-      ctx.fillStyle = '#e8262b'; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.fill();
       ctx.strokeStyle = '#0b2f5e'; ctx.lineWidth = r*.18; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r*1.6); ctx.stroke();
     }
@@ -1773,25 +1776,39 @@
     const ins = instruction(p); if(!ins.text) return;
     // Keep prompts in the deck footer so the fishing area stays clear.
     const bw = W*(count === 1 ? .7 : .455);
-    const cx = count === 1 ? W/2 : W*(p.i === 0 ? .255 : .745);
+    const cx = clamp(W*p.x, bw/2+W*.015, W-bw/2-W*.015);
     let fs = W*.045;
     ctx.font = `900 ${fs}px sans-serif`;
     let lines = wrapText(ins.text, bw*.88);
     while(lines.some(line => ctx.measureText(line).width > bw*.90) && fs > W*.027){
       fs *= .92; ctx.font = `900 ${fs}px sans-serif`; lines = wrapText(ins.text, bw*.88);
     }
-    const bh = fs*(lines.length*1.12 + .91), cy = H*.981-bh/2;
+    const bh = fs*(lines.length*1.12 + .91), cy = H*.981-bh/2 - (count === 2 && Math.abs(P[0].x-P[1].x)<.46 && p.i===1 ? W*.10 : 0);
     ctx.save(); ctx.translate(cx, cy);
     ctx.fillStyle = ins.style === 'go' ? '#fff0b8' : '#fdf0da';
-    ctx.strokeStyle = p.i === 0 ? '#286584' : '#a34543'; ctx.lineWidth = W*.0045;
+    ctx.strokeStyle = p.color; ctx.lineWidth = W*.006;
     ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(-bw/2,-bh/2,bw,bh,fs*.55); else ctx.rect(-bw/2,-bh/2,bw,bh);
     ctx.fill(); ctx.stroke();
+    const anchor = W*p.x-cx, base=clamp(anchor,-bw*.43,bw*.43);
+    ctx.beginPath(); ctx.moveTo(base-W*.018,-bh/2); ctx.lineTo(anchor,-bh/2-W*.022); ctx.lineTo(base+W*.018,-bh/2); ctx.strokeStyle=p.color; ctx.stroke();
     ctx.fillStyle = '#513e37'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     lines.forEach((line,k) => ctx.fillText(line, 0, (k-(lines.length-1)/2)*fs*1.12));
     ctx.restore();
   }
 
+  function drawCastTarget(p,now){
+    const depth=MIN_CAST+clamp(p.charge,0,1)*(MAX_CAST-MIN_CAST);
+    const pos=project(p.x,depth), r=W*.037;
+    ctx.save(); ctx.translate(pos.x,pos.y);
+    ctx.globalAlpha=.85+.15*Math.sin(now/140);
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.25,r*.65,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,.23)'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=W*.012; ctx.stroke();
+    ctx.strokeStyle=p.color; ctx.lineWidth=W*.006; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r*.65,0);ctx.lineTo(r*.65,0);ctx.moveTo(0,-r*.38);ctx.lineTo(0,r*.38);ctx.stroke();
+    ctx.restore();
+  }
   function draw(now){
     ctx.clearRect(0,0,W,H);
     const active = P.filter(p => p.active !== false);
@@ -1811,12 +1828,19 @@
     const need = mode === 'playing' || attractView === 'demo' ? focusLetters() : new Set();
     const order = fishes.slice().sort((a,b) => b.depth - a.depth);
     order.forEach(drawFish);
+    active.filter(p => p.st === 'aim' && p.charging).forEach(p => drawCastTarget(p,now));
     drawParts();
     drawTags(order, need, now, rigs);
     drawDeck();
     rigs.forEach(({p,pose,f}) => drawRigLine(p,pose,f));
     rigs.forEach(({p,f}) => { if(f) drawFloat(p,now,f); });
     rigs.forEach(({p,pose}) => drawRig(p,pose,now));
+    if(mode === 'playing' || attractView === 'demo') rigs.forEach(({p,pose}) => {
+      ctx.save(); ctx.font = `900 ${W*.034}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const x=pose.bx, y=H*.915;
+      ctx.fillStyle=p.color; ctx.fillRect(x-W*.042,y-W*.024,W*.084,W*.048);
+      ctx.fillStyle='#fff'; ctx.fillText(p.name,x,y); ctx.restore();
+    });
     drawPops();
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') active.forEach(p => drawBubble(p, active.length));
@@ -1982,7 +2006,7 @@
     { view:'demo', seconds:32 },
     { view:'rank', seconds:6 }
   ];
-  let demoWordAt = null;
+  let demoWordAt = null, demoLesson = -1, demoPause = 0, demoFrozenAt = null;
   function setAttract(view){
     if(attractView === 'demo' || view === 'demo'){
       resetSeats();
@@ -1991,7 +2015,8 @@
       $('hud').classList.add('hidden');
     }
     attractView = view;
-    attractT = 0;
+    attractT = 0; demoLesson = -1; demoPause = 0; demoFrozenAt = null;
+    $('titleScreen').classList.remove('focus');
     $('titleScreen').classList.toggle('demo', view === 'demo');
     $('demoLabel').classList.toggle('hidden', view !== 'demo');
     $('demoGuide').classList.toggle('hidden', view !== 'demo');
@@ -2022,20 +2047,31 @@
   function updateDemo(dt){
     const guide = $('demoGuide');
     const caught = P.filter(p => p.demoAI.caught).length;
-    if(made.length && caught === 2 && demoWordAt === null) demoWordAt = attractT;
-    if(demoWordAt !== null){
-      guide.textContent = 'ことばができた！ ボーナス点ゲット！';
-    } else if(caught){
-      guide.textContent = 'お魚を釣ると得点！ ことばを作るとボーナス！';
-    } else if(attractT < 2.5){
-      guide.textContent = 'スティックを倒すと移動するよ！';
-    } else if(P.some(p => p.st === 'reel')){
-      guide.textContent = 'グイグイ！に合わせてボタンを押すと強く引き寄せられるよ！';
-    } else if(P.some(p => p.st === 'wait')){
-      guide.textContent = '「！」が出たらボタンを押すと魚がヒットするよ！';
-    } else {
-      guide.textContent = 'ボタンを長押しでためて、はなして飛ばすよ！';
+    const lessons = [
+      'スティックを倒すと移動するよ！',
+      'ボタンを長押しでためて、はなして飛ばすよ！',
+      '「！」が出たらボタンを押すと魚がヒットするよ！',
+      'グイグイ！に合わせてボタンを押すと強く引き寄せられるよ！',
+      'お魚を釣ると得点！ ことばを作るとボーナス！'
+    ];
+    if(demoPause > 0){
+      demoPause -= dt;
+      if(demoPause <= 0){ $('titleScreen').classList.remove('focus'); guide.classList.add('hidden'); demoFrozenAt=null; }
+      return;
     }
+    let lesson = demoLesson;
+    if(demoLesson < 0) lesson=0;
+    else if(demoLesson===0 && attractT>=2.5) lesson=1;
+    else if(demoLesson===1 && P.some(p=>p.st==='wait')) lesson=2;
+    else if(demoLesson===2 && P.some(p=>p.st==='reel')) lesson=3;
+    else if(demoLesson===3 && (caught || P.some(p=>p.st==='reel' && p.depth<.13))) lesson=4;
+    if(lesson!==demoLesson){
+      demoLesson=lesson; demoPause=[4,5,5,6,5][lesson];
+      guide.textContent=lessons[lesson]; guide.classList.remove('hidden');
+      $('titleScreen').classList.add('focus'); demoFrozenAt=performance.now();
+      return;
+    }
+    if(made.length && caught === 2 && demoWordAt === null) demoWordAt = attractT;
     for(const p of P){
       const ai = p.demoAI;
       let held = false, ax = 0;
@@ -2178,7 +2214,7 @@
       if(mode === 'title'){
         rHold = keys.KeyR ? rHold + dt : 0;
         if(rHold > 3){ rHold = -999; resetRanking(); }
-        attractT += dt;
+        if(attractView !== 'demo' || demoPause <= 0) attractT += dt;
         const step = attractSequence.findIndex(item => item.view === attractView);
         if(attractT >= attractSequence[step].seconds && (attractView !== 'demo' || demoWordAt !== null || attractT >= 45)){
           setAttract(attractSequence[(step + 1) % attractSequence.length].view);
@@ -2191,10 +2227,8 @@
         joinPressed(inputs);
       }
     }
-    updateFish(dt);
-    updateParts(dt);
-    updatePops(dt);
-    draw(ts);
+    if(!(mode==='title' && attractView==='demo' && demoPause>0)){ updateFish(dt); updateParts(dt); updatePops(dt); }
+    draw(demoFrozenAt ?? ts);
     requestAnimationFrame(loop);
   }
 
