@@ -69,7 +69,7 @@ window.GAME_CONFIG = {
   // プレイヤー（ねこ）。にゃんたの立ち絵はアニメーション素材の読み込み失敗時にも使います
   players: [
     { name: "1P", color: "#ff5c5c", img: "../assets/cats/nyanta.png" },
-    { name: "2P", color: "#3399ff", img: "../assets/cats/nekosuke.png" }
+    { name: "2P", color: "#3399ff" }
   ],
   nyantaSprites: "../assets/cats/nyanta-fishing.png",
   nyantaRearSprites: "../assets/cats/nyanta-rear.png",
