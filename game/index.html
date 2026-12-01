@@ -412,6 +412,7 @@
       case 'nibble': tone(1500,.04,'sine',.08); break;
       case 'bite':   tone(1320,.07,'square',.09); tone(1320,.07,'square',.09,.1); tone(1760,.12,'square',.09,.2); noise(.25,.3,0,900,300,'lowpass'); break;
       case 'hook':   tone(160,.25,'sine',.45,0,60); noise(.25,.45,0,800,200,'lowpass'); tone(880,.1,'triangle',.12,.03); break;
+      case 'impact': noise(.18,.32,0,1500,240,'lowpass'); tone(200,.2,'sine',.36,0,75); tone(1047,.15,'triangle',.18,.04); tone(1568,.22,'triangle',.19,.12); break;
       case 'nice':   tone(880,.12,'triangle',.2); tone(1320,.2,'triangle',.2,.08); break;
       case 'reel':   noise(.025,.18,0,3200,null,'bandpass'); break;
       case 'warn':   tone(520,.09,'square',.07); tone(620,.09,'square',.07,.1); break;
@@ -755,14 +756,13 @@
     const p = project(x, depth);
     for(let i=0;i<n;i++) parts.push({ x:p.x, y:p.y, vx:rand(-1,1)*W*.12, vy:-rand(.3,1)*W*.25, g:W*.6, life:rand(.4,.7), t:0, size:W*rand(.006,.012), color:'#ffffff' });
   }
-  function reelSparkles(x, depth, nice){
+  function reelSparkles(x, depth, count, spread = 1){
     const pos = project(x, depth);
-    const count = nice ? 12 : 8;
     for(let i=0; i<count; i++){
       const angle = i/count*Math.PI*2;
-      const speed = W*rand(.12,.22);
+      const speed = W*rand(.12,.22)*spread;
       parts.push({x:pos.x, y:pos.y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
-        g:0, life:rand(.35,.55), t:0, size:W*rand(.009,.018),
+        g:0, life:rand(.35,.55), t:0, size:W*rand(.009,.018)*spread,
         color:i%2 ? '#fffaf0' : '#ffd43b', sparkle:true});
     }
   }
@@ -851,7 +851,11 @@
   }
 
   // ================= players =================
-  const NICE_WINDOW = .28, NICE_REEL_DISTANCE = .09;
+  const HOOK_GRADES = [
+    { window:.14, text:'ガツン！！', distance:.19, sound:'impact', splash:44, stars:22, shake:.032, size:.15, color:'#ffdf63' },
+    { window:.34, text:'ナイス！', distance:.13, sound:'nice', splash:30, stars:12, shake:.024, size:.13, color:'#ffd43b' },
+    { window:Infinity, text:'ヒット！', distance:.08, sound:'hook', splash:18, stars:0, shake:.016, size:.095, color:'#fff' }
+  ];
   const TUG_MIN_WINDOW = .65, TUG_NICE_WINDOW = .32;
   const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
@@ -1018,7 +1022,8 @@
           p.biteT -= dt;
           if(p.biteT <= 0){ missFish(p, false); }
           else if(pressed){
-            const nice = CLS[f.cls].window - p.biteT <= NICE_WINDOW;
+            const elapsed = CLS[f.cls].window - p.biteT;
+            const grade = HOOK_GRADES.find(g => elapsed <= g.window);
             p.hooked = f;
             f.hooked = true;
             f.claimedBy = null;
@@ -1034,18 +1039,19 @@
             p.dartTo = rand(-1,1);
             p.dartT = 0;
             p.splashT = 0;
-            sfx(nice ? 'nice' : 'hook');
+            // A short cast still leaves at least 60% of the line to reel in.
+            p.depth -= Math.min(grade.distance, p.depth*.4);
+            f.depth = p.depth + .015;
+            p.bounce = 1;
+            sfx(grade.sound);
             rumble(gp, 200);
-            addShake(.025);
-            splash(p.x, p.depth, 22);
-            const fp = project(p.x, p.depth);
-            if(nice){
-              p.depth -= Math.min(NICE_REEL_DISTANCE, Math.max(0, p.depth - .02));
-              f.depth = p.depth + .015;
-              splash(p.x, p.depth, 12);
-            }
-            pop(nice ? 'ナイス！' : 'ヒット！', fp.x, fp.y - W*.1,
-              {size:nice ? .12 : .095, color:nice ? '#ffd43b' : '#fff', life:1});
+            addShake(grade.shake);
+            splash(f.x, p.depth, grade.splash);
+            if(grade.stars) reelSparkles(f.x, p.depth, grade.stars, grade.sound === 'impact' ? 2.3 : 1);
+            const fp = project(f.x, p.depth);
+            const margin = W*grade.size*3.1;
+            pop(grade.text, clamp(fp.x, margin, W-margin), fp.y - W*.1,
+              {size:grade.size, color:grade.color, life:grade.sound === 'impact' ? 1.15 : .9});
           }
         }
         break;
@@ -1071,7 +1077,7 @@
           if(input.connected && !input.held) p.tugReady = true;
           if(pressed && p.tugReady){
             const nice = p.tugElapsed <= TUG_NICE_WINDOW;
-            p.depth = Math.max(0, p.depth - (nice ? .15 : .09));
+            p.depth -= Math.min(nice ? .07 : .04, p.depth*.25);
             p.pull = 0;
             p.tugReady = false;
             sfx(nice ? 'nice' : 'mash');
@@ -1079,9 +1085,9 @@
             addShake(nice ? .024 : .014);
             p.bounce = 1;
             splash(f.x, p.depth, nice ? 24 : 14);
-            reelSparkles(f.x, p.depth, nice);
-            pop(nice ? 'ナイス！' : 'ガツン！', fp.x, fp.y - W*.12,
-              {size:nice ? .12 : .09, color:nice ? '#ffd43b' : '#fff', life:.85});
+            reelSparkles(f.x, p.depth, nice ? 16 : 12, nice ? 1.5 : 1.65);
+            pop(nice ? 'ナイス！' : 'ガツン！！', clamp(fp.x, W*.43, W*.57), fp.y - W*.12,
+              {size:.135, color:nice ? '#ffd43b' : '#fff5cc', life:.95});
           } else {
             p.pull = Math.max(0, p.pull - dt);
             // Releasing keeps the same resistance as holding until the next press.
