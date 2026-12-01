@@ -826,6 +826,7 @@
   }
 
   // ================= players =================
+  const NICE_WINDOW = .28, NICE_REEL_DISTANCE = .09, TUG_TAP_GRACE = .22;
   const CHARGE_TIME = 1.0, MIN_CAST = .28, MAX_CAST = 1.0, CAST_TIME = .5, NIBBLE_TIME = .55;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
   const P = CFG.players.slice(0,2).map((pc,i) => ({
@@ -837,7 +838,7 @@
     if(p.hooked) scare(p.hooked);
     Object.assign(p, { x, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
       phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
-      hooked:null, pull:0, fightCD:0, fightT:0, combo:0, comboT:0, reelTick:0,
+      hooked:null, pull:0, fightCD:0, fightT:0, combo:0, comboT:0, reelTick:0, tugTapT:0,
       jump:0, bounce:0, flyFish:null, walk:0, facing:1, joinProgress:1,
       joinX:x, entryX:x, holding:false, awaitNeutral:true, msg:'', msgT:0 });
   }
@@ -991,6 +992,7 @@
           p.biteT -= dt;
           if(p.biteT <= 0){ missFish(p, false); }
           else if(pressed){
+            const nice = CLS[f.cls].window - p.biteT <= NICE_WINDOW;
             p.hooked = f;
             f.hooked = true;
             f.claimedBy = null;
@@ -1002,6 +1004,8 @@
             p.pull = 0;
             p.fightT = 0;
             p.combo = 0;
+            p.comboT = 0;
+            p.tugTapT = 0;
             p.dart = 0;
             p.dartTo = rand(-1,1);
             p.dartT = 0;
@@ -1011,7 +1015,11 @@
             addShake(.025);
             splash(p.x, p.depth, 22);
             const fp = project(p.x, p.depth);
-            pop('ガツン！', fp.x, fp.y - W*.1, {size:.11, color:'#ffd43b', life:1});
+            if(nice){
+              p.depth -= Math.min(NICE_REEL_DISTANCE, Math.max(0, p.depth - .02));
+              f.depth = p.depth + .015;
+            }
+            pop(nice ? 'ナイス！' : 'ガツン！', fp.x, fp.y - W*.1, {size:.11, color:'#ffd43b', life:1});
           }
         }
         break;
@@ -1032,10 +1040,13 @@
         const every = fi.every || [1.2,2], pullT = fi.pullTime || .6;
         const fp = project(f.x, p.depth);
         p.fightT += dt;
+        if(!input.connected) p.tugTapT = 0;
         if(p.comboT > 0){ p.comboT -= dt; if(p.comboT <= 0) p.combo = 0; }
         if(p.pull > 0){
+          // Keep the line taut between taps, including the end of a tug.
+          if(pressed) p.tugTapT = TUG_TAP_GRACE;
           p.pull -= dt;
-          p.depth = Math.min(1, p.depth + (fi.pull||.12) * (held ? .3 : 1) * dt);
+          p.depth = Math.min(1, p.depth + (fi.pull||.12) * (held || p.tugTapT > 0 ? .3 : 1) * dt);
           if(pressed){
             p.combo++;
             p.comboT = .6;
@@ -1057,14 +1068,15 @@
             addShake(.015);
             splash(f.x, p.depth, 16);
             sfx('tug');
-            pop('ぐいぐい！', fp.x, fp.y - W*.1, {size:.075, color:'#ff9f1c', life:.8});
+            pop('グイグイ！', fp.x, fp.y - W*.1, {size:.075, color:'#ff9f1c', life:.8});
           }
-          if(held){
+          if(held || p.tugTapT > 0){
             p.depth = Math.max(0, p.depth - c.reel*dt);
             p.reelTick -= dt;
             if(p.reelTick <= 0){ sfx('reel'); p.reelTick = .07; }
           }
         }
+        p.tugTapT = Math.max(0, p.tugTapT - dt);
         p.dartT -= dt;
         if(p.dartT <= 0){
           p.dartTo = rand(-1,1);
