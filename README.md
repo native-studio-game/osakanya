@@ -2,6 +2,22 @@
 
 作成: 2026-11-22 [claude] / 引き継ぎ先: Codex・他AI（どのツールでも続行可）
 
+## おさかにゃ釣りゲーム — 起動URL一覧
+
+ゲーム本体はすべて共通です。用途に応じてURLを選んでください。
+
+| 用途 | GitHub Pages（オンライン） | 会場PC（ローカル） | 切替キー |
+| --- | --- | --- | --- |
+| 通常・縦表示（9:16） | [縦表示で開く](https://native-studio-game.github.io/osakanya/game/?mode=portrait) | [縦表示](http://localhost:8000/game/?mode=portrait) | Shift + 1 |
+| 本番サイネージ（右90度回転） | [サイネージで開く](https://native-studio-game.github.io/osakanya/game/?mode=signage) | [サイネージ](http://localhost:8000/game/?mode=signage) | Shift + 2 |
+| リール録画用（9:16） | [録画用で開く](https://native-studio-game.github.io/osakanya/game/?mode=record) | [録画用](http://localhost:8000/game/?mode=record) | Shift + 3 |
+
+- **本番はローカル起動を推奨**：リポジトリ最新版を取得し、`start-game.command`（Mac）または `start-game.bat`（Windows）を起動してから上のローカルURLを開く。会場ランキングをサーバーに保存でき、ネット接続も不要。
+- **録画用**：パネル釣り案内を非表示にし、ランキングを本番と分離。録画自体はOSの画面録画機能等を利用する。
+- **Fキー**：全画面表示の切り替え。モード切り替えはページを再読み込みするため、プレイ終了後に行う。
+- 旧URLの `?rotate=right` も引き続き利用可能。OS側で縦回転している場合は通常の縦表示を使う（二重回転を避ける）。
+- ゲームの正本は `main/game/index.html` と `main/game/config.js`。用途別のゲームコピーやブランチは作らない。
+
 ## 目的
 
 - Square オンラインストア（https://native-studio.square.site/）での購入につなげる、おさかにゃ専用のランディングページ。
