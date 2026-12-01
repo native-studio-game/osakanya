@@ -73,6 +73,8 @@ window.GAME_CONFIG = {
   ],
   nyantaSprites: "../assets/cats/nyanta-fishing.png",
   nyantaRearSprites: "../assets/cats/nyanta-rear.png",
+  nekosukeRearSprites: "../assets/cats/nekosuke-rear.webp",
+  nekosukeCatchSprite: "../assets/cats/nekosuke-catch.webp",
 
   // そのほかの画像（null = ゲーム側で描く）
   images: {

@@ -273,7 +273,7 @@
   </div>
 </div>
 
-<script src="config.js?v=words-v2-discoveries"></script>
+<script src="config.js?v=nekosuke-animation"></script>
 <script>
 (function(){
   "use strict";
@@ -1471,7 +1471,7 @@
   const nekosukeHeadMask = new Path2D('M 43 0 L 283 0 L 321 168 L 307 183 L 228 195 L 217 163 L 184 163 L 171 194 L 51 199 Z');
   // Per-frame feet and paw centers are measured in the source cell's pixels.
   const nyantaIdle = { footX:185, footY:383, gripX:299, gripY:64 };
-  const nyantaSprites = {};
+  const catSprites = [{}, {}];
   function outlinedCat(image, region){
     const [x,y,w,h] = region;
     const art = Object.assign(document.createElement('canvas'), { width:w, height:h });
@@ -1486,11 +1486,11 @@
     layer.drawImage(image,x,y,w,h,0,0,w,h);
     return art;
   }
-  function buildNyantaFrame(image, i, name, footX, footY, gripX, gripY, lowerX, lowerY){
+  function buildCatFrame(sprites, image, i, name, footX, footY, gripX, gripY, lowerX, lowerY){
     const col = i%4, row = Math.floor(i/4);
     const x = Math.floor(col*image.naturalWidth/4), y = Math.floor(row*image.naturalHeight/2);
     const w = Math.floor((col+1)*image.naturalWidth/4)-x, h = Math.floor((row+1)*image.naturalHeight/2)-y;
-    nyantaSprites[name] = { image:outlinedCat(image,[x,y,w,h]), footX, footY, gripX, gripY, lowerX, lowerY };
+    sprites[name] = { image:outlinedCat(image,[x,y,w,h]), footX, footY, gripX, gripY, lowerX, lowerY };
   }
   loadImg(CFG.nyantaRearSprites, image => {
     const frames = [
@@ -1499,12 +1499,24 @@
       ['cast',197,405,386,133,378,168], ['bite',231,404,355,151,349,191],
       ['reel',235,404,327,198,313,239], ['brace',262,404,340,194,331,233]
     ];
-    frames.forEach((frame, i) => buildNyantaFrame(image, i, ...frame));
+    frames.forEach((frame, i) => buildCatFrame(catSprites[0], image, i, ...frame));
   });
-  loadImg(CFG.nyantaSprites, image => buildNyantaFrame(image, 7, 'catch',220,389,327,113));
-  function nyantaFrame(p, walking, step){
-    if(p.i !== 0) return null;
-    if(ready(p.cat) && !nyantaIdle.image) nyantaIdle.image = outlinedCat(p.cat,[0,0,400,400]);
+  loadImg(CFG.nyantaSprites, image => buildCatFrame(catSprites[0], image, 7, 'catch',220,389,327,113));
+  loadImg(CFG.nekosukeRearSprites, image => {
+    const frames = [
+      ['idle',230,410,322,198,312,240], ['walkA',223,410,306,188,298,232],
+      ['walkB',233,410,342,189,334,232], ['charge',215,409,355,145,350,186],
+      ['cast',197,408,383,134,378,170], ['bite',230,408,356,151,350,190],
+      ['reel',233,408,328,202,313,243], ['brace',266,408,339,195,330,234]
+    ];
+    frames.forEach((frame, i) => buildCatFrame(catSprites[1], image, i, ...frame));
+  });
+  loadImg(CFG.nekosukeCatchSprite, image => {
+    catSprites[1].catch = { image:outlinedCat(image,[0,0,image.naturalWidth,image.naturalHeight]),
+      footX:194, footY:395, gripX:309, gripY:179 };
+  });
+  function catFrame(p, walking, step){
+    if(p.i === 0 && ready(p.cat) && !nyantaIdle.image) nyantaIdle.image = outlinedCat(p.cat,[0,0,400,400]);
     let frame = 'idle';
     if(p.jump > 0 && p.jump <= .61 && p.st === 'aim' && !p.charging) frame = 'catch';
     else if(p.st === 'reel' || p.st === 'retrieve') frame = p.pull > 0 ? 'brace' : 'reel';
@@ -1512,15 +1524,16 @@
     else if(p.st === 'cast') frame = 'cast';
     else if(p.charging) frame = 'charge';
     else if(walking) frame = step < 0 ? 'walkA' : 'walkB';
-    return nyantaSprites[frame] || (nyantaIdle.image ? nyantaIdle : null);
+    const sprites = catSprites[p.i];
+    return sprites[frame] || sprites.idle || (p.i === 0 && nyantaIdle.image ? nyantaIdle : null);
   }
 
-  const nyantaScale = .00242;
-  function drawNyanta(pose){
-    const { image, footX, footY } = pose.nyanta;
+  const catSpriteScale = .00242;
+  function drawCatSprite(pose){
+    const { image, footX, footY } = pose.sprite;
     ctx.save();
     ctx.rotate(pose.bodyAngle);
-    ctx.scale(nyantaScale*pose.bodyWidth, nyantaScale*pose.bodyHeight);
+    ctx.scale(catSpriteScale*pose.bodyWidth, catSpriteScale*pose.bodyHeight);
     ctx.drawImage(image, -footX, -footY);
     ctx.restore();
   }
@@ -1582,7 +1595,7 @@
     const breath = Math.sin(now/470+p.i)*.021;
     const lean = cast*.205 - charge*.18 - brace*.203 + (reel ? -.055 : 0) + step*.065 - recoil*.065;
     const crouch = charge*.16 + brace*.092 + breath - (bite ? .067 : 0);
-    const nyanta = nyantaFrame(p, walking, step);
+    const sprite = catFrame(p, walking, step);
     const bodyAngle = lean*.64 + step*.043 - jump*.083 + winding*.64;
     const bodyHeight = 1 - crouch*.44 + jump*.045;
     const bodyWidth = p.jump > 0 ? 1 - .22*Math.max(0,1-Math.abs(p.jump-.61)/.09) : 1;
@@ -1590,17 +1603,17 @@
     let handY = -.425 + crouch*.41 - jump*.16 + cast*.058 - recoil*.08 + winding*.48;
     let angle = -1.13 + cast*.68 - charge*.72 + (reel ? .29 : 0) + brace*.21 - jump*.5 - recoil*.28 + winding;
     let lowerGrip = null;
-    if(nyanta){
+    if(sprite){
       const sin = Math.sin(bodyAngle), cos = Math.cos(bodyAngle);
       const grip = (x,y) => {
-        x = (x-nyanta.footX)*nyantaScale*bodyWidth;
-        y = (y-nyanta.footY)*nyantaScale*bodyHeight;
+        x = (x-sprite.footX)*catSpriteScale*bodyWidth;
+        y = (y-sprite.footY)*catSpriteScale*bodyHeight;
         return {x:x*cos-y*sin,y:x*sin+y*cos};
       };
-      const upper = grip(nyanta.gripX,nyanta.gripY);
+      const upper = grip(sprite.gripX,sprite.gripY);
       handX = upper.x; handY = upper.y;
-      if(nyanta.lowerX !== undefined){
-        lowerGrip = grip(nyanta.lowerX,nyanta.lowerY);
+      if(sprite.lowerX !== undefined){
+        lowerGrip = grip(sprite.lowerX,sprite.lowerY);
         angle = Math.atan2(handY-lowerGrip.y, handX-lowerGrip.x);
       }
     }
@@ -1614,7 +1627,7 @@
     const tipY = handY + Math.sin(angle)*.81 + bend*.30 + tipTremor*.6;
     return {
       bx, by, side, size, step, jump, lean, crouch, handX, handY, angle, brace, tipX, tipY,
-      nyanta, bodyAngle, bodyHeight, bodyWidth, lowerGrip,
+      sprite, bodyAngle, bodyHeight, bodyWidth, lowerGrip,
       tail: step*.11 + Math.sin(now/314+p.i)*.048 + jump*.08,
       headTurn: (bite ? -.055 : 0) + step*.072 + recoil*.052
     };
@@ -1647,7 +1660,7 @@
       ctx.restore();
     }
     ctx.save(); ctx.translate(bx, by); ctx.scale(size*side,size);
-    if(!pose.nyanta) drawCat(p, pose, colors);
+    if(!pose.sprite) drawCat(p, pose, colors);
     const angleX = Math.cos(angle), angleY = Math.sin(angle);
     const handleX = lowerGrip ? lowerGrip.x-angleX*.135 : handX-angleX*.22;
     const handleY = lowerGrip ? lowerGrip.y-angleY*.135 : handY-angleY*.22;
@@ -1659,7 +1672,7 @@
     const handle = new Path2D();
     handle.moveTo(handleX,handleY); handle.lineTo(handX,handY);
     catStroke(handle, '#5b453a', .07); catStroke(handle, '#a07759', .045);
-    if(pose.nyanta) drawNyanta(pose);
+    if(pose.sprite) drawCatSprite(pose);
     else {
       catPaw(handX,handY,.067,colors.fur);
       catPaw(handX-angleX*.122,handY-angleY*.122,.057,colors.shade);
