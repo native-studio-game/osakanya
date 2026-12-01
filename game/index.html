@@ -351,7 +351,7 @@
   </div>
 </div>
 
-<script src="config.js?v=ordered-words"></script>
+<script src="config.js?v=nekosuke-sprites-only"></script>
 <script>
 (function(){
   "use strict";
@@ -1038,7 +1038,7 @@
   const BITE_REACTION_GRACE = .30;
   const DECK_LEFT = .13, DECK_RIGHT = .87, JOIN_SECONDS = .8;
   const P = CFG.players.slice(0,2).map((pc,i) => ({
-    i, name:pc.name, color:pc.color, cat:loadImg(pc.img),
+    i, name:pc.name, color:pc.color, cat:i===0?loadImg(pc.img):null,
     active:i === 0, source:null, padId:null
   }));
   function resetPlayer(p, x = .5){
@@ -1643,7 +1643,6 @@
     ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = .02; ctx.stroke();
   }
 
-  const nekosukeHeadMask = new Path2D('M 43 0 L 283 0 L 321 168 L 307 183 L 228 195 L 217 163 L 184 163 L 171 194 L 51 199 Z');
   // Per-frame feet and paw centers are measured in the source cell's pixels.
   const nyantaIdle = { footX:185, footY:383, gripX:299, gripY:64 };
   const catSprites = [{}, {}];
@@ -1718,18 +1717,11 @@
     ctx.save();
     ctx.translate(pose.lean*.67, -.535 + pose.crouch*.63);
     ctx.rotate(pose.lean*.48 + pose.headTurn);
-    if(p.i === 1 && ready(p.cat)){
-      ctx.save();
-      ctx.translate(-.52, -.385);
-      ctx.scale(.00235, .00235); ctx.clip(nekosukeHeadMask);
-      ctx.drawImage(p.cat, 0, 0, 400, 400); ctx.restore();
-    } else {
-      catShape(new Path2D('M -.35 -.09 Q -.42 -.25 -.32 -.32 L -.30 -.39 L -.11 -.29 Q 0 -.32 .12 -.29 L .29 -.39 L .32 -.26 Q .43 -.17 .35 -.05 Q .29 .11 0 .11 Q -.28 .12 -.35 -.09 Z'), colors.fur);
-      for(const x of [-.12,.12]){
-        ctx.beginPath(); ctx.ellipse(x,-.12,.024,.035,0,0,Math.PI*2); ctx.fillStyle=ink; ctx.fill();
-      }
-      catPaw(0, -.046, .028, ink);
+    catShape(new Path2D('M -.35 -.09 Q -.42 -.25 -.32 -.32 L -.30 -.39 L -.11 -.29 Q 0 -.32 .12 -.29 L .29 -.39 L .32 -.26 Q .43 -.17 .35 -.05 Q .29 .11 0 .11 Q -.28 .12 -.35 -.09 Z'), colors.fur);
+    for(const x of [-.12,.12]){
+      ctx.beginPath(); ctx.ellipse(x,-.12,.024,.035,0,0,Math.PI*2); ctx.fillStyle=ink; ctx.fill();
     }
+    catPaw(0, -.046, .028, ink);
     ctx.restore();
   }
 
@@ -1744,7 +1736,6 @@
     ctx.save();
     ctx.translate(lean*.4, crouch*.41); ctx.rotate(lean*.36);
     catShape(catBody, colors.fur);
-    if(p.i === 1){ ctx.fillStyle = colors.light; ctx.fill(catBib); }
     ctx.restore();
     drawCatHead(p, pose, colors);
     const elbow = new Path2D();
@@ -1824,6 +1815,8 @@
   }
 
   function drawRig(p, pose, now){
+    // Never substitute the obsolete procedural body for Nekosuke.
+    if(p.i===1 && !pose.sprite) return;
     const { bx, by, side, size, handX, handY, angle, tipX, tipY, lowerGrip } = pose;
     const colors = catColors[p.i] || catColors[0];
     ctx.fillStyle = 'rgba(60,34,24,.25)'; ctx.beginPath(); ctx.ellipse(bx,H*.91,size*(.29-pose.jump*.07),size*.062,0,0,Math.PI*2); ctx.fill();
