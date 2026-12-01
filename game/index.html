@@ -360,6 +360,12 @@
   <p id="recordStatus" role="status">録画開始を押し、このタブを選択してください。</p>
   <button id="recordStart" type="button">録画開始</button>
   <a id="recordDownload" hidden>動画を保存</a>
+  <label for="recordQuality">録画画質</label>
+  <select id="recordQuality" style="width:100%;font-size:13px;padding:5px;margin:4px 0">
+    <option value="720" selected>滑らかさ優先（720×1280）</option>
+    <option value="540">軽量（540×960）</option>
+    <option value="1080">高画質（1080×1920）</option>
+  </select>
   <p>ゲーム画面のみ・縦9:16<br>リザルト4秒後に自動停止<br>途中停止：Shift＋V</p>
 </aside>
 
@@ -401,7 +407,7 @@
     const h = w/ASPECT;
     Object.assign(stageEl.style, { width:w+'px', height:h+'px', left:((ww-w)/2)+'px', top:((wh-h)/2)+'px' });
     stageEl.style.setProperty('--u', (w/100)+'px');
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(reelCaptureMode ? 1 : 2, window.devicePixelRatio || 1);
     canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     W = w; H = h;
@@ -2488,7 +2494,7 @@
   }
   function releaseReel(session){
     clearTimeout(session.endTimer);
-    cancelAnimationFrame(session.frame);
+    if(session.cancelFrame)session.cancelFrame();else cancelAnimationFrame(session.frame);
     if(session.audioNode && session.audioMaster){try{session.audioMaster.disconnect(session.audioNode);}catch(e){}}
     for(const stream of [session.capture,session.output,session.audioNode?.stream]){
       if(stream) for(const track of stream.getTracks()) track.stop();
@@ -2530,17 +2536,26 @@
       if(reelDownloadURL){URL.revokeObjectURL(reelDownloadURL);reelDownloadURL=null;}
       recordDownload.hidden=true;recordDownload.removeAttribute('href');
       recordTools.classList.add('recording');
-      const surface=document.createElement('canvas');surface.width=1080;surface.height=1920;
+      const width=Number($('recordQuality').value)||720, height=Math.round(width*16/9);
+      const bitrate=width===1080?6500000:width===720?3200000:1800000;
+      const surface=document.createElement('canvas');surface.width=width;surface.height=height;
       const outCtx=surface.getContext('2d',{alpha:false});
-      const drawReel=()=>{
+      outCtx.imageSmoothingQuality='low';
+      const useVideoFrames=typeof video.requestVideoFrameCallback==='function';
+      let lastDraw=0;
+      const scheduleFrame=()=>{session.frame=useVideoFrames?video.requestVideoFrameCallback(drawReel):requestAnimationFrame(drawReel);};
+      const drawReel=(now)=>{
         if(reelSession!==session) return;
         const rect=stageEl.getBoundingClientRect(), sx=video.videoWidth/innerWidth, sy=video.videoHeight/innerHeight;
-        if(video.readyState>=2 && rect.width>0 && rect.height>0){
-          outCtx.drawImage(video,rect.left*sx,rect.top*sy,rect.width*sx,rect.height*sy,0,0,1080,1920);
+        const timestamp=now||performance.now();
+        if(timestamp-lastDraw>=30 && video.readyState>=2 && rect.width>0 && rect.height>0){
+          outCtx.drawImage(video,rect.left*sx,rect.top*sy,rect.width*sx,rect.height*sy,0,0,width,height);
+          lastDraw=timestamp;
         }
-        session.frame=requestAnimationFrame(drawReel);
+        scheduleFrame();
       };
-      drawReel();
+      session.cancelFrame=()=>{if(useVideoFrames)video.cancelVideoFrameCallback(session.frame);else cancelAnimationFrame(session.frame);};
+      drawReel(performance.now());
       session.output=surface.captureStream(30);
       let audioTracks=session.capture.getAudioTracks();
       if(!audioTracks.length){
@@ -2554,9 +2569,9 @@
       const types=['video/mp4;codecs=avc1.420034,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
       for(const mimeType of types){
         if(!MediaRecorder.isTypeSupported(mimeType)) continue;
-        try{session.recorder=new MediaRecorder(session.output,{mimeType,videoBitsPerSecond:6500000,audioBitsPerSecond:128000});break;}catch(e){}
+        try{session.recorder=new MediaRecorder(session.output,{mimeType,videoBitsPerSecond:bitrate,audioBitsPerSecond:128000});break;}catch(e){}
       }
-      if(!session.recorder) session.recorder=new MediaRecorder(session.output,{videoBitsPerSecond:6500000});
+      if(!session.recorder) session.recorder=new MediaRecorder(session.output,{videoBitsPerSecond:bitrate});
       const recorder=session.recorder;
       recorder.ondataavailable=e=>{if(e.data.size)session.chunks.push(e.data);};
       recorder.onstop=()=>{
