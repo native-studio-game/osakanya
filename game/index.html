@@ -854,8 +854,8 @@
 
   // ================= players =================
   const HOOK_GRADES = [
-    { window:.22, text:'ガツン！！', distance:.19, sound:'impact', splash:44, stars:22, shake:.032, size:.15, color:'#ffdf63' },
-    { window:.34, text:'ナイス！', distance:.075, sound:'nice', splash:30, stars:12, shake:.024, size:.13, color:'#ffd43b' },
+    { window:.26, text:'ガツン！！', distance:.19, sound:'impact', splash:44, stars:22, shake:.032, size:.15, color:'#ffdf63' },
+    { window:.40, text:'ナイス！', distance:.075, sound:'nice', splash:30, stars:12, shake:.024, size:.13, color:'#ffd43b' },
     { window:Infinity, text:'ヒット！', distance:.045, sound:'hook', splash:18, stars:0, shake:.016, size:.095, color:'#fff' }
   ];
   const TUG_MIN_WINDOW = .65, TUG_IMPACT_WINDOW = .32;
@@ -1022,9 +1022,8 @@
           }
         } else if(p.phase === 'bite'){
           const f = p.biter;
-          p.biteT -= dt;
-          if(p.biteT <= 0){ missFish(p, false); }
-          else if(pressed){
+          if(pressed){
+            // The press was detected since the previous frame. Grade it before advancing the timer.
             const elapsed = CLS[f.cls].window + BITE_REACTION_GRACE - p.biteT;
             const grade = HOOK_GRADES.find(g => elapsed <= g.window);
             p.hooked = f;
@@ -1055,6 +1054,9 @@
             const margin = W*grade.size*3.1;
             pop(grade.text, clamp(fp.x, margin, W-margin), fp.y - W*.1,
               {size:grade.size, color:grade.color, life:grade.sound === 'impact' ? 1.15 : .9});
+          } else {
+            p.biteT -= dt;
+            if(p.biteT <= 0) missFish(p, false);
           }
         }
         break;
