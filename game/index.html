@@ -188,7 +188,7 @@
   #demoGuide.finale strong{ font-size:calc(var(--u)*7); color:#bd3d38; margin-bottom:0; }
   #demoGuide.liveCaption{ top:65%; left:4%; width:92%; transform:none; padding:calc(var(--u)*1.1); border:0; box-shadow:none; background:none; color:white; font-size:calc(var(--u)*4.3); line-height:1.3; text-shadow:0 2px 3px #16445a; -webkit-text-stroke:calc(var(--u)*.65) #16445a; paint-order:stroke fill; }
   #demoGuide.liveCaption strong{ color:#ffe477; font-size:calc(var(--u)*5.5); margin:0; }
-  #demoGuide.liveCaption.finale .guideLine{ display:inline; white-space:nowrap; }
+  #demoGuide.liveCaption.finale .guideLine{ display:block; white-space:nowrap; }
   #demoGuide.liveCaption.finale .guideLine + .guideLine::before{ content:'　'; }
   #titleScreen.demo.focus #startBtn{ top:4%; font-size:calc(var(--u)*3.5); }
   #startLabel{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 .22em; }
@@ -1880,7 +1880,7 @@
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
     if(attractView==='demo' && demoPause>0) drawDemoFocus(rigs);
-    if(attractView==='demo' && demoLesson>=5) $('demoGuide').style.visibility=activeBanner?'hidden':''; else $('demoGuide').style.visibility='';
+    if(attractView==='demo' && demoLesson===6) $('demoGuide').style.visibility=activeBanner?'hidden':''; else $('demoGuide').style.visibility='';
   }
   function drawDemoFocus(rigs){
     const c=$('demoFocus'), g=c.getContext('2d'), guide=$('demoGuide');
@@ -2130,9 +2130,8 @@
     else if(demoLesson===0 && P.every(p=>Math.abs(p.x-p.demoAI.targetX)<.025)) lesson=1;
     else if(demoLesson===1 && (target=P.find(p=>p.st==='wait' && p.phase==='bite'))) lesson=2;
     else if(demoLesson===2 && (target=P.find(p=>p.st==='reel' && p.pull>0))) lesson=3;
-    else if(demoLesson===3 && caught>0) lesson=4;
-    else if(demoLesson===4 && !made.length && caught===1 && !activeBanner && !bq.length) lesson=5;
-    else if(demoLesson===4 && made.length) lesson=5;
+    else if(demoLesson===3 && caught>0 && !activeBanner && !bq.length) lesson=4;
+    else if(demoLesson===4 && caught>=1) lesson=5;
     else if(demoLesson===5 && made.length && caught===2 && !activeBanner && !bq.length) lesson=6;
     if(lesson!==demoLesson){
       demoLesson=lesson; demoFocusPlayer=target;
@@ -2140,20 +2139,20 @@
         ['① 移動',['スティックを左右に倒すと','ねこが移動するよ！'],4],
         ['② 投げる',['ボタン長押しで','ウキを投げるよ！'],4],
         ['③ ヒット',['「！」が出たら','ボタンを押そう！'],5],
-        ['④ 引き寄せ',['グイグイ！のときは','ボタンをいったんはなして','タイミングよく押そう！'],6],
+        ['④ 引き寄せ',['タイミングよく押すと','一気に引きつけられるよ！'],5],
         ['⑤ 得点',['お魚を釣ると','得点がもらえるよ！'],4],
-        ['⑥ ことばボーナス',['釣った文字でことばを作ると','ボーナス点がもらえるよ！'],4],
-        ['たくさん得点しよう！！',['おさかなを釣って','ことばをつなげて'],6]
+        ['⑥ ことばボーナス',['言葉をつくると','ボーナスだよ！'],4],
+        ['言葉をつなげて得点しよう！',['おさかなをたくさん釣って'],5]
       ];
       const [heading,body,seconds]=lessons[lesson];
-      demoPause=lesson>=5?0:seconds; if(lesson<5) shake=0;
+      demoPause=lesson>=6?0:seconds; if(lesson<6) shake=0;
       guide.classList.toggle('finale',lesson===6);
       const lines=body.map(line=>'<span class="guideLine">'+line+'</span>').join('');
       guide.innerHTML=lesson===6?lines+'<strong>'+heading+'</strong>':'<strong>'+heading+'</strong>'+lines+'<small>このあと実演するよ！</small>';
       if(lesson===5) guide.querySelector('small').remove();
       if(lesson===4) guide.querySelector('small').remove();
       guide.classList.remove('hidden');
-      if(lesson>=5){
+      if(lesson>=6){
         $('demoFocus').classList.add('hidden');
         $('titleScreen').classList.remove('focus');
         demoFrozenAt=null;
@@ -2167,9 +2166,23 @@
       }
       return;
     }
-    if(demoLesson===6 && demoWordAt!==null && attractT-demoWordAt>=7 && !activeBanner && !bq.length){setAttract('rank');return;}
+    if(demoLesson===6 && demoWordAt!==null && attractT-demoWordAt>=5){
+      demoLesson=7; demoWordAt=attractT;
+      guide.classList.add('hidden');
+      for(const p of P){
+        p.demoAI.caught=false; p.demoAI.targetX=p.i===0?.19:.81;
+        p.demoAI.id=p.i===0?'tai':'maguro'; p.demoAI.charge=p.i===0?.35:.55;
+        p.demoAI.rest=.4+p.i*.7;
+      }
+    }
+    if(demoLesson===7 && demoWordAt!==null && attractT-demoWordAt>=12 && !activeBanner && !bq.length){setAttract('rank');return;}
     for(const p of P){
       const ai = p.demoAI;
+      if(demoLesson===7 && ai.caught && p.st==='aim' && p.jump<=0 && !p.flyFish){
+        ai.caught=false; ai.targetX=clamp(p.x+(p.i===0?1:-1)*(p.x<.5?1:-1)*.15,.13,.87);
+        ai.id=FISH_IDS[Math.floor(Math.random()*FISH_IDS.length)]; ai.charge=rand(.25,.65); ai.rest=rand(.5,1.1);
+        ai.biteDelay=rand(.24,.65); ai.tugDelay=rand(.25,.58);
+      }
       let held = false, ax = 0;
       if(p.st === 'aim' && !ai.caught){
         ai.rest -= dt;
@@ -2190,6 +2203,7 @@
       if(p.st === 'reel'){
         if(p.pull <= 0) held = true;
         else held = p.tugElapsed < .15 || p.tugElapsed >= ai.tugDelay;
+        if(demoLesson<5 && (p.i===1 || P.some(other=>other!==p && other.demoAI.caught)) && p.depth<.18) continue;
       }
       updatePlayer(p, dt, { ...noInput, connected:true, ax, held, pressed:held && !p.holding });
     }
@@ -2312,7 +2326,7 @@
         if(rHold > 3){ rHold = -999; resetRanking(); }
         if(attractView !== 'demo' || demoPause <= 0) attractT += dt;
         const step = attractSequence.findIndex(item => item.view === attractView);
-        if(attractView !== 'demo' && attractT >= attractSequence[step].seconds || attractView==='demo' && demoPause<=0 && attractT>=55){
+        if(attractView !== 'demo' && attractT >= attractSequence[step].seconds || attractView==='demo' && demoPause<=0 && attractT>=75){
           setAttract(attractSequence[(step + 1) % attractSequence.length].view);
         }
         if(attractView === 'demo') updateDemo(dt);
