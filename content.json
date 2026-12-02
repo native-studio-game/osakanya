@@ -4,70 +4,70 @@
   "characters": [
     {
       "name": "にゃんた",
-      "ring": "#51CF66",
+      "ring": "#528FBF",
       "role": "ラッキーボーイ",
       "desc": "最近釣りを始めたばかりの初心者。しかし、そのやる気と素質はピカイチ。",
       "img": "assets/cats/nyanta.png"
     },
     {
       "name": "こじろー",
-      "ring": "#FF6B6B",
+      "ring": "#D68179",
       "role": "恥ずかしがりや",
       "desc": "にゃんたの友達。内気な性格で、ちょっぴり恥ずかしがりや。みんなをサポートするのが得意。",
       "img": "assets/cats/kojiro.png"
     },
     {
       "name": "ねこすけ",
-      "ring": "#339AF0",
+      "ring": "#A69AC6",
       "role": "食いしん坊なムードメーカー",
       "desc": "いつも食べ物のことを考えていて、エサを見るとつい、つまみ食いをしてしまうねこ。",
       "img": "assets/cats/nekosuke.png"
     },
     {
       "name": "にゃすぴ",
-      "ring": "#22B8CF",
+      "ring": "#AAD4DC",
       "role": "のんびりマイペース",
       "desc": "お昼寝しているうちに、なぜかおさかなが釣れてしまう不思議なねこ。どこでも寝られるように枕を持ち歩いている。",
       "img": "assets/cats/nyasupi.png"
     },
     {
       "name": "らんらん",
-      "ring": "#F06595",
+      "ring": "#D994B3",
       "role": "きらきらアイドル",
       "desc": "歌って踊れる島のアイドルねこ。釣れなくてみんなが落ち込んでいるときは、歌って励ましてくれる。",
       "img": "assets/cats/ranran.png"
     },
     {
       "name": "にゃんきぃ",
-      "ring": "#FF922B",
+      "ring": "#DC985D",
       "role": "照れ屋なヤンキー",
       "desc": "島いちばんのやんちゃねこ。口調はぶっきらぼうだが、実はおばあちゃんに優しいタイプ。",
       "img": "assets/cats/nyankii.png"
     },
     {
       "name": "にゃかせ",
-      "ring": "#845EF7",
+      "ring": "#8CAA68",
       "role": "おさかな博士",
       "desc": "日々、おさかなの生態を調査し、道具を開発している発明家のねこ。たまに、毛が焦げていることがあるが...？",
       "img": "assets/cats/nyakase.png"
     },
     {
       "name": "かちょー",
-      "ring": "#4DABF7",
+      "ring": "#536580",
       "role": "サラリーマン釣り師",
       "desc": "島の貿易会社ではたらくハードボイルドねこ。休日は釣りに出て、その腕前を磨いている。",
       "img": "assets/cats/kachou.png"
     },
     {
       "name": "げんさん",
-      "ring": "#F59F00",
+      "ring": "#D4B064",
       "role": "海のスペシャリスト",
       "desc": "島いちばんの大ベテラン。海に関する知識は彼に聞くのが一番。網を使った漁が得意。",
       "img": "assets/cats/gensan.png"
     },
     {
       "name": "たつじん",
-      "ring": "#20C997",
+      "ring": "#49998D",
       "role": "伝説の釣りマスター",
       "desc": "涼しい顔で大物を釣り上げる伝説のねこ。その神々しい姿に、島には大勢のファンがいる。",
       "img": "assets/cats/tatsujin.png"
