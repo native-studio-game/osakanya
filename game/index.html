@@ -775,6 +775,7 @@
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   // Native WebHID for original Joy-Con L/R; normal Gamepad API remains independent.
+  const gyroTrial=new URLSearchParams(location.search).get('gyro')==='1';
   const hidJoycons=new Map();let hidIndex=1000,hidStatus='';
   const hidDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   let hidAttachQueue=Promise.resolve();
@@ -810,6 +811,18 @@
       // Joy-Con travel varies by unit; use raw displacement rather than assuming full-scale travel.
       const down=cy-y,side=Math.abs(x-cx);
       state.stickFishing=state.stickFishing?down>180:down>300&&down>side*1.05;
+      if(gyroTrial&&d.byteLength>=48){
+        let ax=0,ay=0,az=0;for(const off of [12,24,36]){ax+=d.getInt16(off,true)/3;ay+=d.getInt16(off+2,true)/3;az+=d.getInt16(off+4,true)/3;}
+        const mag=Math.hypot(ax,ay,az);
+        if(mag>2200&&mag<6500){
+          // Longitudinal gravity component; absolute value supports either handedness.
+          const tilt=Math.asin(Math.min(1,Math.abs(ax)/mag))*180/Math.PI;
+          state.tilt=state.tilt==null?tilt:state.tilt*.65+tilt*.35;
+          if(state.tilt<30){state.tiltReady=true;state.tiltHeld=false;}
+          else if(state.tilt>60&&state.tiltReady)state.tiltHeld=true;
+          state.tiltAt=performance.now();
+        }
+      }
       const action=!secret&&(state.stickFishing||state.buttons.some(button=>button.pressed));
       const now=performance.now();
       if(state.last&&now-state.last>150){state.actionQueue.length=0;state.sampleHeld=false;state.sampleAxis=0;state.secretQueue=false;state.actionHeld=action;state.secret=secret;state.recoverNeutral=true;}
@@ -833,7 +846,8 @@
       // Default to disabled. Only explicit gameplay cues temporarily enable vibration.
       const mute=new Uint8Array(48);mute.set([7,0,1,0x40,0x40,0,1,0x40,0x40,0x48,0]);
       try{await device.sendReport(0x01,mute);}catch(e){console.warn('Joy-Con vibration disable failed',e);}
-      let seq=8, epoch=0, timer=null, chain=Promise.resolve();
+      if(gyroTrial){const imu=new Uint8Array(48);imu.set([8,0,1,0x40,0x40,0,1,0x40,0x40,0x40,1]);try{await device.sendReport(0x01,imu);}catch(e){console.warn('Joy-Con IMU enable failed',e);}}
+      let seq=9, epoch=0, timer=null, chain=Promise.resolve();
       const neutral=[0,1,0x40,0x40];
       // Fixed 320/160 Hz frequencies with conservative amplitudes from the Nintendo rumble table.
       const send=async(on,level)=>{
@@ -989,7 +1003,13 @@
           gp.stale=false;
         }
         const secret=!stale&&(gp.secret||gp.secretQueue);gp.secretQueue=false;
-        const id='pad:'+gp.index;add(id,!stale&&!secret&&gp.sampleHeld,gp.sampleAxis,null,gp,secret);
+        const id='pad:'+gp.index;
+        const player=mode==='playing'?P.find(p=>p.active&&p.source===id):null;
+        // Only cast by tilt. Hooking and reeling remain on buttons/stick.
+        const motion=gyroTrial&&player?.st==='aim'&&!stale&&!secret&&performance.now()-gp.tiltAt<180&&gp.tiltHeld;
+        if(!player||player.st!=='aim'){gp.tiltReady=false;gp.tiltHeld=false;}
+        add(id,!stale&&!secret&&(gp.sampleHeld||motion),gp.sampleAxis,null,gp,secret);
+        frames.get(id).motion=!!motion;
         frames.get(id).stale=stale;frames.get(id).stickFishing=!stale&&!!gp.stickFishing;
       }else{
         const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
@@ -1012,7 +1032,7 @@
       padTestRefresh=performance.now();
       let panel=document.getElementById('padTestPanel');
       if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);const btn=document.createElement('button');btn.textContent='10秒間の通信計測を開始';btn.style.cssText='position:fixed;top:8px;right:8px;z-index:100001;padding:10px;font:14px sans-serif';btn.onclick=measureJoycons;document.body.appendChild(btn);}
-      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
+      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち'):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     previousInput = frames;
     return frames;
