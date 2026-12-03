@@ -800,7 +800,10 @@
       set(6,b&0x40);set(7,b&0x80);
       set(8,middle&(left?1:2));set(9,middle&(left?8:4));
       const secret=!!(b&0x10)&&!!(b&0x20);
-      const action=!secret&&state.buttons.some(button=>button.pressed);
+      // Downward stick acts as the fishing button; hysteresis avoids diagonal jitter.
+      const sx=state.axes[0],sy=state.axes[1];
+      state.stickFishing=state.stickFishing?sy>.30:sy>.58&&sy>Math.abs(sx)*1.25;
+      const action=!secret&&(state.stickFishing||state.buttons.some(button=>button.pressed));
       const now=performance.now();
       if(state.last&&now-state.last>150){state.actionQueue.length=0;state.sampleHeld=false;state.sampleAxis=0;state.secretQueue=false;state.actionHeld=action;state.secret=secret;state.recoverNeutral=true;}
       if(state.recoverNeutral){if(!action&&!secret){state.recoverNeutral=false;state.actionHeld=false;} }
@@ -961,7 +964,7 @@
         const age=performance.now()-gp.last,stale=age>150||gp.recoverNeutral;
         if(stale){gp.sampleAxis=0;gp.sampleHeld=false;gp.actionQueue.length=0;gp.secretQueue=false;gp.stale=true;}
         else{
-          const target=age>95?0:gp.axes[0];
+          const target=age>95||gp.stickFishing?0:gp.axes[0];
           gp.sampleAxis+=(target-gp.sampleAxis)*.65;
           if(Math.abs(gp.sampleAxis)<.045)gp.sampleAxis=0;
           if(gp.actionQueue.length)gp.sampleHeld=gp.actionQueue.shift();else gp.sampleHeld=gp.actionHeld;
@@ -972,8 +975,11 @@
         frames.get(id).stale=stale;
       }else{
         const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
-        const action=joycon?gp.buttons.some((b,i)=>buttonDown(gp,i)):ACTION_BUTTONS.some(i=>buttonDown(gp,i));
-        add('pad:' + gp.index, !secret&&action, joycon?(Math.abs(gp.axes[0]||0)>.2?gp.axes[0]:0):axisX(gp), null, gp, secret);
+        const id='pad:'+gp.index;const x=gp.axes[0]||0,y=gp.axes[1]||0;
+        const stickFishing=previousInput.get(id)?.stickFishing?y>.30:y>.58&&y>Math.abs(x)*1.25;
+        const action=stickFishing||(joycon?gp.buttons.some((b,i)=>buttonDown(gp,i)):ACTION_BUTTONS.some(i=>buttonDown(gp,i)));
+        add(id,!secret&&action,stickFishing?0:joycon?(Math.abs(x)>.2?x:0):axisX(gp),null,gp,secret);
+        frames.get(id).stickFishing=stickFishing;
       }
     }
     if(count !== gpShown){
