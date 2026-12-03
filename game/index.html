@@ -220,6 +220,16 @@
   #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
+  #entryScreen{justify-content:center;gap:calc(var(--u)*4);background:linear-gradient(#bdebed,#3b9fbb);color:#16445a;padding:calc(var(--u)*4);}
+  #entryScreen h1{font-size:calc(var(--u)*8);margin:0;}
+  #entryScreen p{font-size:calc(var(--u)*4.6);font-weight:900;margin:0;line-height:1.4;}
+  #entrySeats{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3);width:100%;}
+  .entrySeat{border:calc(var(--u)*.6) solid var(--pc);border-radius:calc(var(--u)*4);background:#fff9e9;padding:calc(var(--u)*3);min-height:calc(var(--u)*33);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);font-size:calc(var(--u)*4.5);font-weight:900;}
+  .entrySeat b{background:var(--pc);color:white;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1) calc(var(--u)*4);font-size:calc(var(--u)*7);}
+  .entrySeat:not(.joined){opacity:.75;}
+  #entryTimer{height:calc(var(--u)*2);width:90%;border-radius:999px;background:#16445a33;overflow:hidden;}
+  #entryFill{height:100%;background:#ffe477;transform-origin:left;}
+  #entryGo{font-size:calc(var(--u)*5.2);}
   #countdownScreen{ justify-content:center; background:#133f592f; pointer-events:none; }
   #countNum{
     color:var(--cream); font-size:calc(var(--u)*17.5); font-weight:900; line-height:1;
@@ -338,6 +348,18 @@
     <small class="visually-hidden" id="playCount"></small>
   </div>
 
+  <div class="overlay hidden" id="entryScreen">
+    <h1>いっしょに釣ろう！</h1>
+    <p>スティックとボタンだけ<br>はじめてでも大丈夫！</p>
+    <div id="entrySeats">
+      <div class="entrySeat" id="entry0" style="--pc:#dc4545"><b>1P</b><span></span></div>
+      <div class="entrySeat" id="entry1" style="--pc:#267dcc"><b>2P</b><span></span></div>
+    </div>
+    <p id="entryHint">もうひとりも参加できるよ！</p>
+    <div id="entryTimer"><div id="entryFill"></div></div>
+    <button class="bigbtn" id="entryGo">すぐにスタート！</button>
+    <p>参加した人はボタンでもスタート</p>
+  </div>
   <div class="overlay hidden" id="countdownScreen"><div id="countNum">3</div></div>
 
   <div class="overlay hidden" id="resultScreen">
@@ -459,7 +481,7 @@
   $('tRibbon').innerHTML = 'イオンモール須坂 <span class="highlight">限定</span>イベント！';
   $('tTitle1').textContent = T.title1;
   $('tTitle2').textContent = 'ことばつりゲーム';
-  $('tCatch').innerHTML = T.catch;
+  $('tCatch').innerHTML = 'スティックとボタンだけ！<br><b>はじめてでも楽しめる釣り体験</b>';
   const startLabel = $('startLabel');
   const startText = T.start.replace('ボタンを おして', 'ボタンをおして');
   const wrapAt = startText.lastIndexOf(' ');
@@ -1922,6 +1944,7 @@
   function drawRig(p, pose, now){
     // Never substitute the obsolete procedural body for Nekosuke.
     if(p.i===1 && !pose.sprite) return;
+    if(mode==='playing'||mode==='countdown'){ctx.save();ctx.beginPath();ctx.ellipse(pose.bx,H*.91,pose.size*.34,pose.size*.085,0,0,Math.PI*2);ctx.fillStyle=p.color+'55';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=W*.012;ctx.stroke();ctx.strokeStyle=p.color;ctx.lineWidth=W*.007;ctx.stroke();ctx.restore();}
     const { bx, by, side, size, handX, handY, angle, tipX, tipY, lowerGrip } = pose;
     const colors = catColors[p.i] || catColors[0];
     ctx.fillStyle = 'rgba(60,34,24,.25)'; ctx.beginPath(); ctx.ellipse(bx,H*.91,size*(.29-pose.jump*.07),size*.062,0,0,Math.PI*2); ctx.fill();
@@ -2070,6 +2093,17 @@
     rigs.forEach(({p,pose,f}) => drawRigLine(p,pose,f));
     rigs.forEach(({p,f}) => { if(f) drawFloat(p,now,f); });
     rigs.forEach(({p,pose}) => drawRig(p,pose,now));
+    if(mode==='playing'||mode==='countdown'){
+      ctx.save();
+      for(const {p,pose} of rigs){
+        const bw=W*.082,bh=W*.046,x=clamp(pose.bx,bw/2,W-bw/2),y=pose.by-pose.size*1.02;
+        const overlap=rigs.some(other=>other.p!==p&&Math.abs(other.pose.bx-pose.bx)<bw*1.2);
+        const yy=y-(overlap?p.i*bh*1.25:0);
+        ctx.beginPath();ctx.roundRect(x-bw/2,yy-bh/2,bw,bh,W*.012);ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=W*.004;ctx.stroke();
+        ctx.fillStyle='#fff';ctx.font='900 '+W*.035+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.name,x,yy);
+      }
+      ctx.restore();
+    }
     drawPops();
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
@@ -2339,10 +2373,10 @@
       demoLesson=lesson; demoFocusPlayer=target;
       sfx(lesson===6?'demoFinale':'demoGuide');
       const lessons=[
-        ['① 移動',['スティックを左右に倒すと','ねこが移動するよ！'],4],
-        ['② 投げる',['ボタン長押しで','ウキを投げるよ！'],4],
-        ['③ ヒット',['このマークがでたら','ボタンを押そう！'],5],
-        ['④ 引き寄せ',['タイミングよくボタンを押すと','一気に引きつけられるよ！'],5],
+        ['スティックで移動',['左右に動かしてみよう！'],3],
+        ['ボタンで釣ろう！',['押して、はなすだけ！'],3],
+        ['魚がきた！',['このマークがでたら','ボタンを押そう！'],3],
+        ['ボタンで引き寄せ！',['タイミングが合うともっと速い！'],3],
         ['⑤ 得点',['お魚を釣ると','得点がもらえるよ！'],4],
         ['⑥ ことばボーナス',['言葉が完成すると','さらにボーナス！'],4],
         ['言葉をつなげて得点しよう！',['お魚をたくさん釣って'],5]
@@ -2414,10 +2448,39 @@
     clearTimeout(resultTimer);
     resetSeats();
     $('resultScreen').classList.add('hidden');
+    $('entryScreen').classList.add('hidden');
     $('titleScreen').classList.remove('hidden');
     showPlayCount();
     mode = 'title';
     setAttract('title');
+  }
+  let entryUntil=0, entryEarliest=0;
+  function renderEntry(){
+    for(const p of P){
+      const el=$('entry'+p.i);el.classList.toggle('joined',!!p.source);
+      el.querySelector('span').textContent=p.source?'参加OK！':'ボタンで参加！';
+    }
+    $('entryHint').textContent=P[1].source?'ふたりで釣ろう！':'もうひとりも参加できるよ！';
+  }
+  function beginEntry(input){
+    if(mode!=='title')return;
+    if(attractView==='demo')setAttract('title');
+    initAudio();resetSeats();bindInput(P[0],input);P[1].active=false;
+    $('titleScreen').classList.add('hidden');$('entryScreen').classList.remove('hidden');
+    mode='entry';entryEarliest=performance.now()+550;entryUntil=performance.now()+5000;
+    renderEntry();sfx('count');
+  }
+  function updateEntry(inputs,ts){
+    let go=false;
+    for(const input of inputs.values()){
+      if(!input.pressed)continue;
+      const seat=P.find(p=>p.source===input.id);
+      if(seat){if(ts>=entryEarliest)go=true;continue;}
+      const free=P.find(p=>!p.source);
+      if(free){free.active=true;bindInput(free,input);entryUntil=Math.min(entryUntil,ts+1800);entryEarliest=ts+350;renderEntry();sfx('count');go=false;}
+    }
+    $('entryFill').style.transform='scaleX('+clamp((entryUntil-ts)/5000,0,1)+')';
+    if(go||ts>=entryUntil)startCountdown();
   }
   function startCountdown(input = { id:'local:0' }){
     if(mode === 'countdown' || mode === 'playing' || mode === 'finishing') return;
@@ -2425,8 +2488,12 @@
     if(attractView === 'demo') setAttract('title');
     initAudio();
     clearTimeout(resultTimer);
-    resetSeats();
-    bindInput(P[0], input);
+    const preserve=mode==='entry'||mode==='result'&&P.some(p=>p.active&&p.source===input.id);
+    if(preserve){
+      const seats=P.filter(p=>p.active&&p.source);
+      for(const p of seats){const monpen=p.monpen;resetPlayer(p,seats.length===1?.5:p.i===0?.30:.70);p.monpen=monpen;p.awaitNeutral=true;}
+    }else{resetSeats();bindInput(P[0],input);}
+    $('entryScreen').classList.add('hidden');
     fishes = [];
     parts = [];
     pops = [];
@@ -2539,6 +2606,8 @@
         if(p.flyFish){p.flyFish.t+=dt;if(p.flyFish.t>.8)p.flyFish=null;}
       }
       if(!activeBanner && !bq.length){sfx('end');endGame();}
+    } else if(mode === 'entry'){
+      updateEntry(inputs,ts);
     } else if(mode === 'countdown'){
       joinPressed(inputs);
     } else {
@@ -2554,8 +2623,8 @@
       }
       const starter = Array.from(inputs.values()).find(input => input.pressed);
       if(starter && (mode === 'title' || ts - resultAt > 1500)){
-        startCountdown(starter);
-        joinPressed(inputs);
+        if(mode==='title'){beginEntry(starter);joinPressed(inputs);renderEntry();}
+        else startCountdown(starter);
       }
     }
     if(!(mode==='title' && attractView==='demo' && demoPause>0)){ updateFish(dt); updateParts(dt); updatePops(dt); }
@@ -2690,8 +2759,9 @@
       if(e.shiftKey && e.code==='KeyV' && !e.repeat){e.preventDefault();if(reelSession)stopReel();else startReel();}
     });
   }
-  $('startBtn').addEventListener('click', () => startCountdown());
-  $('retryBtn').addEventListener('click', () => startCountdown());
+  $('startBtn').addEventListener('click', () => beginEntry({id:'local:0'}));
+  $('entryGo').addEventListener('click',()=>{if(mode==='entry')startCountdown();});
+  $('retryBtn').addEventListener('click', () => startCountdown({id:P[0].source||'local:0'}));
   requestAnimationFrame(loop);
 })();
 </script>
