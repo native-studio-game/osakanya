@@ -720,7 +720,7 @@
       if(mode!=='playing'||document.hidden||!gp.connected){stopPadRumble(gp);return;}
       try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:clamp(strong??.9,0,1)*.65})?.catch(()=>{});}catch(e){}
       record.timer=setTimeout(()=>{if(rumbleTimers.get(gp.index)===record)stopPadRumble(gp);},duration+50);
-    },duration+(double?65:50));
+    },duration+(double?40:50));
     try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:clamp(strong??.9,0,1)*.65})?.catch(()=>{});}catch(e){}
   }
   addEventListener('gamepaddisconnected',e=>stopPadRumble(e.gamepad));
@@ -820,7 +820,7 @@
       const send=async(on,level)=>{
         if(!device.opened)return;
         const packet=new Uint8Array(48);
-        const wave=level>.4?[0,0x90,0x40,0x64]:[0,0x50,0x40,0x54];
+        const wave=level>.4?[0,0xa0,0x40,0x68]:[0,0x50,0x40,0x54];
         const tone=on?wave:neutral;
         packet.set([seq++&15,...tone,...tone,0x48,on?1:0]);
         await device.sendReport(0x01,packet);
@@ -1474,7 +1474,7 @@
               p.dip = 1;
               p.bounce = 1;
               sfx('bite');
-              rumble(gp,90,.95,true,true);
+              rumble(gp,90,1,true,true);
               splash(p.x, p.depth, 16);
             }
           }
