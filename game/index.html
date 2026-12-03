@@ -813,6 +813,18 @@
       state.stickFishing=state.stickFishing?down>180:down>300&&down>side*1.05;
       if(gyroTrial&&d.byteLength>=48){
         let ax=0,ay=0,az=0;for(const off of [12,24,36]){ax+=d.getInt16(off,true)/3;ay+=d.getInt16(off+2,true)/3;az+=d.getInt16(off+4,true)/3;}
+        const now=performance.now();
+        let angular=0;
+        for(const off of [12,24,36]){
+          angular=Math.max(angular,Math.hypot(d.getInt16(off+6,true),d.getInt16(off+8,true),d.getInt16(off+10,true)));
+        }
+        // A short, gentle flick is enough; rearm only after motion subsides.
+        if(angular<230)state.swingReady=true;
+        if(angular>580&&state.swingReady&&now-(state.swingAt||0)>190){
+          state.swingReady=false;state.swingAt=now;
+        }
+        state.angular=angular;
+        state.imuAt=now;
         const mag=Math.hypot(ax,ay,az);
         if(mag>2200&&mag<6500){
           // Longitudinal gravity component; absolute value supports either handedness.
@@ -1005,13 +1017,18 @@
         const secret=!stale&&(gp.secret||gp.secretQueue);gp.secretQueue=false;
         const id='pad:'+gp.index;
         const player=mode==='playing'?P.find(p=>p.active&&p.source===id):null;
-        // Raising the rod charges a cast, hooks a bite, or reels; lowering releases it.
-        const motion=gyroTrial&&!!player&&!stale&&!secret&&performance.now()-gp.tiltAt<180&&gp.tiltHeld;
-        if(!player){gp.tiltReady=false;gp.tiltHeld=false;}
-        if(stale||secret){gp.tiltReady=false;gp.tiltHeld=false;}
-        add(id,!stale&&!secret&&(gp.sampleHeld||motion),gp.sampleAxis,null,gp,secret);
-        frames.get(id).motion=!!motion;
-        frames.get(id).motionLost=!!previousInput.get(id)?.motion&&!motion&&performance.now()-gp.tiltAt>=180;
+        const now=performance.now(),motionFresh=now-gp.imuAt<180;
+        const casting=gyroTrial&&player?.st==='aim'&&!stale&&!secret&&now-gp.tiltAt<180&&gp.tiltHeld;
+        const fishing=gyroTrial&&player&&(player.st==='reel'||player.st==='wait'&&player.phase==='bite');
+        // Consume each motion once, never carry a swing from another phase into a bite.
+        const swing=!!(fishing&&!stale&&!secret&&motionFresh&&gp.swingAt!==gp.swingUsed&&now-gp.swingAt<100);
+        if(gp.swingAt!==gp.swingUsed)gp.swingUsed=gp.swingAt;
+        if(!player||player.st!=='aim'){gp.tiltReady=false;gp.tiltHeld=false;}
+        if(stale||secret){gp.tiltReady=false;gp.tiltHeld=false;gp.swingReady=false;}
+        add(id,!stale&&!secret&&(gp.sampleHeld||casting),gp.sampleAxis,null,gp,secret);
+        frames.get(id).motion=!!casting;
+        frames.get(id).swing=swing;
+        frames.get(id).motionLost=!!previousInput.get(id)?.motion&&!casting&&player?.st==='aim'&&now-gp.tiltAt>=180;
         frames.get(id).stale=stale;frames.get(id).stickFishing=!stale&&!!gp.stickFishing;
       }else{
         const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
@@ -1448,7 +1465,8 @@
     }
     if(p.awaitNeutral && input.connected && !input.held) p.awaitNeutral = false;
     const held = input.connected && !p.awaitNeutral && input.held;
-    const pressed = held && input.pressed;
+    const swing=!!(input.connected&&!p.awaitNeutral&&!input.stale&&input.swing&&!input.secret);
+    const pressed = (held && input.pressed)||swing;
     p.walk = 0;
     if(p.joinProgress < 1){
       p.joinProgress = Math.min(1, p.joinProgress + dt/JOIN_SECONDS);
@@ -1602,7 +1620,7 @@
         p.fightT += dt;
         if(p.pull > 0){
           if(input.connected && !input.held) p.tugReady = true;
-          if(pressed && p.tugReady){
+          if(pressed && (p.tugReady||swing)){
             const impact = p.tugElapsed <= TUG_IMPACT_WINDOW;
             p.depth -= Math.min(impact ? .07 : .04, p.depth*.25);
             p.pull = 0;
@@ -1635,6 +1653,7 @@
             sfx('tug');
             pop('グイグイ！', fp.x, fp.y - W*.04, {size:.073, color:'#ffbe66', life:.5});
           }
+          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.075);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
           if(held){
             p.depth = Math.max(0, p.depth - c.reel*dt);
             p.reelTick -= dt;
@@ -1703,12 +1722,13 @@
       if(p.jump > .35) return { text:'', style:'info' };
       return p.charging ? { text:'はなして なげる！', style:'go' } : { text:'ながおしで ためる', style:'info' };
     }
-    if(p.st === 'wait' && p.phase === 'bite') return { text:'いま おして！', style:'go' };
+    const motionUI=gyroTrial&&mode==='playing'&&Array.from(hidJoycons.values()).some(g=>'pad:'+g.index===p.source);
+    if(p.st === 'wait' && p.phase === 'bite') return { text:motionUI?'いま ひいて！':'いま おして！', style:'go' };
     if(p.st === 'wait') return { text:p.phase === 'nibble' ? 'つんつん… まだだよ' : 'まってね…', style:'info' };
     if(p.st === 'retrieve') return { text:'まきもどし中', style:'info' };
     if(p.st === 'reel'){
-      if(p.pull > 0) return { text:p.tugReady ? 'グイグイ！ いま おして！' : 'グイグイ！ はなして！', style:'go' };
-      return { text:'おしつづけて まく！', style:'go' };
+      if(p.pull > 0) return { text:motionUI?'グイグイ！ いま ひいて！':p.tugReady ? 'グイグイ！ いま おして！' : 'グイグイ！ はなして！', style:'go' };
+      return { text:motionUI?'くいっ くいっ と ひこう！':'おしつづけて まく！', style:'go' };
     }
     return { text:'', style:'info' };
   }
