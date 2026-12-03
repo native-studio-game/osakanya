@@ -2705,6 +2705,13 @@
 
   }
 
+  let abortHold=0, abortLock=false;
+  function abortRound(){
+    if(!['countdown','playing','finishing'].includes(mode))return;
+    clearInterval(cdTimer);clearTimeout(resultTimer);stopAllRumble();clearBanners();
+    $('countdownScreen').classList.add('hidden');$('hud').classList.add('hidden');
+    fishes=[];parts=[];pops=[];abortLock=true;toTitle();
+  }
   function toTitle(){
     clearTimeout(resultTimer);
     resetSeats();
@@ -2830,6 +2837,7 @@
     const dt = Math.min(.05, (ts - lastTs)/1000);
     lastTs = ts;
     const inputs = readInputs();
+    if(keys.Escape){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
 
     if(mode === 'playing'){
       const before = Math.ceil(timeLeft);
@@ -2871,7 +2879,7 @@
         if(attractView === 'demo') updateDemo(dt);
       }
       const starter = Array.from(inputs.values()).find(input => input.pressed);
-      if(!padTestMode && !joyPairing && starter && (mode === 'title' || ts - resultAt > 1500)){
+      if(!abortLock && !padTestMode && !joyPairing && starter && (mode === 'title' || ts - resultAt > 1500)){
         if(mode==='title'){beginEntry(starter);joinPressed(inputs);layoutCountdownSeats();}
         else startCountdown(starter);
       }
@@ -3008,7 +3016,7 @@
       if(e.shiftKey && e.code==='KeyV' && !e.repeat){e.preventDefault();if(reelSession)stopReel();else startReel();}
     });
   }
-  $('startBtn').addEventListener('click', () => {if(!padTestMode&&!joyPairing)beginEntry(Array.from(previousInput.values()).find(i=>i.gp)||{id:'local:0'});});
+  $('startBtn').addEventListener('click', () => {if(!abortLock&&!padTestMode&&!joyPairing)beginEntry(Array.from(previousInput.values()).find(i=>i.gp)||{id:'local:0'});});
   $('entryGo').addEventListener('click',()=>{if(mode==='entry')startCountdown();});
   $('retryBtn').addEventListener('click', () => startCountdown({id:P.find(p=>p.active&&p.source)?.source||'local:0'}));
   requestAnimationFrame(loop);
