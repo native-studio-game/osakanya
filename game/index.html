@@ -845,7 +845,7 @@
           return enqueue(async()=>{
             if(token!==epoch||mode!=='playing'||document.hidden)return;
             // Arm stop before sending, so a failed or slow write still gets a neutral command.
-            timer=setTimeout(()=>{if(token===epoch)reset();},Math.min(160,opt.duration));
+            timer=setTimeout(()=>{if(token===epoch)reset();},Math.min(450,opt.duration));
             try{await send(true,opt.strongMagnitude);}catch(e){reset();}
           });
         }
@@ -1552,7 +1552,7 @@
             p.pull = 0;
             p.tugReady = false;
             sfx(impact ? 'impact' : 'nice');
-            if(impact)rumble(gp,155,1,true);else if(gp?.diag)stopPadRumble(gp);else rumble(gp,90);
+            rumble(gp,impact?380:260,impact?1:.72,true);
             addShake(impact ? .024 : .014);
             p.bounce = 1;
             splash(f.x, p.depth, impact ? 24 : 14);
