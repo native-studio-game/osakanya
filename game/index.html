@@ -1521,7 +1521,7 @@
             f.depth = p.depth + .015;
             p.bounce = 1;
             sfx(grade.sound);
-            if(grade.sound==='impact')rumble(gp,155,1,true);else rumble(gp,200);
+            rumble(gp,grade.sound==='impact'?750:grade.sound==='nice'?550:500,grade.sound==='impact'?1:grade.sound==='nice'?.78:.65,true);
             addShake(grade.shake);
             splash(f.x, p.depth, grade.splash);
             if(grade.stars) reelSparkles(f.x, p.depth, grade.stars, grade.sound === 'impact' ? 2.3 : 1);
@@ -1560,7 +1560,7 @@
             p.pull = 0;
             p.tugReady = false;
             sfx(impact ? 'impact' : 'nice');
-            rumble(gp,impact?750:550,impact?1:.72,true);
+            rumble(gp,impact?700:500,impact?1:.72,true);
             addShake(impact ? .024 : .014);
             p.bounce = 1;
             splash(f.x, p.depth, impact ? 24 : 14);
