@@ -220,6 +220,10 @@
   #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
+  #titleConnect{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.5);width:100%;flex-wrap:wrap;color:#fff;font-size:calc(var(--u)*3.2);font-weight:800;}
+  #titleConnect button{pointer-events:auto;font:inherit;color:#16445a;background:#fff9e9;border:2px solid #16445a;border-radius:999px;padding:calc(var(--u)*1.1) calc(var(--u)*2.2);}
+  #titleConnectStatus{width:100%;text-align:center;overflow-wrap:anywhere;}
+  #titleScreen.demo #titleConnect{display:none;}
   #entryScreen{justify-content:center;gap:calc(var(--u)*4);background:linear-gradient(#bdebed,#3b9fbb);color:#16445a;padding:calc(var(--u)*4);}
   #entryScreen h1{font-size:calc(var(--u)*8);margin:0;}
   #entryScreen p{font-size:calc(var(--u)*4.6);font-weight:900;margin:0;line-height:1.4;}
@@ -344,6 +348,11 @@
       <span class="startIcon" aria-hidden="true">▶</span>
       <span id="startLabel"></span>
     </button>
+    <div id="titleConnect">
+      <span id="titlePadCount">コントローラー未接続</span>
+      <button type="button" id="titleJoyConnect">Joy-Conを接続</button>
+      <span id="titleConnectStatus" aria-live="polite"></span>
+    </div>
     <small class="visually-hidden" id="gpStatus"></small>
     <small class="visually-hidden" id="playCount"></small>
   </div>
@@ -790,12 +799,19 @@
     }catch(e){device.removeEventListener('inputreport',state.listener);hidJoycons.delete(device);try{if(device.opened)await device.close();}catch(_){}hidStatus=(left?'L':'R')+' 接続エラー：'+e.message+'（再接続できます）';}
     renderHidStatus();
   }
-  function renderHidStatus(){const el=document.getElementById('joyHidStatus');if(el)el.textContent=hidStatus;}
+  function renderHidStatus(){for(const id of ['joyHidStatus','titleConnectStatus']){const el=document.getElementById(id);if(el)el.textContent=hidStatus;}}
+  let joyPairing=false;
   async function pairJoyHID(){
+    if(joyPairing)return;
+    joyPairing=true;
+    $('titleJoyConnect').disabled=true;
+    try{
     if(!navigator.hid){hidStatus='このブラウザはWebHID非対応です';renderHidStatus();return;}
     try{const devices=await navigator.hid.requestDevice({filters:[{vendorId:0x057e,productId:0x2006},{vendorId:0x057e,productId:0x2007}]});for(const d of devices)await queueJoyHID(d);}
     catch(e){hidStatus='接続できません：'+e.message;renderHidStatus();}
+    }finally{joyPairing=false;$('titleJoyConnect').disabled=false;}
   }
+  $('titleJoyConnect').addEventListener('click',pairJoyHID);
   if(navigator.hid){
     navigator.hid.getDevices().then(ds=>ds.filter(isJoyHID).forEach(queueJoyHID)).catch(()=>{});
     navigator.hid.addEventListener('connect',e=>{if(isJoyHID(e.device))queueJoyHID(e.device);});
@@ -877,7 +893,7 @@
     }
     let count = 0;
     for(const gp of raw){
-      if(!gp || gp.connected === false) continue;
+      if(!gp || gp.connected === false || (gp.index>=1000&&!gp.fullReport)) continue;
       count++;
       const joycon=/joy.?con|057e.*200[67]/i.test(gp.id);
       const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
@@ -887,6 +903,7 @@
     if(count !== gpShown){
       gpShown = count;
       $('gpStatus').textContent = count ? `コントローラー ${count}台 つながっています` : 'コントローラー未接続';
+      $('titlePadCount').textContent=count?'接続済み '+count+'台':'コントローラー未接続';
     }
     add('local:0', !!keys.Space || touch[0].id !== null, Number(!!keys.KeyD) - Number(!!keys.KeyA), touch[0].x);
     add('local:1', !!keys.Enter || touch[1].id !== null, Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft), touch[1].x);
@@ -2405,6 +2422,7 @@
     $('demoGuide').classList.toggle('hidden', view !== 'demo');
     $('tRibbon').classList.toggle('hidden', view !== 'title');
     $('titleMain').classList.toggle('hidden', view !== 'title');
+    $('titleConnect').classList.toggle('hidden',view!=='title');
     $('titleRank').classList.toggle('hidden', view !== 'rank');
     if(view === 'rank'){
       $('titleRank').innerHTML = attractRankHTML();
@@ -2689,7 +2707,7 @@
       if(mode === 'title'){
         rHold = keys.KeyR ? rHold + dt : 0;
         if(rHold > 3){ rHold = -999; resetRanking(); }
-        if(attractView !== 'demo' || demoPause <= 0) attractT += dt;
+        if(!joyPairing&&(attractView !== 'demo' || demoPause <= 0)) attractT += dt;
         const step = attractSequence.findIndex(item => item.view === attractView);
         if(attractView !== 'demo' && attractT >= attractSequence[step].seconds || attractView==='demo' && demoPause<=0 && attractT>=75){
           setAttract(attractSequence[(step + 1) % attractSequence.length].view);
@@ -2697,7 +2715,7 @@
         if(attractView === 'demo') updateDemo(dt);
       }
       const starter = Array.from(inputs.values()).find(input => input.pressed);
-      if(starter && (mode === 'title' || ts - resultAt > 1500)){
+      if(!joyPairing && starter && (mode === 'title' || ts - resultAt > 1500)){
         if(mode==='title'){beginEntry(starter);joinPressed(inputs);renderEntry();}
         else startCountdown(starter);
       }
@@ -2834,7 +2852,7 @@
       if(e.shiftKey && e.code==='KeyV' && !e.repeat){e.preventDefault();if(reelSession)stopReel();else startReel();}
     });
   }
-  $('startBtn').addEventListener('click', () => beginEntry({id:'local:0'}));
+  $('startBtn').addEventListener('click', () => {if(!joyPairing)beginEntry(Array.from(previousInput.values()).find(i=>i.gp)||{id:'local:0'});});
   $('entryGo').addEventListener('click',()=>{if(mode==='entry')startCountdown();});
   $('retryBtn').addEventListener('click', () => startCountdown({id:P[0].source||'local:0'}));
   requestAnimationFrame(loop);
