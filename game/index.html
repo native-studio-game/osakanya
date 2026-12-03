@@ -1525,9 +1525,7 @@
             f.claimedBy = null;
             p.biter = null;
             p.st = 'reel';
-            p.hookPause=lateBite?.8:0;
-            p.hookAnchorX=f.x;
-            p.hookSoftRumble=false;
+            p.hookPause=0;
             p.phase = 'idle';
             p.dip = 0;
             p.fightCD = rand(.5,.8);
@@ -1539,11 +1537,11 @@
             p.dartT = 0;
             p.splashT = 0;
             // A short cast still leaves at least 60% of the line to reel in.
-            p.depth -= Math.min(lateBite?.004:grade.distance, p.depth*.4);
+            p.depth -= Math.min(lateBite?.03:grade.distance, p.depth*.4);
             f.depth = p.depth + .015;
             p.bounce = 1;
             sfx(grade.sound);
-            rumble(gp,grade.sound==='impact'?750:grade.sound==='nice'?550:300,grade.sound==='impact'?1:grade.sound==='nice'?.78:.65,true);
+            rumble(gp,grade.sound==='impact'?750:grade.sound==='nice'?550:500,grade.sound==='impact'?1:grade.sound==='nice'?.78:.65,true);
             addShake(grade.shake);
             splash(f.x, p.depth, grade.splash);
             if(grade.stars) reelSparkles(f.x, p.depth, grade.stars, grade.sound === 'impact' ? 2.3 : 1);
@@ -1577,20 +1575,6 @@
       }
       case 'reel': {
         const f = p.hooked, c = CLS[f.cls], fi = c.fight || {};
-        if(p.hookPause>0){
-          p.hookPause=Math.max(0,p.hookPause-dt);
-          const t=.8-p.hookPause;
-          const k=clamp((t-.3)/.5,0,1);
-          const speed=k*k*(3-2*k);
-          if(held)p.depth=Math.max(0,p.depth-c.reel*dt*speed);
-          f.x=clamp(p.hookAnchorX+(p.x-p.hookAnchorX)*speed+Math.sin(t*58)*.008*(1-speed),.03,.97);
-          f.depth=p.depth+.015;
-          f.tug=false;
-          if(t>=.3&&!p.hookSoftRumble){p.hookSoftRumble=true;if(input.connected&&!input.stale)rumble(gp,350,.29,true);}
-          if(p.hookPause<=0)p.dart=clamp((f.x-p.x)/.08,-1,1);
-          if(p.depth<=0)landFish(p,f,gp);
-          break;
-        }
         const every = fi.every || [1.2,2], pullT = Math.max(TUG_MIN_WINDOW, fi.pullTime || .6);
         const fp = project(f.x, p.depth);
         p.fightT += dt;
