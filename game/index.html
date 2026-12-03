@@ -704,8 +704,10 @@
     for(const [index,record] of rumbleTimers) pads.set(index,record.gp);
     try{for(const gp of navigator.getGamepads?.()||[]) if(gp) pads.set(gp.index,gp);}catch(e){}
     for(const gp of pads.values()) stopPadRumble(gp);
+    for(const gp of hidJoycons.values())if(!pads.has(gp.index)&&gp.vibrationActuator)stopPadRumble(gp);
   }
-  function rumble(gp, ms, strong){
+  function rumble(gp, ms, strong, cue=false){
+    if(gp?.diag&&!cue)return;
     if(mode!=='playing' || attractView==='demo' || document.hidden || !gp?.connected || !gp.vibrationActuator) return;
     const motor=gp.vibrationActuator, duration=clamp(Number(ms)||180,30,800);
     const previous=rumbleTimers.get(gp.index);
@@ -715,7 +717,7 @@
     record.timer=setTimeout(()=>{
       if(rumbleTimers.get(gp.index)===record) stopPadRumble(gp);
     },duration+50);
-    try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:.6})?.catch(()=>{});}catch(e){}
+    try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:clamp(strong??.9,0,1)*.65})?.catch(()=>{});}catch(e){}
   }
   addEventListener('gamepaddisconnected',e=>stopPadRumble(e.gamepad));
   addEventListener('blur',stopAllRumble);
@@ -805,9 +807,36 @@
         await hidDelay(250+attempt*120);
       }
       if(!state.fullReport)throw error||new Error('入力レポートが届きません');
-      // Explicitly disable vibration on WebHID Joy-Con until gameplay rumble is implemented.
+      // Default to disabled. Only explicit gameplay cues temporarily enable vibration.
       const mute=new Uint8Array(48);mute.set([7,0,1,0x40,0x40,0,1,0x40,0x40,0x48,0]);
       try{await device.sendReport(0x01,mute);}catch(e){console.warn('Joy-Con vibration disable failed',e);}
+      let seq=8, epoch=0, timer=null, chain=Promise.resolve();
+      const neutral=[0,1,0x40,0x40];
+      // Fixed 320/160 Hz frequencies with conservative amplitudes from the Nintendo rumble table.
+      const send=async(on,level)=>{
+        if(!device.opened)return;
+        const packet=new Uint8Array(48);
+        const wave=level>.4?[0,0x60,0x40,0x58]:[0,0x10,0x40,0x44];
+        const tone=on?wave:neutral;
+        packet.set([seq++&15,...tone,...tone,0x48,on?1:0]);
+        await device.sendReport(0x01,packet);
+        if(on){const pulse=new Uint8Array(48);pulse.set([seq++&15,...tone,...tone]);await device.sendReport(0x10,pulse);}
+      };
+      const enqueue=fn=>{chain=chain.catch(()=>{}).then(fn).catch(e=>console.warn('Joy-Con rumble',e));return chain;};
+      const reset=()=>{epoch++;clearTimeout(timer);timer=null;return enqueue(()=>send(false,0));};
+      state.vibrationActuator={
+        reset,
+        playEffect(_type,opt){
+          const token=++epoch;clearTimeout(timer);
+          if(!opt.duration||!opt.strongMagnitude)return reset();
+          return enqueue(async()=>{
+            if(token!==epoch||mode!=='playing'||document.hidden)return;
+            // Arm stop before sending, so a failed or slow write still gets a neutral command.
+            timer=setTimeout(()=>{if(token===epoch)reset();},Math.min(160,opt.duration));
+            try{await send(true,opt.strongMagnitude);}catch(e){reset();}
+          });
+        }
+      };
       hidStatus='Joy-Con 接続済み：'+Array.from(hidJoycons.values()).filter(p=>p.fullReport).map(p=>p.id).join(' / ');
     }catch(e){device.removeEventListener('inputreport',state.listener);hidJoycons.delete(device);try{if(device.opened)await device.close();}catch(_){}hidStatus=(left?'L':'R')+' 接続エラー：'+e.message+'（再接続できます）';}
     renderHidStatus();
@@ -828,7 +857,7 @@
   if(navigator.hid){
     navigator.hid.getDevices().then(ds=>ds.filter(isJoyHID).forEach(queueJoyHID)).catch(()=>{});
     navigator.hid.addEventListener('connect',e=>{if(isJoyHID(e.device))queueJoyHID(e.device);});
-    navigator.hid.addEventListener('disconnect',e=>{const p=hidJoycons.get(e.device);if(p){e.device.removeEventListener('inputreport',p.listener);hidJoycons.delete(e.device);}hidStatus='Joy-Con 接続済み：'+hidJoycons.size+'台';renderHidStatus();});
+    navigator.hid.addEventListener('disconnect',e=>{const p=hidJoycons.get(e.device);if(p){stopPadRumble(p);e.device.removeEventListener('inputreport',p.listener);hidJoycons.delete(e.device);}hidStatus='Joy-Con 接続済み：'+hidJoycons.size+'台';renderHidStatus();});
   }
   const joySetup=document.createElement('div');
   joySetup.style.cssText='position:fixed;bottom:8px;left:8px;z-index:100000;background:#fff;color:#16445a;border-radius:8px;padding:8px;display:none;font:14px sans-serif';
@@ -1417,6 +1446,7 @@
             p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2));
             p.nibT = NIBBLE_TIME;
             sfx('nibble');
+            rumble(gp,45,.10,true);
           } else {
             f.x += dx/dist*speed;
             f.depth += dd/dist*speed;
@@ -1431,6 +1461,7 @@
               p.nibbles--;
               p.nibT = NIBBLE_TIME;
               sfx('nibble');
+              rumble(gp,45,.10,true);
               const fp = project(p.x, p.depth);
               pop('つん', fp.x + rand(-1,1)*W*.05, fp.y - W*.08, {size:.045, color:'#fff', life:.6});
             }
@@ -1440,7 +1471,7 @@
               p.dip = 1;
               p.bounce = 1;
               sfx('bite');
-              rumble(gp, 220);
+              rumble(gp,105,.65,true);
               splash(p.x, p.depth, 16);
             }
           }
