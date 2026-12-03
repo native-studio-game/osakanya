@@ -1629,7 +1629,7 @@
           if(input.connected && !input.held) p.tugReady = true;
           if(pressed && (p.tugReady||swing)){
             const impact = p.tugElapsed <= TUG_IMPACT_WINDOW;
-            p.depth -= Math.min(swing?(impact?.36:.26):(impact?.07:.04), p.depth*(swing?.8:.25));
+            p.depth -= Math.min(swing?(impact?.30:.22):(impact?.07:.04), p.depth*(swing?.8:.25));
             p.pull = 0;
             p.tugReady = false;
             sfx(impact ? 'impact' : 'nice');
@@ -1660,9 +1660,9 @@
             sfx('tug');
             pop('グイグイ！', fp.x, fp.y - W*.04, {size:.073, color:'#ffbe66', life:.5});
           }
-          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.36);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
+          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.28);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
           if(held){
-            p.depth = Math.max(0, p.depth - c.reel*dt*(gyroTrial&&gp?.diag?.reports? .35:1));
+            p.depth = Math.max(0, p.depth - c.reel*dt*(gyroTrial&&gp?.diag?.reports? .55:1));
             p.reelTick -= dt;
             if(p.reelTick <= 0){ sfx('reel'); p.reelTick = .07; }
           }
