@@ -745,6 +745,58 @@
     if(e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
+  // Native WebHID for original Joy-Con L/R; normal Gamepad API remains independent.
+  const hidJoycons=new Map();let hidIndex=1000,hidStatus='';
+  const isJoyHID=d=>d.vendorId===0x057e&&[0x2006,0x2007].includes(d.productId);
+  async function attachJoyHID(device){
+    if(!isJoyHID(device)||hidJoycons.has(device))return;
+    const left=device.productId===0x2006;
+    const state={id:device.productName|| (left?'Joy-Con (L)':'Joy-Con (R)'),index:hidIndex++,connected:true,buttons:Array.from({length:16},()=>({pressed:false,value:0})),axes:[0,0],last:0,secret:false};
+    hidJoycons.set(device,state);
+    const set=(i,v)=>{state.buttons[i].pressed=!!v;state.buttons[i].value=v?1:0;};
+    const norm=(v,c)=>Math.abs(v-c)<180?0:Math.max(-1,Math.min(1,(v-c)/1400));
+    let cx=null,cy=null;
+    state.listener=e=>{
+      if(e.reportId!==0x30&&e.reportId!==0x21)return;
+      const d=e.data;if(d.byteLength<11)return;
+      const right=d.getUint8(2),middle=d.getUint8(3),l=d.getUint8(4),b=left?l:right,off=left?5:8;
+      const x=d.getUint8(off)|((d.getUint8(off+1)&15)<<8),y=(d.getUint8(off+1)>>4)|(d.getUint8(off+2)<<4);
+      if(cx===null){cx=x>1200&&x<2900?x:2048;cy=y>1200&&y<2900?y:2048;}
+      state.axes[0]=norm(x,cx);state.axes[1]=-norm(y,cy);
+      for(let i=0;i<16;i++)set(i,false);
+      for(let i=0;i<4;i++)set(i,b&(1<<i));
+      set(4,b&0x10);set(5,b&0x20);
+      set(6,b&0x40);set(7,b&0x80);
+      set(8,middle&(left?1:2));set(9,middle&(left?8:4));
+      state.secret=!!(b&0x10)&&!!(b&0x20);state.last=performance.now();
+    };
+    try{
+      if(!device.opened)await device.open();
+      device.addEventListener('inputreport',state.listener);
+      const cmd=new Uint8Array(48);cmd.set([0,0,1,0x40,0x40,0,1,0x40,0x40,0x03,0x30]);
+      await device.sendReport(0x01,cmd);
+      hidStatus='Joy-Con 接続済み：'+hidJoycons.size+'台';
+    }catch(e){device.removeEventListener('inputreport',state.listener);hidJoycons.delete(device);hidStatus='接続エラー：'+e.message;}
+    renderHidStatus();
+  }
+  function renderHidStatus(){const el=document.getElementById('joyHidStatus');if(el)el.textContent=hidStatus;}
+  async function pairJoyHID(){
+    if(!navigator.hid){hidStatus='このブラウザはWebHID非対応です';renderHidStatus();return;}
+    try{const devices=await navigator.hid.requestDevice({filters:[{vendorId:0x057e,productId:0x2006},{vendorId:0x057e,productId:0x2007}]});for(const d of devices)await attachJoyHID(d);}
+    catch(e){hidStatus='接続できません：'+e.message;renderHidStatus();}
+  }
+  if(navigator.hid){
+    navigator.hid.getDevices().then(ds=>ds.filter(isJoyHID).forEach(attachJoyHID)).catch(()=>{});
+    navigator.hid.addEventListener('connect',e=>{if(isJoyHID(e.device))attachJoyHID(e.device);});
+    navigator.hid.addEventListener('disconnect',e=>{const p=hidJoycons.get(e.device);if(p){e.device.removeEventListener('inputreport',p.listener);hidJoycons.delete(e.device);}hidStatus='Joy-Con 接続済み：'+hidJoycons.size+'台';renderHidStatus();});
+  }
+  const joySetup=document.createElement('div');
+  joySetup.style.cssText='position:fixed;bottom:8px;left:8px;z-index:100000;background:#fff;color:#16445a;border-radius:8px;padding:8px;display:none;font:14px sans-serif';
+  joySetup.innerHTML='<button type="button" style="font:inherit;padding:8px">Joy-Conを接続</button> <span id="joyHidStatus"></span>';
+  document.body.appendChild(joySetup);
+  joySetup.querySelector('button').addEventListener('click',pairJoyHID);
+  if(new URLSearchParams(location.search).has('padtest'))joySetup.style.display='block';
+  addEventListener('keydown',e=>{if(e.shiftKey&&e.code==='KeyJ'&&!e.repeat){e.preventDefault();joySetup.style.display=joySetup.style.display==='none'?'block':'none';renderHidStatus();}});
   const ACTION_BUTTONS = [0, 1, 2, 3, 4, 5]; // Xbox A/B/X/Y, LB/RB
   const buttonDown = (gp, i) => !!gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5);
   function axisX(gp){
@@ -807,12 +859,17 @@
     }
     let raw = [];
     try { raw = navigator.getGamepads?.() || []; } catch(e) { /* An embedded preview may disallow Gamepad. */ }
+    raw=Array.from(raw).filter(g=>g&&!(hidJoycons.size&&/joy.?con|057e.*200[67]/i.test(g.id)));
+    for(const p of hidJoycons.values()){
+      if(performance.now()-p.last>600){p.buttons.forEach(b=>{b.pressed=false;b.value=0;});p.axes=[0,0];p.secret=false;}
+      raw.push(p);
+    }
     let count = 0;
     for(const gp of raw){
       if(!gp || gp.connected === false) continue;
       count++;
       const joycon=/joy.?con|057e.*200[67]/i.test(gp.id);
-      const secret=!joycon&&buttonDown(gp,4)&&buttonDown(gp,5);
+      const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
       const action=joycon?gp.buttons.some((b,i)=>buttonDown(gp,i)):ACTION_BUTTONS.some(i=>buttonDown(gp,i));
       add('pad:' + gp.index, !secret&&action, joycon?(Math.abs(gp.axes[0]||0)>.2?gp.axes[0]:0):axisX(gp), null, gp, secret);
     }
