@@ -798,12 +798,16 @@
       await hidDelay(180);
       let error=null;
       for(let attempt=0;attempt<6&&!state.fullReport;attempt++){
-        const bytes=[attempt&15,0,1,0x40,0x40,0,1,0x40,0x40,0x03,0x30];
+        // Nintendo neutral HD rumble encoding for both motors.
+        const bytes=[attempt&15,0x00,0x01,0x40,0x40,0x00,0x01,0x40,0x40,0x03,0x30];
         const cmd=new Uint8Array(attempt%2===0?48:11);cmd.set(bytes);
         try{await device.sendReport(0x01,cmd);error=null;}catch(e){error=e;}
         await hidDelay(250+attempt*120);
       }
       if(!state.fullReport)throw error||new Error('入力レポートが届きません');
+      // Explicitly disable vibration on WebHID Joy-Con until gameplay rumble is implemented.
+      const mute=new Uint8Array(48);mute.set([7,0,1,0x40,0x40,0,1,0x40,0x40,0x48,0]);
+      try{await device.sendReport(0x01,mute);}catch(e){console.warn('Joy-Con vibration disable failed',e);}
       hidStatus='Joy-Con 接続済み：'+Array.from(hidJoycons.values()).filter(p=>p.fullReport).map(p=>p.id).join(' / ');
     }catch(e){device.removeEventListener('inputreport',state.listener);hidJoycons.delete(device);try{if(device.opened)await device.close();}catch(_){}hidStatus=(left?'L':'R')+' 接続エラー：'+e.message+'（再接続できます）';}
     renderHidStatus();
