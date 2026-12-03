@@ -706,7 +706,7 @@
     for(const gp of pads.values()) stopPadRumble(gp);
     for(const gp of hidJoycons.values())if(!pads.has(gp.index)&&gp.vibrationActuator)stopPadRumble(gp);
   }
-  function rumble(gp, ms, strong, cue=false){
+  function rumble(gp, ms, strong, cue=false, double=false){
     if(gp?.diag&&!cue)return;
     if(mode!=='playing' || attractView==='demo' || document.hidden || !gp?.connected || !gp.vibrationActuator) return;
     const motor=gp.vibrationActuator, duration=clamp(Number(ms)||180,30,800);
@@ -715,8 +715,12 @@
     const record={gp,motor,timer:null};
     rumbleTimers.set(gp.index,record);
     record.timer=setTimeout(()=>{
-      if(rumbleTimers.get(gp.index)===record) stopPadRumble(gp);
-    },duration+50);
+      if(rumbleTimers.get(gp.index)!==record)return;
+      if(!double){stopPadRumble(gp);return;}
+      if(mode!=='playing'||document.hidden||!gp.connected){stopPadRumble(gp);return;}
+      try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:clamp(strong??.9,0,1)*.65})?.catch(()=>{});}catch(e){}
+      record.timer=setTimeout(()=>{if(rumbleTimers.get(gp.index)===record)stopPadRumble(gp);},duration+50);
+    },duration+(double?65:50));
     try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:clamp(strong??.9,0,1),weakMagnitude:clamp(strong??.9,0,1)*.65})?.catch(()=>{});}catch(e){}
   }
   addEventListener('gamepaddisconnected',e=>stopPadRumble(e.gamepad));
@@ -1471,7 +1475,7 @@
               p.dip = 1;
               p.bounce = 1;
               sfx('bite');
-              rumble(gp,140,.95,true);
+              rumble(gp,90,.95,true,true);
               splash(p.x, p.depth, 16);
             }
           }
