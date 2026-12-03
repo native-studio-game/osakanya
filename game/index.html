@@ -131,8 +131,9 @@
   #titleScreen{
     background:linear-gradient(180deg,#9ce3e7 1%,#5dc9d4e8 49%,#279dbcf0 78%,#14536ded 100%);
     padding-top:calc(var(--u)*6); padding-bottom:calc(var(--u)*6); justify-content:center;
-    gap:calc(var(--u)*3.7);
+    gap:calc(var(--u)*2.4); overflow:hidden; scrollbar-width:none;
   }
+  #titleScreen::-webkit-scrollbar{display:none;}
   #titleMain{ display:flex; flex-direction:column; align-items:center; width:100%; gap:calc(var(--u)*2.3); }
   .ribbon{
     background:var(--gold); color:#65330f; font-weight:900; font-size:calc(var(--u)*5.2); line-height:1.3;
@@ -220,9 +221,13 @@
   #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
-  #titleConnect{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.5);width:100%;flex-wrap:wrap;color:#fff;font-size:calc(var(--u)*3.2);font-weight:800;}
-  #titleConnect button{pointer-events:auto;font:inherit;color:#16445a;background:#fff9e9;border:2px solid #16445a;border-radius:999px;padding:calc(var(--u)*1.1) calc(var(--u)*2.2);}
-  #titleConnectStatus{width:100%;text-align:center;overflow-wrap:anywhere;}
+  #titleConnect{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);width:100%;flex:none;color:#fff;font-size:calc(var(--u)*3);font-weight:800;}
+  #titleConnect button{pointer-events:auto;font:inherit;color:#16445a;background:#fff9e9;border:2px solid #16445a;border-radius:999px;padding:calc(var(--u)*.9) calc(var(--u)*1.7);white-space:nowrap;}
+  #titlePadCount{display:flex;align-items:center;gap:calc(var(--u)*2);}
+  .titlePad{display:flex;align-items:center;gap:calc(var(--u)*.6);color:var(--pc);background:#fff9ed;border:calc(var(--u)*.35) solid var(--pc);border-radius:calc(var(--u)*2);padding:calc(var(--u)*.6) calc(var(--u)*1.2);line-height:1;}
+  .titlePad svg{width:calc(var(--u)*7);height:calc(var(--u)*7);display:block;}
+  .titlePad.off{opacity:.45;color:#75848b;border-color:#75848b;}
+  #titleConnectStatus{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;}
   #titleScreen.demo #titleConnect{display:none;}
   #entryScreen{justify-content:center;gap:calc(var(--u)*4);background:linear-gradient(#bdebed,#3b9fbb);color:#16445a;padding:calc(var(--u)*4);}
   #entryScreen h1{font-size:calc(var(--u)*8);margin:0;}
@@ -349,7 +354,7 @@
       <span id="startLabel"></span>
     </button>
     <div id="titleConnect">
-      <span id="titlePadCount">コントローラー未接続</span>
+      <span id="titlePadCount" aria-label="プレイヤーの接続状況"></span>
       <button type="button" id="titleJoyConnect">Joy-Conを接続</button>
       <span id="titleConnectStatus" aria-live="polite"></span>
     </div>
@@ -937,7 +942,17 @@
     tEnd(e);
   });
 
-  let gpShown = -1, previousInput = new Map();
+  let gpShown = -1, previousInput = new Map(), titlePadSignature='';
+  function titleDeviceIcons(raw){
+    const pads=raw.filter(g=>g&&g.connected!==false&&(!g.diag||g.fullReport));
+    const seats=[null,null],rest=[];
+    for(const gp of pads){const pref=preferredSeat({gp});if(pref!==null&&!seats[pref])seats[pref]=gp;else rest.push(gp);}
+    for(let i=0;i<2;i++)if(!seats[i])seats[i]=rest.shift()||null;
+    const sig=seats.map(g=>g?g.index+':'+g.id:'-').join('|');if(sig===titlePadSignature)return;titlePadSignature=sig;
+    const joy=(left)=>'<svg viewBox="0 0 32 40" aria-hidden="true"><rect x="8" y="2" width="16" height="36" rx="7" fill="currentColor"/><circle cx="16" cy="'+(left?12:27)+'" r="4" fill="#fff9ed"/>'+[[-3,0],[3,0],[0,-3],[0,3]].map(([x,y])=>'<circle cx="'+(16+x)+'" cy="'+((left?27:12)+y)+'" r="1.6" fill="#fff9ed"/>').join('')+'</svg>';
+    const pad='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 11h16q6 0 8 8l2 10q1 6-5 5l-8-7H15l-8 7q-6 1-5-5l2-10q2-8 8-8Z" fill="currentColor"/><path d="M12 15v10m-5-5h10" stroke="#fff9ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="29" cy="17" r="2" fill="#fff9ed"/><circle cx="33" cy="21" r="2" fill="#fff9ed"/><circle cx="25" cy="21" r="2" fill="#fff9ed"/></svg>';
+    $('titlePadCount').innerHTML=[1,0].map(i=>{const gp=seats[i],jc=gp&&(gp.diag||/joy.?con|057e.*200[67]/i.test(gp.id));return '<span class="titlePad'+(gp?'':' off')+'" style="--pc:'+(i===0?'#dc4545':'#267dcc')+'" aria-label="'+(i+1)+'P '+(gp?(jc?'Joy-Con':'コントローラー')+' 接続済み':'未接続')+'">'+(jc?joy(preferredSeat({gp})===1):pad)+'<b>'+(i+1)+'P</b></span>';}).join('');
+  }
   const padTestMode=new URLSearchParams(location.search).has('padtest');let padTestRefresh=0;
   let joyMeasurement=null;
   function measureJoycons(){joyMeasurement={start:performance.now(),devices:new Map()};}
@@ -984,10 +999,11 @@
         frames.get(id).stickFishing=stickFishing;
       }
     }
+    titleDeviceIcons(raw);
     if(count !== gpShown){
       gpShown = count;
       $('gpStatus').textContent = count ? `コントローラー ${count}台 つながっています` : 'コントローラー未接続';
-      $('titlePadCount').textContent=count?'接続済み '+count+'台':'コントローラー未接続';
+      // Title icons are refreshed by device identity, not only by count.
     }
     add('local:0', !!keys.Space || touch[0].id !== null, Number(!!keys.KeyD) - Number(!!keys.KeyA), touch[0].x);
     add('local:1', !!keys.Enter || touch[1].id !== null, Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft), touch[1].x);
