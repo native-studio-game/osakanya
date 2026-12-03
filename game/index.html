@@ -2440,11 +2440,12 @@
       const preferred=preferredSeat(input);const seat=(preferred!==null&&!P[preferred].active?P[preferred]:null)||P.find(p => !p.active);
       if(!seat) continue;
       const fromRight = seat.i === 0;
-      const entry = fromRight ? 1.11 : -.11;
-      resetPlayer(seat, entry);
+      const other=P.find(p=>p.active&&p!==seat);
+      let x=fromRight?.73:.27;
+      if(other&&Math.abs(other.x-x)<.16)x=other.x>.5?.27:.73;
+      resetPlayer(seat, x);
       seat.active = true;
-      seat.joinX = fromRight ? .73 : .27;
-      seat.joinProgress = 0;
+      seat.joinProgress = 1;
       seat.facing = fromRight ? -1 : 1;
       bindInput(seat, input);
     }
