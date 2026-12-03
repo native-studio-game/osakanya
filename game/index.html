@@ -917,8 +917,8 @@
     if(mode !== 'playing') return;
     for(const t of e.changedTouches){
       const rx = relX(t);
-      const soloLane = P[0].source === 'local:1' ? 1 : 0;
-      const i = playerCount() === 1 ? (touch[soloLane].id === null ? soloLane : 1-soloLane) : (rx < .5 ? 0 : 1);
+      const soloLane = P.find(p=>p.active)?.source === 'local:1' ? 1 : 0;
+      const i = playerCount() === 1 ? (touch[soloLane].id === null ? soloLane : 1-soloLane) : (rx < .5 ? 1 : 0);
       if(touch[i].id === null){ touch[i].id = t.identifier; touch[i].x = rx; }
     }
     e.preventDefault();
@@ -942,12 +942,13 @@
     tEnd(e);
   });
 
-  let gpShown = -1, previousInput = new Map(), titlePadSignature='';
+  let gpShown = -1, previousInput = new Map(), titlePadSignature='', assignedPadSeats=new Map();
   function titleDeviceIcons(raw){
     const pads=raw.filter(g=>g&&g.connected!==false&&(!g.diag||g.fullReport));
     const seats=[null,null],rest=[];
-    for(const gp of pads){const pref=preferredSeat({gp});if(pref!==null&&!seats[pref])seats[pref]=gp;else rest.push(gp);}
+    for(const gp of pads){const pref=physicalJoySeat(gp);if(pref!==null&&!seats[pref])seats[pref]=gp;else rest.push(gp);}
     for(let i=0;i<2;i++)if(!seats[i])seats[i]=rest.shift()||null;
+    assignedPadSeats=new Map(seats.flatMap((g,i)=>g?[[g.index,i]]:[]));
     const sig=seats.map(g=>g?g.index+':'+g.id:'-').join('|');if(sig===titlePadSignature)return;titlePadSignature=sig;
     const joy=(left)=>'<svg viewBox="0 0 32 40" aria-hidden="true"><rect x="8" y="2" width="16" height="36" rx="7" fill="currentColor"/><circle cx="16" cy="'+(left?12:27)+'" r="4" fill="#fff9ed"/>'+[[-3,0],[3,0],[0,-3],[0,3]].map(([x,y])=>'<circle cx="'+(16+x)+'" cy="'+((left?27:12)+y)+'" r="1.6" fill="#fff9ed"/>').join('')+'</svg>';
     const pad='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 11h16q6 0 8 8l2 10q1 6-5 5l-8-7H15l-8 7q-6 1-5-5l2-10q2-8 8-8Z" fill="currentColor"/><path d="M12 15v10m-5-5h10" stroke="#fff9ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="29" cy="17" r="2" fill="#fff9ed"/><circle cx="33" cy="21" r="2" fill="#fff9ed"/><circle cx="25" cy="21" r="2" fill="#fff9ed"/></svg>';
@@ -2357,7 +2358,8 @@
     const input = frames.get(p.source);
     return input && (!p.padId || input.gp?.id === p.padId) ? input : null;
   }
-  function preferredSeat(input){const id=input.gp?.id||'';return /joy.?con.*\(L\)|057e.*2006/i.test(id)?1:/joy.?con.*\(R\)|057e.*2007/i.test(id)?0:null;}
+  function physicalJoySeat(gp){const id=gp?.id||'';return /joy.?con.*\(L\)|057e.*2006/i.test(id)?1:/joy.?con.*\(R\)|057e.*2007/i.test(id)?0:null;}
+  function preferredSeat(input){return physicalJoySeat(input.gp)??assignedPadSeats.get(input.gp?.index)??(input.id==='local:1'?1:null);}
   function bindInput(p, input){
     p.source = input.id;
     p.padId = input.gp?.id ?? null;
@@ -2690,7 +2692,7 @@
     if(preserve){
       const seats=P.filter(p=>p.active&&p.source);
       for(const p of seats){const monpen=p.monpen;resetPlayer(p,seats.length===1?.5:p.i===0?.70:.30);p.monpen=monpen;p.awaitNeutral=true;}
-    }else{resetSeats();bindInput(P[0],input);}
+    }else{resetSeats();for(const p of P)p.active=false;const seat=P[preferredSeat(input)??0];seat.active=true;bindInput(seat,input);}
     $('entryScreen').classList.add('hidden');
     fishes = [];
     parts = [];
