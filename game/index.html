@@ -816,7 +816,7 @@
       const send=async(on,level)=>{
         if(!device.opened)return;
         const packet=new Uint8Array(48);
-        const wave=level>.4?[0,0x60,0x40,0x58]:[0,0x10,0x40,0x44];
+        const wave=level>.4?[0,0x78,0x40,0x5e]:[0,0x20,0x40,0x48];
         const tone=on?wave:neutral;
         packet.set([seq++&15,...tone,...tone,0x48,on?1:0]);
         await device.sendReport(0x01,packet);
@@ -1446,7 +1446,7 @@
             p.nibbles = Math.floor(rand(0, firstDone ? 3 : 2));
             p.nibT = NIBBLE_TIME;
             sfx('nibble');
-            rumble(gp,45,.10,true);
+            rumble(gp,55,.16,true);
           } else {
             f.x += dx/dist*speed;
             f.depth += dd/dist*speed;
@@ -1461,7 +1461,7 @@
               p.nibbles--;
               p.nibT = NIBBLE_TIME;
               sfx('nibble');
-              rumble(gp,45,.10,true);
+              rumble(gp,55,.16,true);
               const fp = project(p.x, p.depth);
               pop('つん', fp.x + rand(-1,1)*W*.05, fp.y - W*.08, {size:.045, color:'#fff', life:.6});
             }
@@ -1471,7 +1471,7 @@
               p.dip = 1;
               p.bounce = 1;
               sfx('bite');
-              rumble(gp,105,.65,true);
+              rumble(gp,115,.78,true);
               splash(p.x, p.depth, 16);
             }
           }
