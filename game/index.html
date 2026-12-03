@@ -1356,7 +1356,7 @@
     if(p.hooked) scare(p.hooked);
     Object.assign(p, { x, depth:0, st:'aim', charging:false, charge:0, castT:0, castTo:0,
       phase:'idle', idleT:0, biter:null, nibbles:0, nibT:0, biteT:0, dip:0,
-      hooked:null, pull:0, fightCD:0, fightT:0, reelTick:0, tugReady:false, tugElapsed:0,
+      hooked:null, hookPause:0, pull:0, fightCD:0, fightT:0, reelTick:0, tugReady:false, tugElapsed:0,
       jump:0, bounce:0, flyFish:null, walk:0, facing:1, joinProgress:1,
       joinX:x, entryX:x, holding:false, awaitNeutral:true, msg:'', msgT:0 });
   }
@@ -1525,6 +1525,7 @@
             f.claimedBy = null;
             p.biter = null;
             p.st = 'reel';
+            p.hookPause=lateBite?.35:0;
             p.phase = 'idle';
             p.dip = 0;
             p.fightCD = rand(.5,.8);
@@ -1574,6 +1575,12 @@
       }
       case 'reel': {
         const f = p.hooked, c = CLS[f.cls], fi = c.fight || {};
+        if(p.hookPause>0){
+          p.hookPause=Math.max(0,p.hookPause-dt);
+          f.depth=p.depth+.015;
+          f.tug=false;
+          break;
+        }
         const every = fi.every || [1.2,2], pullT = Math.max(TUG_MIN_WINDOW, fi.pullTime || .6);
         const fp = project(f.x, p.depth);
         p.fightT += dt;
