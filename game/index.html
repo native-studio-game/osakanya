@@ -1505,6 +1505,7 @@
             else {
               p.phase = 'bite';
               p.biteT = CLS[p.biter.cls].window + BITE_REACTION_GRACE;
+              p.biteDir=rand(-.65,.65);p.biteElapsed=0;p.bitePulse=.30;p.biteOriginDepth=p.depth;p.biteOriginX=p.biter.x;
               p.dip = 1;
               p.bounce = 1;
               sfx('bite');
@@ -1529,7 +1530,7 @@
             p.pull = 0;
             p.fightT = 0;
             p.tugReady = false;
-            p.dart = 0;
+            p.dart = clamp((f.x-p.x)/.08,-1,1);
             p.dartTo = rand(-1,1);
             p.dartT = 0;
             p.splashT = 0;
@@ -1548,7 +1549,13 @@
               {size:grade.size, color:grade.color, life:grade.sound === 'impact' ? 1.15 : .9});
           } else {
             p.biteT -= dt;
-            if(p.biteT <= 0) missFish(p, false);
+            p.biteElapsed+=dt;
+            p.depth=Math.min(1,p.biteOriginDepth+Math.min(.10,p.biteElapsed*.075));
+            f.x=clamp(p.biteOriginX+p.biteDir*Math.min(.12,p.biteElapsed*.10),.06,.94);
+            f.depth=p.depth+.015;f.dir=p.biteDir<0?-1:1;
+            p.dip=1+.12*Math.sin(p.biteElapsed*48);
+            if(p.biteT <= 0){const dir=p.biteDir;missFish(p,false);f.vx=dir*.65;stopPadRumble(gp);}
+            else if(p.biteElapsed>=p.bitePulse){p.bitePulse+=.14;if(input.connected)rumble(gp,65,.25,true);}
           }
         }
         break;
@@ -1907,7 +1914,9 @@
 
   // Bobber drawing and line use the same transformed surface position.
   function floatPos(p, now){
-    const pos = (p.st === 'reel' && p.hooked) ? project(p.hooked.x, p.depth) : project(p.x, p.depth);
+    const biting=p.st==='wait'&&p.phase==='bite'&&p.biter;
+    const pos = (p.st === 'reel' && p.hooked) ? project(p.hooked.x, p.depth) : biting?project(p.biter.x,p.depth):project(p.x,p.depth);
+    if(biting)pos.x+=W*.003*Math.sin(now/24);
     const r = W*.03*pos.s;
     let y = pos.y;
     if(p.st === 'cast') y -= Math.sin(Math.min(1,p.castT/CAST_TIME)*Math.PI)*H*.16;
