@@ -811,8 +811,10 @@
     for(const gp of raw){
       if(!gp || gp.connected === false) continue;
       count++;
-      const secret=buttonDown(gp,4)&&buttonDown(gp,5);
-      add('pad:' + gp.index, !secret&&ACTION_BUTTONS.some(i => buttonDown(gp, i)), axisX(gp), null, gp, secret);
+      const joycon=/joy.?con|057e.*200[67]/i.test(gp.id);
+      const secret=!joycon&&buttonDown(gp,4)&&buttonDown(gp,5);
+      const action=joycon?gp.buttons.some((b,i)=>buttonDown(gp,i)):ACTION_BUTTONS.some(i=>buttonDown(gp,i));
+      add('pad:' + gp.index, !secret&&action, joycon?(Math.abs(gp.axes[0]||0)>.2?gp.axes[0]:0):axisX(gp), null, gp, secret);
     }
     if(count !== gpShown){
       gpShown = count;
@@ -820,6 +822,11 @@
     }
     add('local:0', !!keys.Space || touch[0].id !== null, Number(!!keys.KeyD) - Number(!!keys.KeyA), touch[0].x);
     add('local:1', !!keys.Enter || touch[1].id !== null, Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft), touch[1].x);
+    if(new URLSearchParams(location.search).has('padtest')){
+      let panel=document.getElementById('padTestPanel');
+      if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);}
+      panel.textContent='入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')).join('\n')+(count?'':'Joy-Conのボタンを押してください');
+    }
     previousInput = frames;
     return frames;
   }
