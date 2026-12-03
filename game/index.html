@@ -1005,11 +1005,13 @@
         const secret=!stale&&(gp.secret||gp.secretQueue);gp.secretQueue=false;
         const id='pad:'+gp.index;
         const player=mode==='playing'?P.find(p=>p.active&&p.source===id):null;
-        // Only cast by tilt. Hooking and reeling remain on buttons/stick.
-        const motion=gyroTrial&&player?.st==='aim'&&!stale&&!secret&&performance.now()-gp.tiltAt<180&&gp.tiltHeld;
-        if(!player||player.st!=='aim'){gp.tiltReady=false;gp.tiltHeld=false;}
+        // Raising the rod charges a cast, hooks a bite, or reels; lowering releases it.
+        const motion=gyroTrial&&!!player&&!stale&&!secret&&performance.now()-gp.tiltAt<180&&gp.tiltHeld;
+        if(!player){gp.tiltReady=false;gp.tiltHeld=false;}
+        if(stale||secret){gp.tiltReady=false;gp.tiltHeld=false;}
         add(id,!stale&&!secret&&(gp.sampleHeld||motion),gp.sampleAxis,null,gp,secret);
         frames.get(id).motion=!!motion;
+        frames.get(id).motionLost=!!previousInput.get(id)?.motion&&!motion&&performance.now()-gp.tiltAt>=180;
         frames.get(id).stale=stale;frames.get(id).stickFishing=!stale&&!!gp.stickFishing;
       }else{
         const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
@@ -1433,7 +1435,7 @@
   // the same pressed/held state, including for the hook and the reel.
   function updatePlayer(p, dt, input){
     const { ax, tx, gp } = input;
-    if(input.stale){p.walk=0;p.charging=false;p.holding=false;p.awaitNeutral=true;input={...input,held:false,pressed:false,connected:false};}
+    if(input.stale||input.motionLost){p.walk=0;p.charging=false;p.holding=false;p.awaitNeutral=true;input={...input,held:false,pressed:false,connected:false};}
     if(mode==='playing' && input.secret){
       if(input.secretPressed && catSprites[2].idle){p.monpen=!p.monpen;p.charging=false;p.holding=false;p.awaitNeutral=true;pop(p.monpen?'もんぺんくん！':'チェンジ！',W*p.x,H*.70,{size:.055,life:1.15});sfx('demoGuide');}
       p.awaitNeutral=true;
