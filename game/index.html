@@ -1653,7 +1653,7 @@
             sfx('tug');
             pop('グイグイ！', fp.x, fp.y - W*.04, {size:.073, color:'#ffbe66', life:.5});
           }
-          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.075);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
+          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.15);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
           if(held){
             p.depth = Math.max(0, p.depth - c.reel*dt);
             p.reelTick -= dt;
