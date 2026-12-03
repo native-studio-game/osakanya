@@ -772,7 +772,7 @@
     state.listener=e=>{
       if(e.reportId!==0x30&&e.reportId!==0x21)return;
       const d=e.data;if(d.byteLength<11)return;
-      if(e.reportId===0x30){state.fullReport=true;const t=performance.now(),q=state.diag;if(q.last){const gap=t-q.last;q.intervals.push(gap);if(q.intervals.length>120)q.intervals.shift();q.maxGap=Math.max(q.maxGap,gap);if(gap>100)q.gaps++;}q.last=t;q.reports++;}
+      if(e.reportId===0x30){state.fullReport=true;const t=performance.now(),q=state.diag;if(q.last){const gap=t-q.last;q.intervals.push(gap);if(q.intervals.length>120)q.intervals.shift();q.maxGap=Math.max(q.maxGap,gap);if(gap>100)q.gaps++;}q.last=t;q.reports++;recordJoyMeasurement(state,t);}
       const right=d.getUint8(2),middle=d.getUint8(3),l=d.getUint8(4),b=left?l:right,off=left?5:8;
       const x=d.getUint8(off)|((d.getUint8(off+1)&15)<<8),y=(d.getUint8(off+1)>>4)|(d.getUint8(off+2)<<4);
       if(cx===null){cx=x>1200&&x<2900?x:2048;cy=y>1200&&y<2900?y:2048;}
@@ -881,6 +881,10 @@
 
   let gpShown = -1, previousInput = new Map();
   const padTestMode=new URLSearchParams(location.search).has('padtest');let padTestRefresh=0;
+  let joyMeasurement=null;
+  function measureJoycons(){joyMeasurement={start:performance.now(),devices:new Map()};}
+  function recordJoyMeasurement(state,t){if(!joyMeasurement||t-joyMeasurement.start>10000)return;let q=joyMeasurement.devices.get(state.index);if(!q){q={name:state.id,count:0,last:0,max:0,gaps:0};joyMeasurement.devices.set(state.index,q);}if(q.last){const gap=t-q.last;q.max=Math.max(q.max,gap);if(gap>100)q.gaps++;}q.last=t;q.count++;}
+  function joyMeasurementText(){if(!joyMeasurement)return '計測開始を押すと10秒間の通信を比較します。';const elapsed=Math.min(10,(performance.now()-joyMeasurement.start)/1000);let out='計測 '+elapsed.toFixed(1)+' / 10 秒';for(const q of joyMeasurement.devices.values()){const hz=q.count/Math.max(.1,elapsed);out+='\n'+q.name+': '+hz.toFixed(1)+' Hz / 最大 '+Math.round(q.max)+' ms / 100ms超 '+q.gaps+'回';if(elapsed>=10)out+=' → '+(hz>=45&&q.max<=100?'概ね安定':hz<40?'受信頻度低下':'受信間隔にばらつき');}return out;}
   function padDiagnostics(g){const q=g.diag;if(!q)return '';const n=q.intervals.length,mean=n?q.intervals.reduce((a,b)=>a+b,0)/n:0;return '\n受信: '+q.reports+' / '+(mean?(1000/mean).toFixed(1):'—')+' Hz / 最終 '+(q.last?Math.round(performance.now()-q.last)+' ms':'未受信')+'\n100ms超の間隔: '+q.gaps+' / 最大 '+Math.round(q.maxGap)+' ms\n生スティック: '+q.rawX+', '+q.rawY+' / 中心: '+q.cx+', '+q.cy+'\nボタン生値: 0x'+q.bits.toString(16).padStart(2,'0');}
 
   function readInputs(){
@@ -915,8 +919,8 @@
     if(padTestMode&&performance.now()-padTestRefresh>120){
       padTestRefresh=performance.now();
       let panel=document.getElementById('padTestPanel');
-      if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);}
-      panel.textContent='入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
+      if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);const btn=document.createElement('button');btn.textContent='10秒間の通信計測を開始';btn.style.cssText='position:fixed;top:8px;right:8px;z-index:100001;padding:10px;font:14px sans-serif';btn.onclick=measureJoycons;document.body.appendChild(btn);}
+      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     previousInput = frames;
     return frames;
