@@ -85,7 +85,7 @@ window.GAME_CONFIG = {
 
   // 音量（0〜1）
   volume: 0.8,
-  bgmVolume: 0.35,
+  bgmVolume: 0.30,
 
   // 効果音・BGM（mp3 などのパス。null = 内蔵の音。bgm は null なら流さない）
   //   cast:投げる splash:着水 nibble:つつく bite:ウキが沈む hook:かかる reel:リールを巻く
@@ -93,7 +93,7 @@ window.GAME_CONFIG = {
   //   word:ことばボーナス special:すざか/おさかにゃ miss:失敗
   //   count:カウントダウン go:スタート tick:残り10秒 end:タイムアップ
   sounds: {
-    bgm: null,
+    bgm: "../assets/osakanya-bgm.mp3",
     cast: null, splash: null, nibble: null, bite: null, hook: null, reel: null,
     warn: null, tug: null, mash: null, tired: null, catch: null,
     word: null, special: null, miss: null, count: null, go: null, tick: null, end: null
