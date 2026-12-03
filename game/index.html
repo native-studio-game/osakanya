@@ -819,9 +819,10 @@
           angular=Math.max(angular,Math.hypot(d.getInt16(off+6,true),d.getInt16(off+8,true),d.getInt16(off+10,true)));
         }
         // A short, gentle flick is enough; rearm only after motion subsides.
-        if(angular<230)state.swingReady=true;
-        if(angular>580&&state.swingReady&&now-(state.swingAt||0)>190){
-          state.swingReady=false;state.swingAt=now;
+        if(angular<350)state.swingReady=true;
+        // Repeated movement must work even if the wrist never fully stops between pulls.
+        if(angular>380&&(state.swingReady||now-(state.swingAt||0)>320)&&now-(state.swingAt||0)>160){
+          state.swingReady=false;state.swingAt=now;state.swingCount=(state.swingCount||0)+1;
         }
         state.angular=angular;
         state.imuAt=now;
@@ -829,7 +830,11 @@
         if(mag>2200&&mag<6500){
           // Longitudinal gravity component; absolute value supports either handedness.
           const tilt=Math.asin(Math.min(1,Math.abs(ax)/mag))*180/Math.PI;
-          state.tilt=state.tilt==null?tilt:state.tilt*.25+tilt*.75;
+          const oldTilt=state.tilt;
+          state.tilt=oldTilt==null?tilt:oldTilt*.25+tilt*.75;
+          if(state.swingBase==null||state.tilt<state.swingBase)state.swingBase=state.tilt;
+          if(state.tilt-state.swingBase>12&&now-(state.swingAt||0)>160){state.swingAt=now;state.swingCount=(state.swingCount||0)+1;state.swingBase=state.tilt;}
+          if(state.tilt<35)state.swingBase=state.tilt;
           if(state.tilt<35){state.tiltReady=true;state.tiltHeld=false;}
           else if(state.tilt>45&&state.tiltReady)state.tiltHeld=true;
           state.tiltAt=performance.now();
@@ -1051,7 +1056,7 @@
       padTestRefresh=performance.now();
       let panel=document.getElementById('padTestPanel');
       if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);const btn=document.createElement('button');btn.textContent='10秒間の通信計測を開始';btn.style.cssText='position:fixed;top:8px;right:8px;z-index:100001;padding:10px;font:14px sans-serif';btn.onclick=measureJoycons;document.body.appendChild(btn);}
-      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち'):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
+      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち')+' / 振り検知: '+(g.swingCount||0)+' / 角速度: '+Math.round(g.angular||0):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     previousInput = frames;
     return frames;
@@ -1622,7 +1627,7 @@
           if(input.connected && !input.held) p.tugReady = true;
           if(pressed && (p.tugReady||swing)){
             const impact = p.tugElapsed <= TUG_IMPACT_WINDOW;
-            p.depth -= Math.min(impact ? .07 : .04, p.depth*.25);
+            p.depth -= Math.min(swing?(impact?.25:.18):(impact?.07:.04), p.depth*(swing?.8:.25));
             p.pull = 0;
             p.tugReady = false;
             sfx(impact ? 'impact' : 'nice');
@@ -1653,7 +1658,7 @@
             sfx('tug');
             pop('グイグイ！', fp.x, fp.y - W*.04, {size:.073, color:'#ffbe66', life:.5});
           }
-          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.15);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
+          if(swing&&p.pull<=0){p.depth=Math.max(0,p.depth-.23);p.bounce=.45;sfx('reel');splash(f.x,p.depth,5);}
           if(held){
             p.depth = Math.max(0, p.depth - c.reel*dt);
             p.reelTick -= dt;
