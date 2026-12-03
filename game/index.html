@@ -817,9 +817,9 @@
         if(mag>2200&&mag<6500){
           // Longitudinal gravity component; absolute value supports either handedness.
           const tilt=Math.asin(Math.min(1,Math.abs(ax)/mag))*180/Math.PI;
-          state.tilt=state.tilt==null?tilt:state.tilt*.65+tilt*.35;
-          if(state.tilt<30){state.tiltReady=true;state.tiltHeld=false;}
-          else if(state.tilt>60&&state.tiltReady)state.tiltHeld=true;
+          state.tilt=state.tilt==null?tilt:state.tilt*.25+tilt*.75;
+          if(state.tilt<35){state.tiltReady=true;state.tiltHeld=false;}
+          else if(state.tilt>45&&state.tiltReady)state.tiltHeld=true;
           state.tiltAt=performance.now();
         }
       }
