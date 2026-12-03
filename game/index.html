@@ -747,6 +747,9 @@
   addEventListener('keyup', e => { keys[e.code] = false; });
   // Native WebHID for original Joy-Con L/R; normal Gamepad API remains independent.
   const hidJoycons=new Map();let hidIndex=1000,hidStatus='';
+  const hidDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let hidAttachQueue=Promise.resolve();
+  function queueJoyHID(device){const task=hidAttachQueue.then(()=>attachJoyHID(device));hidAttachQueue=task.catch(()=>{});return task;}
   const isJoyHID=d=>d.vendorId===0x057e&&[0x2006,0x2007].includes(d.productId);
   async function attachJoyHID(device){
     if(!isJoyHID(device)||hidJoycons.has(device))return;
@@ -758,6 +761,7 @@
     let cx=null,cy=null;
     state.listener=e=>{
       if(e.reportId!==0x30&&e.reportId!==0x21)return;
+      if(e.reportId===0x30)state.fullReport=true;
       const d=e.data;if(d.byteLength<11)return;
       const right=d.getUint8(2),middle=d.getUint8(3),l=d.getUint8(4),b=left?l:right,off=left?5:8;
       const x=d.getUint8(off)|((d.getUint8(off+1)&15)<<8),y=(d.getUint8(off+1)>>4)|(d.getUint8(off+2)<<4);
@@ -773,21 +777,28 @@
     try{
       if(!device.opened)await device.open();
       device.addEventListener('inputreport',state.listener);
-      const cmd=new Uint8Array(48);cmd.set([0,0,1,0x40,0x40,0,1,0x40,0x40,0x03,0x30]);
-      await device.sendReport(0x01,cmd);
-      hidStatus='Joy-Con 接続済み：'+hidJoycons.size+'台';
-    }catch(e){device.removeEventListener('inputreport',state.listener);hidJoycons.delete(device);hidStatus='接続エラー：'+e.message;}
+      await hidDelay(180);
+      let error=null;
+      for(let attempt=0;attempt<6&&!state.fullReport;attempt++){
+        const bytes=[attempt&15,0,1,0x40,0x40,0,1,0x40,0x40,0x03,0x30];
+        const cmd=new Uint8Array(attempt%2===0?48:11);cmd.set(bytes);
+        try{await device.sendReport(0x01,cmd);error=null;}catch(e){error=e;}
+        await hidDelay(250+attempt*120);
+      }
+      if(!state.fullReport)throw error||new Error('入力レポートが届きません');
+      hidStatus='Joy-Con 接続済み：'+Array.from(hidJoycons.values()).filter(p=>p.fullReport).map(p=>p.id).join(' / ');
+    }catch(e){device.removeEventListener('inputreport',state.listener);hidJoycons.delete(device);try{if(device.opened)await device.close();}catch(_){}hidStatus=(left?'L':'R')+' 接続エラー：'+e.message+'（再接続できます）';}
     renderHidStatus();
   }
   function renderHidStatus(){const el=document.getElementById('joyHidStatus');if(el)el.textContent=hidStatus;}
   async function pairJoyHID(){
     if(!navigator.hid){hidStatus='このブラウザはWebHID非対応です';renderHidStatus();return;}
-    try{const devices=await navigator.hid.requestDevice({filters:[{vendorId:0x057e,productId:0x2006},{vendorId:0x057e,productId:0x2007}]});for(const d of devices)await attachJoyHID(d);}
+    try{const devices=await navigator.hid.requestDevice({filters:[{vendorId:0x057e,productId:0x2006},{vendorId:0x057e,productId:0x2007}]});for(const d of devices)await queueJoyHID(d);}
     catch(e){hidStatus='接続できません：'+e.message;renderHidStatus();}
   }
   if(navigator.hid){
-    navigator.hid.getDevices().then(ds=>ds.filter(isJoyHID).forEach(attachJoyHID)).catch(()=>{});
-    navigator.hid.addEventListener('connect',e=>{if(isJoyHID(e.device))attachJoyHID(e.device);});
+    navigator.hid.getDevices().then(ds=>ds.filter(isJoyHID).forEach(queueJoyHID)).catch(()=>{});
+    navigator.hid.addEventListener('connect',e=>{if(isJoyHID(e.device))queueJoyHID(e.device);});
     navigator.hid.addEventListener('disconnect',e=>{const p=hidJoycons.get(e.device);if(p){e.device.removeEventListener('inputreport',p.listener);hidJoycons.delete(e.device);}hidStatus='Joy-Con 接続済み：'+hidJoycons.size+'台';renderHidStatus();});
   }
   const joySetup=document.createElement('div');
