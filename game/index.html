@@ -829,7 +829,7 @@
       const send=async(on,level)=>{
         if(!device.opened)return;
         const packet=new Uint8Array(48);
-        const wave=level>.85?[0,0xa0,0x40,0x68]:level>.4?[0,0x70,0x40,0x5c]:[0,0x48,0x40,0x52];
+        const wave=level>.85?[0,0xa0,0x40,0x68]:level>.4?[0,0x70,0x40,0x5c]:[0,0x42,0x40,0x50];
         const tone=on?wave:neutral;
         packet.set([seq++&15,...tone,...tone,0x48,on?1:0]);
         await device.sendReport(0x01,packet);
@@ -1473,7 +1473,7 @@
               p.nibbles--;
               p.nibT = NIBBLE_TIME;
               sfx('nibble');
-              rumble(gp,85,.32,true);
+              rumble(gp,85,.29,true);
               const fp = project(p.x, p.depth);
               pop('つん', fp.x + rand(-1,1)*W*.05, fp.y - W*.08, {size:.045, color:'#fff', life:.6});
             }
