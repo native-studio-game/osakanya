@@ -710,7 +710,7 @@
     if(!gp?.connected||!gp.vibrationActuator||mode!=='playing'||attractView==='demo'||document.hidden)return;
     const old=rumbleTimers.get(gp.index);if(old)clearTimeout(old.timer);
     const motor=gp.vibrationActuator,record={gp,motor,timer:null};rumbleTimers.set(gp.index,record);
-    const pattern=bonus?[[750,1,0]]:big?[[620,1,0]]:[[420,.78,0]];
+    const pattern=bonus?[[1200,1,0]]:big?[[1000,1,0]]:[[800,.78,0]];
     let i=0;
     function step(){if(rumbleTimers.get(gp.index)!==record)return;if(mode!=='playing'||document.hidden||!gp.connected||i>=pattern.length){stopPadRumble(gp);return;}const [duration,strength,gap]=pattern[i++];try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:strength,weakMagnitude:strength*.65})?.catch(()=>{});}catch(e){}record.timer=setTimeout(step,duration+gap);}
     step();
@@ -845,7 +845,7 @@
           return enqueue(async()=>{
             if(token!==epoch||mode!=='playing'||document.hidden)return;
             // Arm stop before sending, so a failed or slow write still gets a neutral command.
-            timer=setTimeout(()=>{if(token===epoch)reset();},Math.min(800,opt.duration));
+            timer=setTimeout(()=>{if(token===epoch)reset();},Math.min(1200,opt.duration));
             try{await send(true,opt.strongMagnitude);}catch(e){reset();}
           });
         }
