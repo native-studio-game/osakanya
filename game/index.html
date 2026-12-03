@@ -710,7 +710,7 @@
     if(!gp?.connected||!gp.vibrationActuator||mode!=='playing'||attractView==='demo'||document.hidden)return;
     const old=rumbleTimers.get(gp.index);if(old)clearTimeout(old.timer);
     const motor=gp.vibrationActuator,record={gp,motor,timer:null};rumbleTimers.set(gp.index,record);
-    const pattern=bonus?[[100,.65,65],[100,.78,65],[150,1,0]]:[[125,.65,0]];
+    const pattern=bonus?[[100,.65,65],[100,.78,65],[150,1,0]]:[[420,.78,0]];
     let i=0;
     function step(){if(rumbleTimers.get(gp.index)!==record)return;if(mode!=='playing'||document.hidden||!gp.connected||i>=pattern.length){stopPadRumble(gp);return;}const [duration,strength,gap]=pattern[i++];try{motor.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:strength,weakMagnitude:strength*.65})?.catch(()=>{});}catch(e){}record.timer=setTimeout(step,duration+gap);}
     step();
