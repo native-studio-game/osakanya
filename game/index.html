@@ -814,17 +814,22 @@
       if(gyroTrial&&d.byteLength>=48){
         let ax=0,ay=0,az=0;for(const off of [12,24,36]){ax+=d.getInt16(off,true)/3;ay+=d.getInt16(off+2,true)/3;az+=d.getInt16(off+4,true)/3;}
         const now=performance.now();
-        let angular=0;
+        let angular=0, acceleration=0;
         for(const off of [12,24,36]){
+          const x=d.getInt16(off,true),y=d.getInt16(off+2,true),z=d.getInt16(off+4,true);
+          const prev=state.prevAccel;
+          if(prev)acceleration=Math.max(acceleration,Math.hypot(x-prev[0],y-prev[1],z-prev[2]));
+          state.prevAccel=[x,y,z];
           angular=Math.max(angular,Math.hypot(d.getInt16(off+6,true),d.getInt16(off+8,true),d.getInt16(off+10,true)));
         }
-        // A short, gentle flick is enough; rearm only after motion subsides.
-        if(angular<350)state.swingReady=true;
-        // Repeated movement must work even if the wrist never fully stops between pulls.
-        if(angular>380&&(state.swingReady||now-(state.swingAt||0)>320)&&now-(state.swingAt||0)>160){
+        // Direction-independent movement: rotation OR change of acceleration.
+        const energy=Math.max(angular/350,acceleration/420);
+        const elapsed=now-(state.swingAt||0);
+        if(energy<.55)state.swingReady=true;
+        if(energy>=1&&elapsed>=160&&(state.swingReady||elapsed>=250)){
           state.swingReady=false;state.swingAt=now;state.swingCount=(state.swingCount||0)+1;
         }
-        state.angular=angular;
+        state.angular=angular;state.acceleration=acceleration;
         state.imuAt=now;
         const mag=Math.hypot(ax,ay,az);
         if(mag>2200&&mag<6500){
@@ -832,9 +837,6 @@
           const tilt=Math.asin(Math.min(1,Math.abs(ax)/mag))*180/Math.PI;
           const oldTilt=state.tilt;
           state.tilt=oldTilt==null?tilt:oldTilt*.25+tilt*.75;
-          if(state.swingBase==null||state.tilt<state.swingBase)state.swingBase=state.tilt;
-          if(state.tilt-state.swingBase>12&&now-(state.swingAt||0)>160){state.swingAt=now;state.swingCount=(state.swingCount||0)+1;state.swingBase=state.tilt;}
-          if(state.tilt<35)state.swingBase=state.tilt;
           if(state.tilt<35){state.tiltReady=true;state.tiltHeld=false;}
           else if(state.tilt>45&&state.tiltReady)state.tiltHeld=true;
           state.tiltAt=performance.now();
@@ -1056,7 +1058,7 @@
       padTestRefresh=performance.now();
       let panel=document.getElementById('padTestPanel');
       if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);const btn=document.createElement('button');btn.textContent='10秒間の通信計測を開始';btn.style.cssText='position:fixed;top:8px;right:8px;z-index:100001;padding:10px;font:14px sans-serif';btn.onclick=measureJoycons;document.body.appendChild(btn);}
-      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち')+' / 振り検知: '+(g.swingCount||0)+' / 角速度: '+Math.round(g.angular||0):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
+      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち')+' / 振り検知: '+(g.swingCount||0)+' / 角速度: '+Math.round(g.angular||0)+' / 加速度変化: '+Math.round(g.acceleration||0):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     previousInput = frames;
     return frames;
