@@ -369,7 +369,7 @@
   <p>ゲーム画面のみ・縦9:16<br>リザルト4秒後に自動停止<br>途中停止：Shift＋V</p>
 </aside>
 
-<script src="config.js?v=nekosuke-sprites-only"></script>
+<script src="config.js?v=osakanya-bgm"></script>
 <script>
 (function(){
   "use strict";
@@ -446,7 +446,7 @@
   const CLS = CFG.classes;
   const IMG = { bg: loadImg(CFG.images.background), float: loadImg(CFG.images.float) };
   const SND = {};
-  Object.keys(CFG.sounds||{}).forEach(k => { if(CFG.sounds[k]){ const a = new Audio(CFG.sounds[k]); a.preload = 'auto'; SND[k] = a; } });
+  Object.keys(CFG.sounds||{}).forEach(k => { if(k!=='bgm' && CFG.sounds[k]){ const a = new Audio(CFG.sounds[k]); a.preload = 'auto'; SND[k] = a; } });
 
   const SPECIALS = CFG.words.special.map(w => ({ text:w.text, chars:[...w.text], bonus:w.bonus, kind:w.kind, tag:w.tag }));
   const NORMALS = CFG.words.normal.map(w => {
@@ -495,9 +495,82 @@
   // file path in config.js replaces the built-in one.
   let actx = null, master = null, noiseBuf = null, bgm = null, audioResume = null;
   let pendingGuideSound = null;
+  let bgmBuffer=null, bgmLoading=null, bgmGain=null, bgmAttempted=false, bgmGeneration=0;
+  function openBgmDB(){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open('osakanya-bgm',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('audio');
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function getLocalBgm(){
+    const db=await openBgmDB();
+    try{return await new Promise((resolve,reject)=>{
+      const req=db.transaction('audio','readonly').objectStore('audio').get('song');
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });}finally{db.close();}
+  }
+  async function saveLocalBgm(file){
+    const db=await openBgmDB();
+    try{await new Promise((resolve,reject)=>{
+      const tx=db.transaction('audio','readwrite');
+      tx.objectStore('audio').put(file,'song');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+    });}finally{db.close();}
+  }
+  function playBgm(){
+    if(!actx || actx.state!=='running' || !master || !bgmBuffer || bgm) return;
+    bgmGain=actx.createGain();bgmGain.gain.value=CFG.bgmVolume??.30;
+    bgmGain.connect(master);
+    bgm=actx.createBufferSource();bgm.buffer=bgmBuffer;bgm.loop=true;
+    bgm.loopStart=0;bgm.loopEnd=bgmBuffer.duration;bgm.connect(bgmGain);bgm.start();
+  }
+  function startBgm(){
+    if(!actx || !master) return;
+    if(bgmBuffer){playBgm();return;}
+    if(bgmLoading || bgmAttempted) return;
+    bgmAttempted=true;
+    const context=actx, generation=bgmGeneration;
+    bgmLoading=(async()=>{
+      let file=null;
+      try{file=await getLocalBgm();}catch(e){}
+      let bytes;
+      if(file)bytes=await file.arrayBuffer();
+      else{
+        if(!CFG.sounds?.bgm)return;
+        const response=await fetch(CFG.sounds.bgm);
+        if(!response.ok)throw new Error('BGM file not found');
+        bytes=await response.arrayBuffer();
+      }
+      const decoded=await context.decodeAudioData(bytes);
+      if(context!==actx || generation!==bgmGeneration)return;
+      bgmBuffer=decoded;playBgm();
+    })().catch(()=>{}).finally(()=>{bgmLoading=null;});
+  }
+  // Staff-only shortcut: choose the prepared loop once; retain it on this browser.
+  addEventListener('keydown',e=>{
+    if(!e.shiftKey || e.code!=='KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey)return;
+    e.preventDefault();unlockAudio();
+    const picker=document.createElement('input');picker.type='file';picker.accept='audio/*,.mp3';
+    picker.onchange=async()=>{
+      const file=picker.files?.[0];if(!file)return;
+      try{
+        const context=actx;
+        const decoded=await context.decodeAudioData(await file.arrayBuffer());
+        if(context!==actx)return;
+        bgmGeneration++;
+        try{bgm?.stop();bgm?.disconnect();bgmGain?.disconnect();}catch(e){}
+        bgm=null;bgmGain=null;bgmBuffer=decoded;bgmAttempted=true;
+        initAudio();playBgm();
+        try{await saveLocalBgm(file);alert('BGMを設定しました。次回もこのブラウザで再生されます。');}
+        catch(e){alert('BGMを設定しました。ブラウザへの保存はできなかったため、再読み込み後は再設定してください。');}
+      }catch(e){alert('BGMを読み込めませんでした。MP3を選択してください。');}
+    };
+    picker.click();
+  });
   function initAudio(){
     if(!actx || actx.state === 'closed'){
-      actx=null; master=null; noiseBuf=null; audioResume=null;
+      actx=null; master=null; noiseBuf=null; audioResume=null; bgm=null; bgmGain=null; bgmBuffer=null; bgmAttempted=false; bgmLoading=null; bgmGeneration++;
       try{
         actx = new (window.AudioContext||window.webkitAudioContext)();
         master = actx.createGain(); master.gain.value = CFG.volume != null ? CFG.volume : 0.8; master.connect(actx.destination);
@@ -512,6 +585,7 @@
         audioResume=request;
         request.then(()=>{
           if(audioResume===request) audioResume=null;
+          if(context===actx)startBgm();
           if(context===actx && context.state==='running' && pendingGuideSound){
             const pending=pendingGuideSound; pendingGuideSound=null;
             if(attractView==='demo' && demoLesson===pending.lesson) sfx(pending.name);
@@ -519,7 +593,7 @@
         }).catch(()=>{if(audioResume===request) audioResume=null;});
       }catch(e){}
     }
-    if(CFG.sounds && CFG.sounds.bgm && !bgm){ bgm = new Audio(CFG.sounds.bgm); bgm.loop = true; bgm.volume = CFG.bgmVolume != null ? CFG.bgmVolume : .35; bgm.play().catch(()=>{ bgm = null; }); }
+    startBgm();
   }
   function unlockAudio(){
     // Retry directly inside trusted input even if an autoplay resume is still pending.
