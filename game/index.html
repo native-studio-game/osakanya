@@ -802,7 +802,9 @@
       const secret=!!(b&0x10)&&!!(b&0x20);
       // Downward stick acts as the fishing button; hysteresis avoids diagonal jitter.
       const sx=state.axes[0],sy=state.axes[1];
-      state.stickFishing=state.stickFishing?sy>.30:sy>.58&&sy>Math.abs(sx)*1.25;
+      // Joy-Con travel varies by unit; use raw displacement rather than assuming full-scale travel.
+      const down=cy-y,side=Math.abs(x-cx);
+      state.stickFishing=state.stickFishing?down>180:down>300&&down>side*1.05;
       const action=!secret&&(state.stickFishing||state.buttons.some(button=>button.pressed));
       const now=performance.now();
       if(state.last&&now-state.last>150){state.actionQueue.length=0;state.sampleHeld=false;state.sampleAxis=0;state.secretQueue=false;state.actionHeld=action;state.secret=secret;state.recoverNeutral=true;}
@@ -972,11 +974,11 @@
         }
         const secret=!stale&&(gp.secret||gp.secretQueue);gp.secretQueue=false;
         const id='pad:'+gp.index;add(id,!stale&&!secret&&gp.sampleHeld,gp.sampleAxis,null,gp,secret);
-        frames.get(id).stale=stale;
+        frames.get(id).stale=stale;frames.get(id).stickFishing=!stale&&!!gp.stickFishing;
       }else{
         const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
         const id='pad:'+gp.index;const x=gp.axes[0]||0,y=gp.axes[1]||0;
-        const stickFishing=previousInput.get(id)?.stickFishing?y>.30:y>.58&&y>Math.abs(x)*1.25;
+        const stickFishing=previousInput.get(id)?.stickFishing?y>.18:y>.30&&y>Math.abs(x)*1.05;
         const action=stickFishing||(joycon?gp.buttons.some((b,i)=>buttonDown(gp,i)):ACTION_BUTTONS.some(i=>buttonDown(gp,i)));
         add(id,!secret&&action,stickFishing?0:joycon?(Math.abs(x)>.2?x:0):axisX(gp),null,gp,secret);
         frames.get(id).stickFishing=stickFishing;
@@ -993,7 +995,7 @@
       padTestRefresh=performance.now();
       let panel=document.getElementById('padTestPanel');
       if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);const btn=document.createElement('button');btn.textContent='10秒間の通信計測を開始';btn.style.cssText='position:fixed;top:8px;right:8px;z-index:100001;padding:10px;font:14px sans-serif';btn.onclick=measureJoycons;document.body.appendChild(btn);}
-      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
+      panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     previousInput = frames;
     return frames;
