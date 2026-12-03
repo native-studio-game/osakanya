@@ -1518,7 +1518,8 @@
           if(pressed){
             // The press was detected since the previous frame. Grade it before advancing the timer.
             const elapsed = CLS[f.cls].window + BITE_REACTION_GRACE - p.biteT;
-            const grade = HOOK_GRADES.find(g => elapsed <= g.window);
+            const lateBite=elapsed>=.30;
+            const grade = lateBite?HOOK_GRADES[HOOK_GRADES.length-1]:HOOK_GRADES.find(g => elapsed <= g.window);
             p.hooked = f;
             f.hooked = true;
             f.claimedBy = null;
@@ -1535,7 +1536,7 @@
             p.dartT = 0;
             p.splashT = 0;
             // A short cast still leaves at least 60% of the line to reel in.
-            p.depth -= Math.min(grade.distance, p.depth*.4);
+            p.depth -= Math.min(lateBite?.004:grade.distance, p.depth*.4);
             f.depth = p.depth + .015;
             p.bounce = 1;
             sfx(grade.sound);
