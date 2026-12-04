@@ -697,13 +697,16 @@
   function liveRumblePad(gp){
     if(!gp)return null;
     if(gp.diag)return gp.connected?gp:null;
-    try{const live=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.index===gp.index&&p.id===gp.id&&p.connected);return live||null;}catch(e){return null;}
+    // Keep the exact input-frame actuator; some browser drivers expose different
+    // actuator objects on repeated getGamepads() calls.
+    if(gp.connected&&gp.vibrationActuator)return gp;
+    try{const live=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.index===gp.index&&p.id===gp.id&&p.connected&&p.vibrationActuator);return live||null;}catch(e){return null;}
   }
   function stopPadRumble(gp){
     if(!gp) return;
     const pending=rumbleTimers.get(gp.index);
     if(pending){clearTimeout(pending.timer);rumbleTimers.delete(gp.index);}
-    const motor=liveRumblePad(gp)?.vibrationActuator || pending?.motor;
+    const motor=pending?.motor || liveRumblePad(gp)?.vibrationActuator;
     if(!motor) return;
     try{
       if(typeof motor.reset==='function'){
@@ -1074,7 +1077,7 @@
       let panel=document.getElementById('padTestPanel');
       if(!panel){panel=document.createElement('pre');panel.id='padTestPanel';panel.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;color:#172b3b;padding:12px;max-width:96vw;white-space:pre-wrap;font:14px monospace;pointer-events:none';document.body.appendChild(panel);const btn=document.createElement('button');btn.textContent='10秒間の通信計測を開始';btn.style.cssText='position:fixed;top:8px;right:8px;z-index:100001;padding:10px;font:14px sans-serif';btn.onclick=measureJoycons;document.body.appendChild(btn);
         const test=document.createElement('div');test.id='rumbleTestButtons';test.style.cssText='position:fixed;right:8px;top:62px;z-index:100001;display:flex;flex-direction:column;gap:6px';document.body.appendChild(test);}
-      const test=$('rumbleTestButtons');const xbox=raw.filter(g=>g&&!g.diag&&g.connected&&g.vibrationActuator);const signature=xbox.map(g=>g.index+':'+g.id).join('|');if(test.dataset.sig!==signature){test.dataset.sig=signature;test.replaceChildren();for(const g of xbox){const b=document.createElement('button');b.textContent='振動テスト: #'+g.index+' ('+(assignedPadSeats.get(g.index)===1?'2P':'1P')+')';b.style.padding='10px';b.onclick=()=>{const live=liveRumblePad(g);try{live?.vibrationActuator?.playEffect('dual-rumble',{startDelay:0,duration:450,strongMagnitude:.75,weakMagnitude:.45})?.catch(()=>{});}catch(e){}};test.appendChild(b);}}
+      const test=$('rumbleTestButtons');const xbox=raw.filter(g=>g&&!g.diag&&g.connected&&g.vibrationActuator);const signature=xbox.map(g=>g.index+':'+g.id).join('|');if(test.dataset.sig!==signature){test.dataset.sig=signature;test.replaceChildren();for(const g of xbox){const b=document.createElement('button');b.textContent='振動テスト: #'+g.index+' ('+(assignedPadSeats.get(g.index)===1?'2P':'1P')+')';b.style.padding='10px';b.onclick=async()=>{const live=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.index===g.index&&p.id===g.id&&p.connected);const motor=live?.vibrationActuator;try{if(!motor)throw Error('振動機能なし');const result=await motor.playEffect('dual-rumble',{startDelay:0,duration:450,strongMagnitude:.75,weakMagnitude:.45});b.textContent='振動 #'+g.index+'：'+String(result??'送信済み');}catch(e){b.textContent='振動 #'+g.index+'：'+e.message;}};test.appendChild(b);}}
       panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち')+' / 振り検知: '+(g.swingCount||0)+' / 角速度: '+Math.round(g.angular||0)+' / 加速度変化: '+Math.round(g.acceleration||0):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     previousInput = frames;
