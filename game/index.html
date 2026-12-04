@@ -1647,9 +1647,8 @@
           } else {
             p.tugElapsed += dt;
             p.pull = Math.max(0, p.pull - dt);
-            // Releasing keeps the same resistance as holding until the next press.
-            const braced = held || p.tugReady;
-            p.depth = Math.min(1, p.depth + (fi.pull||.12) * (braced ? .3 : 1) * dt);
+            // During a tug the fish resists without taking line back offshore.
+            // A timed pull still rewards the player with an extra reel-in.
           }
           if(p.pull <= 0) p.fightCD = rand(every[0], every[1]);
         } else {
