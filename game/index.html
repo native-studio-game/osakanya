@@ -1480,9 +1480,7 @@
     const pressed = (held && input.pressed)||swing;
     p.walk = 0;
     if(p.joinProgress < 1){
-      p.joinProgress = Math.min(1, p.joinProgress + dt/JOIN_SECONDS);
-      p.x = p.entryX + (p.joinX - p.entryX) * p.joinProgress;
-      p.walk = p.joinProgress < 1 ? p.facing : 0;
+      advanceEntrance(p,dt);
       // The action that joins the round never casts a line.
       if(input.held) p.awaitNeutral = true;
       return;
@@ -2378,6 +2376,7 @@
     if(mode==='playing'||mode==='countdown'){
       ctx.save();
       for(const {p,pose} of rigs){
+        if(p.joinProgress<1)continue;
         const bw=W*.082,bh=W*.046,x=clamp(pose.bx,bw/2,W-bw/2),y=pose.by-pose.size*1.02;
         const overlap=rigs.some(other=>other.p!==p&&Math.abs(other.pose.bx-pose.bx)<bw*1.2);
         const yy=y-(overlap?p.i*bh*1.25:0);
@@ -2470,8 +2469,7 @@
       if(other&&Math.abs(other.x-x)<.16)x=other.x>.5?.27:.73;
       resetPlayer(seat, x);
       seat.active = true;
-      seat.joinProgress = 1;
-      seat.facing = fromRight ? -1 : 1;
+      beginEntrance(seat,x);
       bindInput(seat, input);
     }
   }
@@ -2759,9 +2757,22 @@
     if(mode!=='title')return;
     startCountdown(input);
   }
-  function layoutCountdownSeats(){
+  function beginEntrance(p,x){
+    p.entryX=p.i===0?.99:.01;p.x=p.entryX;p.joinX=x;p.joinProgress=0;
+    p.facing=p.i===0?-1:1;p.walk=p.facing;
+  }
+  function advanceEntrance(p,dt){
+    p.joinProgress=Math.min(1,p.joinProgress+dt/JOIN_SECONDS);
+    p.x=p.entryX+(p.joinX-p.entryX)*p.joinProgress;
+    p.walk=p.joinProgress<1?p.facing:0;
+  }
+  function layoutCountdownSeats(dt=0){
     const seats=P.filter(p=>p.active&&p.source);
-    for(const p of seats){const x=seats.length===1?.5:p.i===0?.70:.30;p.x=x;p.joinX=x;p.entryX=x;p.joinProgress=1;}
+    for(const p of seats){
+      const x=seats.length===1?.5:p.i===0?.70:.30;
+      if(p.joinProgress<1){p.joinX=x;advanceEntrance(p,dt);}
+      else {p.x=x;p.joinX=x;p.entryX=x;p.walk=0;}
+    }
   }
   function startCountdown(input = { id:'local:0' }){
     if(mode === 'countdown' || mode === 'playing' || mode === 'finishing') return;
@@ -2782,7 +2793,8 @@
     $('resultScreen').classList.add('hidden');
     $('countdownScreen').classList.remove('hidden');
     mode = 'countdown';
-    layoutCountdownSeats();
+    const joining=P.filter(p=>p.active&&p.source);
+    for(const p of joining)beginEntrance(p,joining.length===1?.5:p.i===0?.70:.30);
     const seq = ['3','2','1','スタート！'];
     let i = 0;
     $('countNum').textContent = seq[0];
@@ -2898,7 +2910,7 @@
       if(!activeBanner && !bq.length){sfx('end');endGame();}
     } else if(mode === 'countdown'){
       joinPressed(inputs);
-      layoutCountdownSeats();
+      layoutCountdownSeats(dt);
     } else {
       if(mode === 'title'){
         rHold = keys.KeyR ? rHold + dt : 0;
