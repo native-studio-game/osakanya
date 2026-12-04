@@ -499,7 +499,7 @@
   $('tRibbon').innerHTML = 'イオンモール須坂 <span class="highlight">限定</span>イベント！';
   $('tTitle1').textContent = T.title1;
   $('tTitle2').textContent = 'ことばつりゲーム';
-  $('tCatch').innerHTML = 'スティックだけでも遊べる！<br><b>はじめてでも楽しめる釣り体験</b>';
+  $('tCatch').innerHTML = 'スティックとボタンだけ！<br><b>はじめてでも楽しめる釣り体験</b>';
   const startLabel = $('startLabel');
   const startText = T.start.replace('ボタンを おして', 'ボタンをおして');
   const wrapAt = startText.lastIndexOf(' ');
@@ -814,7 +814,7 @@
       const sx=state.axes[0],sy=state.axes[1];
       // Joy-Con travel varies by unit; use raw displacement rather than assuming full-scale travel.
       const down=cy-y,side=Math.abs(x-cx);
-      state.stickFishing=state.stickFishing?down>180:down>300&&down>side*1.05;
+      state.stickFishing=false; // Reserved for future stick-fishing experiments.
       if(gyroTrial&&d.byteLength>=48){
         let ax=0,ay=0,az=0;for(const off of [12,24,36]){ax+=d.getInt16(off,true)/3;ay+=d.getInt16(off+2,true)/3;az+=d.getInt16(off+4,true)/3;}
         const now=performance.now();
@@ -846,7 +846,7 @@
           state.tiltAt=performance.now();
         }
       }
-      const action=!secret&&(state.stickFishing||state.buttons.some(button=>button.pressed));
+      const action=!secret&&state.buttons.some((button,i)=>i<6&&button.pressed);
       const now=performance.now();
       if(state.last&&now-state.last>150){state.actionQueue.length=0;state.sampleHeld=false;state.sampleAxis=0;state.secretQueue=false;state.actionHeld=action;state.secret=secret;state.recoverNeutral=true;}
       if(state.recoverNeutral){if(!action&&!secret){state.recoverNeutral=false;state.actionHeld=false;} }
@@ -1044,8 +1044,8 @@
       }else{
         const secret=joycon?!!gp.secret:buttonDown(gp,4)&&buttonDown(gp,5);
         const id='pad:'+gp.index;const x=gp.axes[0]||0,y=gp.axes[1]||0;
-        const stickFishing=previousInput.get(id)?.stickFishing?y>.18:y>.30&&y>Math.abs(x)*1.05;
-        const action=stickFishing||(joycon?gp.buttons.some((b,i)=>buttonDown(gp,i)):ACTION_BUTTONS.some(i=>buttonDown(gp,i)));
+        const stickFishing=false;
+        const action=ACTION_BUTTONS.some(i=>buttonDown(gp,i));
         add(id,!secret&&action,stickFishing?0:joycon?(Math.abs(x)>.2?x:0):axisX(gp),null,gp,secret);
         frames.get(id).stickFishing=stickFishing;
       }
@@ -2658,9 +2658,9 @@
       sfx(lesson===6?'demoFinale':'demoGuide');
       const lessons=[
         ['スティックで移動',['左右にたおして移動！'],3],
-        ['ためて なげる！',['スティックを下にたおしてためる','はなすとウキをなげるよ！','ボタンの長押しでもOK！'],4],
-        ['！が出たら ひこう！',['すばやくスティックを下へ！','ボタンを押してもOK！'],3.5],
-        ['グイグイ！で ひこう！',['下にたおしたままで巻き上げ','グイグイ！で一度はなして','タイミングよくもう一度下へ！'],4.5],
+        ['ためて なげる！',['ボタンを長押ししてためる','はなすとウキをなげるよ！'],4],
+        ['！が出たら ひこう！',['すばやくボタンを押そう！'],3.5],
+        ['グイグイ！で ひこう！',['ボタンを長押しして巻き上げ','グイグイ！で一度はなして','タイミングよくもう一度押す！'],4.5],
         ['⑤ 得点',['お魚を釣ると','得点がもらえるよ！'],4],
         ['⑥ ことばボーナス',['言葉が完成すると','さらにボーナス！'],4],
         ['言葉をつなげて得点しよう！',['お魚をたくさん釣って'],5]
