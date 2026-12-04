@@ -415,7 +415,9 @@
   const rand = (a,b) => a + Math.random()*(b-a);
 
   // ================= stage / canvas =================
-  const canvas = $('game'), ctx = canvas.getContext('2d'), stageEl = $('stage');
+  const canvas = $('game'), stageEl = $('stage');
+  let ctx=canvas.getContext('2d');
+  let renderRevision=0;
   const ASPECT = 9/16; // 43" signage mounted portrait
   const displayParams = new URLSearchParams(location.search);
   const displayMode = displayParams.get('mode') === 'signage' || (!displayParams.has('mode') && displayParams.get('rotate') === 'right') ? 'signage' : 'portrait';
@@ -443,7 +445,9 @@
     const h = w/ASPECT;
     Object.assign(stageEl.style, { width:w+'px', height:h+'px', left:((ww-w)/2)+'px', top:((wh-h)/2)+'px' });
     stageEl.style.setProperty('--u', (w/100)+'px');
-    const dpr = Math.min(reelCaptureMode || new URLSearchParams(location.search).get('light')==='1' ? 1 : 2, window.devicePixelRatio || 1);
+    const quality=new URLSearchParams(location.search).get('quality')==='high';
+    const dpr=Math.min(quality&&!reelCaptureMode?2:1,window.devicePixelRatio||1);
+    renderRevision++;
     canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     W = w; H = h;
@@ -1776,7 +1780,19 @@
     waveStroke([-1.74,.07,-.55,.14,.62,.12,1.75,.07], '#deebe0', .05);
     ctx.restore();
   }
+  const worldCache=document.createElement('canvas');
+  let worldRevision=-1,worldAt=-Infinity,worldImage=null;
   function drawWorld(now){
+    const image=ready(IMG.bg)?IMG.bg:null;
+    if(image){ctx.drawImage(image,0,0,W,H);return;}
+    if(worldRevision!==renderRevision||worldImage!==image||now-worldAt>=50||now<worldAt){
+      if(worldRevision!==renderRevision){worldCache.width=canvas.width;worldCache.height=canvas.height;}
+      const main=ctx;ctx=worldCache.getContext('2d');
+      try{ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);drawWorldArt(now);worldRevision=renderRevision;worldAt=now;worldImage=image;}finally{ctx=main;}
+    }
+    ctx.drawImage(worldCache,0,0,W,H);
+  }
+  function drawWorldArt(now){
     const hy = H*HORIZON;
     if(ready(IMG.bg)){ ctx.drawImage(IMG.bg, 0, 0, W, H); return; }
     let g = ctx.createLinearGradient(0,0,0,hy+1);
@@ -1820,7 +1836,17 @@
   const deckPath = new Path2D('M 0 .789 Q .23 .804 .50 .799 Q .76 .804 1 .789 L 1 1 L 0 1 Z');
   const deckRail = new Path2D('M 0 .758 Q .5 .788 1 .758 L 1 .807 Q .5 .831 0 .807 Z');
   const deckRailInset = new Path2D('M 0 .77 Q .5 .799 1 .77 L 1 .794 Q .5 .819 0 .794 Z');
+  const deckCache=document.createElement('canvas');
+  let deckRevision=-1;
   function drawDeck(){
+    if(deckRevision!==renderRevision){
+      deckCache.width=canvas.width;deckCache.height=Math.ceil(canvas.height*.28);
+      const main=ctx;ctx=deckCache.getContext('2d');
+      try{ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,-(canvas.height-deckCache.height));drawDeckArt();deckRevision=renderRevision;}finally{ctx=main;}
+    }
+    ctx.drawImage(deckCache,0,H*(1-deckCache.height/canvas.height),W,H*deckCache.height/canvas.height);
+  }
+  function drawDeckArt(){
     ctx.save();
     ctx.scale(W, H);
     const floor = ctx.createLinearGradient(0,.8,0,1);
@@ -2331,8 +2357,8 @@
       if((mode==='playing'||mode==='finishing') && activeBanner.type==='catch'){
         const hud=$('hud');
         // Keep the catch notification just below the complete HUD, including collected letters.
-        const top=hud.offsetTop+hud.offsetHeight+stageEl.clientWidth*.025;
-        bannerEl.style.setProperty('--catch-top',top+'px');
+        const top=hud.offsetTop+hud.offsetHeight+W*.025;
+        const val=top+'px';if(bannerEl.style.getPropertyValue('--catch-top')!==val)bannerEl.style.setProperty('--catch-top',val);
       }else bannerEl.style.removeProperty('--catch-top');
       bannerEl.style.visibility = mode!=='finishing' && high && low ? 'hidden' : '';
     }
@@ -2834,6 +2860,7 @@
 
   const perfMode=new URLSearchParams(location.search).get('perf')==='1';
   let perfPanel=null, perfSamples=[], perfLast=0;
+  let frozenDrawKey='',frozenDrawAt=-Infinity;
   if(perfMode){perfPanel=document.createElement('pre');perfPanel.style.cssText='position:fixed;left:8px;bottom:8px;z-index:100005;background:#142731e8;color:white;padding:8px;font:12px monospace;pointer-events:none;margin:0';document.body.appendChild(perfPanel);}
   function loop(ts){
     const perfStart=perfMode?performance.now():0;
@@ -2892,7 +2919,10 @@
     }
     if(!(mode==='title' && attractView==='demo' && demoPause>0)){ updateFish(dt); updateParts(dt); updatePops(dt); }
     const perfDraw=perfMode?performance.now():0;
-    draw(demoFrozenAt ?? ts);
+    const frozen=mode==='title'&&attractView==='demo'&&demoPause>0;
+    const frozenKey=frozen?renderRevision+':'+demoLesson+':'+demoFrozenAt:'';
+    if(!frozen||frozenKey!==frozenDrawKey||ts-frozenDrawAt>500){draw(demoFrozenAt ?? ts);frozenDrawAt=ts;}
+    frozenDrawKey=frozenKey;
     if(perfMode){const end=performance.now();perfSamples.push([frameInterval,perfInput-perfStart,perfDraw-perfInput,end-perfDraw]);if(perfSamples.length>180)perfSamples.shift();if(ts-perfLast>=1000){perfLast=ts;const n=perfSamples.length,mean=i=>perfSamples.reduce((a,v)=>a+v[i],0)/n,p95=perfSamples.map(v=>v[0]).sort((a,b)=>a-b)[Math.floor((n-1)*.95)];perfPanel.textContent=mode+' / '+attractView+'\nFPS '+(1000/Math.max(1,mean(0))).toFixed(1)+' / p95 '+p95.toFixed(1)+'ms\n入力 '+mean(1).toFixed(2)+'ms / 更新 '+mean(2).toFixed(2)+'ms\n描画JS '+mean(3).toFixed(2)+'ms\nCanvas '+canvas.width+'×'+canvas.height+'\n魚 '+fishes.length+' / 演出 '+parts.length+' / Joy-Con '+hidJoycons.size;}}
     requestAnimationFrame(loop);
   }
