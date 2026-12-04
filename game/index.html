@@ -780,6 +780,7 @@
   addEventListener('keyup', e => { keys[e.code] = false; });
   // Native WebHID for original Joy-Con L/R; normal Gamepad API remains independent.
   const gyroTrial=new URLSearchParams(location.search).get('gyro')==='1';
+  const sidewaysJoy=new URLSearchParams(location.search).get('joy')==='sideways';
   const hidJoycons=new Map();let hidIndex=1000,hidStatus='';
   const hidDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   let hidAttachQueue=Promise.resolve();
@@ -803,7 +804,10 @@
       const x=d.getUint8(off)|((d.getUint8(off+1)&15)<<8),y=(d.getUint8(off+1)>>4)|(d.getUint8(off+2)<<4);
       if(cx===null){cx=x>1200&&x<2900?x:2048;cy=y>1200&&y<2900?y:2048;}
       Object.assign(state.diag,{rawX:x,rawY:y,cx,cy,bits:b});
-      state.axes[0]=norm(x,cx);state.axes[1]=-norm(y,cy);
+      const nx=norm(x,cx),ny=-norm(y,cy);
+      // SL/SR face upwards in the standard single Joy-Con horizontal grip.
+      state.axes[0]=sidewaysJoy?(left?-ny:ny):nx;
+      state.axes[1]=sidewaysJoy?(left?nx:-nx):ny;
       for(let i=0;i<16;i++)set(i,false);
       for(let i=0;i<4;i++)set(i,b&(1<<i));
       set(4,b&0x10);set(5,b&0x20);
@@ -987,7 +991,7 @@
     for(let i=0;i<2;i++)if(!seats[i])seats[i]=rest.shift()||null;
     assignedPadSeats=new Map(seats.flatMap((g,i)=>g?[[g.index,i]]:[]));
     const sig=seats.map(g=>g?g.index+':'+g.id:'-').join('|');if(sig===titlePadSignature)return;titlePadSignature=sig;
-    const joy=(left)=>'<svg viewBox="0 0 32 40" aria-hidden="true"><rect x="8" y="2" width="16" height="36" rx="7" fill="currentColor"/><circle cx="16" cy="'+(left?12:27)+'" r="4" fill="#fff9ed"/>'+[[-3,0],[3,0],[0,-3],[0,3]].map(([x,y])=>'<circle cx="'+(16+x)+'" cy="'+((left?27:12)+y)+'" r="1.6" fill="#fff9ed"/>').join('')+'</svg>';
+    const joy=(left)=>sidewaysJoy?'<svg viewBox="0 0 40 32" aria-hidden="true"><g transform="translate(20 16) rotate('+(left?-90:90)+') translate(-16 -20)"><rect x="8" y="2" width="16" height="36" rx="7" fill="currentColor"/><circle cx="16" cy="'+(left?12:27)+'" r="4" fill="#fff9ed"/>'+[[-3,0],[3,0],[0,-3],[0,3]].map(([x,y])=>'<circle cx="'+(16+x)+'" cy="'+((left?27:12)+y)+'" r="1.6" fill="#fff9ed"/>').join('')+'</g></svg>':'<svg viewBox="0 0 32 40" aria-hidden="true"><rect x="8" y="2" width="16" height="36" rx="7" fill="currentColor"/><circle cx="16" cy="'+(left?12:27)+'" r="4" fill="#fff9ed"/>'+[[-3,0],[3,0],[0,-3],[0,3]].map(([x,y])=>'<circle cx="'+(16+x)+'" cy="'+((left?27:12)+y)+'" r="1.6" fill="#fff9ed"/>').join('')+'</svg>';
     const pad='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 11h16q6 0 8 8l2 10q1 6-5 5l-8-7H15l-8 7q-6 1-5-5l2-10q2-8 8-8Z" fill="currentColor"/><path d="M12 15v10m-5-5h10" stroke="#fff9ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="29" cy="17" r="2" fill="#fff9ed"/><circle cx="33" cy="21" r="2" fill="#fff9ed"/><circle cx="25" cy="21" r="2" fill="#fff9ed"/></svg>';
     $('titlePadCount').innerHTML=[1,0].map(i=>{const gp=seats[i],jc=gp&&(gp.diag||/joy.?con|057e.*200[67]/i.test(gp.id));return '<span class="titlePad'+(gp?'':' off')+'" style="--pc:'+(i===0?'#dc4545':'#267dcc')+'" aria-label="'+(i+1)+'P '+(gp?(jc?'Joy-Con':'コントローラー')+' 接続済み':'未接続')+'">'+(jc?joy(preferredSeat({gp})===1):pad)+'<b>'+(i+1)+'P</b></span>';}).join('');
   }
