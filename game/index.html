@@ -443,7 +443,7 @@
     const h = w/ASPECT;
     Object.assign(stageEl.style, { width:w+'px', height:h+'px', left:((ww-w)/2)+'px', top:((wh-h)/2)+'px' });
     stageEl.style.setProperty('--u', (w/100)+'px');
-    const dpr = Math.min(reelCaptureMode ? 1 : 2, window.devicePixelRatio || 1);
+    const dpr = Math.min(reelCaptureMode || new URLSearchParams(location.search).get('light')==='1' ? 1 : 2, window.devicePixelRatio || 1);
     canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     W = w; H = h;
@@ -2832,11 +2832,17 @@
     if(reelCaptureMode) reelResultReached();
   }
 
+  const perfMode=new URLSearchParams(location.search).get('perf')==='1';
+  let perfPanel=null, perfSamples=[], perfLast=0;
+  if(perfMode){perfPanel=document.createElement('pre');perfPanel.style.cssText='position:fixed;left:8px;bottom:8px;z-index:100005;background:#142731e8;color:white;padding:8px;font:12px monospace;pointer-events:none;margin:0';document.body.appendChild(perfPanel);}
   function loop(ts){
+    const perfStart=perfMode?performance.now():0;
     if(lastTs === null) lastTs = ts;
+    const frameInterval=ts-lastTs;
     const dt = Math.min(.05, (ts - lastTs)/1000);
     lastTs = ts;
     const inputs = readInputs();
+    const perfInput=perfMode?performance.now():0;
     if(keys.Escape){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
 
     if(mode === 'playing'){
@@ -2885,7 +2891,9 @@
       }
     }
     if(!(mode==='title' && attractView==='demo' && demoPause>0)){ updateFish(dt); updateParts(dt); updatePops(dt); }
+    const perfDraw=perfMode?performance.now():0;
     draw(demoFrozenAt ?? ts);
+    if(perfMode){const end=performance.now();perfSamples.push([frameInterval,perfInput-perfStart,perfDraw-perfInput,end-perfDraw]);if(perfSamples.length>180)perfSamples.shift();if(ts-perfLast>=1000){perfLast=ts;const n=perfSamples.length,mean=i=>perfSamples.reduce((a,v)=>a+v[i],0)/n,p95=perfSamples.map(v=>v[0]).sort((a,b)=>a-b)[Math.floor((n-1)*.95)];perfPanel.textContent=mode+' / '+attractView+'\nFPS '+(1000/Math.max(1,mean(0))).toFixed(1)+' / p95 '+p95.toFixed(1)+'ms\n入力 '+mean(1).toFixed(2)+'ms / 更新 '+mean(2).toFixed(2)+'ms\n描画JS '+mean(3).toFixed(2)+'ms\nCanvas '+canvas.width+'×'+canvas.height+'\n魚 '+fishes.length+' / 演出 '+parts.length+' / Joy-Con '+hidJoycons.size;}}
     requestAnimationFrame(loop);
   }
 
