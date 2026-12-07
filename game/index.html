@@ -227,10 +227,10 @@
   #stage.mobilePlaying #hud{transform-origin:top center;}
   .mobileLane{flex:1;min-width:0;position:relative;display:flex;justify-content:center;align-items:flex-start;pointer-events:none;}
   .mobileMove{display:none;}
-  #mobileControls .mobileFish{position:relative;flex:none;width:clamp(44px,calc(var(--u)*16),90px);max-width:68%;height:auto;aspect-ratio:1;border-radius:50%;border:3px solid #fff6db;background:var(--pc);color:white;font-weight:900;font-size:calc(var(--u)*3.7);line-height:1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;box-sizing:border-box;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #163f5680;transform:translate(var(--stick-x,0px),var(--pull,0px));}
+  #mobileControls .mobileFish{position:relative;flex:none;width:clamp(50px,calc(var(--u)*18),102px);max-width:68%;height:auto;aspect-ratio:1;border-radius:50%;border:3px solid #fff6db;background:var(--pc);color:white;font-weight:900;font-size:calc(var(--u)*3.7);line-height:1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;box-sizing:border-box;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #163f5680;transform:translate(var(--stick-x,0px),var(--pull,0px));}
   #mobileLane1 .mobileFish{margin-left:22%;}
   #mobileLane0 .mobileFish{margin-right:22%;}
-  #mobileControls.solo .mobileFish{margin:0;width:clamp(48px,calc(var(--u)*17),96px);max-width:40%;}
+  #mobileControls.solo .mobileFish{margin:0;width:clamp(54px,calc(var(--u)*19),108px);max-width:40%;}
   .mobileFish .fishHint,.mobileFish .fishSeat{font-size:.68em;opacity:.95;}
   .mobileFish>*{pointer-events:none;}
   .mobileFish .fishLabel{font-size:2.15em;line-height:1;white-space:nowrap;}
@@ -2305,10 +2305,10 @@
   function drawRig(p, pose, now){
     // Never substitute the obsolete procedural body for Nekosuke.
     if(p.i===1 && !pose.sprite) return;
-    if(mode==='playing'||mode==='countdown'){ctx.save();ctx.beginPath();ctx.ellipse(pose.bx,H*.91,pose.size*.34,pose.size*.085,0,0,Math.PI*2);ctx.fillStyle=p.color+'55';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=W*.012;ctx.stroke();ctx.strokeStyle=p.color;ctx.lineWidth=W*.007;ctx.stroke();ctx.restore();}
+    if(mode==='playing'||mode==='countdown'){ctx.save();ctx.beginPath();ctx.ellipse(pose.bx,H*(mobileSeats?.865:.91),pose.size*.34,pose.size*.085,0,0,Math.PI*2);ctx.fillStyle=p.color+'55';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=W*.012;ctx.stroke();ctx.strokeStyle=p.color;ctx.lineWidth=W*.007;ctx.stroke();ctx.restore();}
     const { bx, by, side, size, handX, handY, angle, tipX, tipY, lowerGrip } = pose;
     const colors = catColors[p.i] || catColors[0];
-    ctx.fillStyle = 'rgba(60,34,24,.25)'; ctx.beginPath(); ctx.ellipse(bx,H*.91,size*(.29-pose.jump*.07),size*.062,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(60,34,24,.25)'; ctx.beginPath(); ctx.ellipse(bx,H*(mobileSeats&&(mode==='playing'||mode==='countdown'||mode==='finishing')?.865:.91),size*(.29-pose.jump*.07),size*.062,0,0,Math.PI*2); ctx.fill();
     if(p.st === 'reel' && p.pull > 0 && p.holding){
       ctx.save();
       ctx.globalAlpha = .45 + .25*Math.sin(now/60);
