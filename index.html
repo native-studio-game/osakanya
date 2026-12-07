@@ -3,8 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>おさかにゃ｜目指すは、島いちばんのねこ漁師！ - Native Studio</title>
-<meta name="description" content="ねこたちの急成長わらしべ釣りバトル『おさかにゃ』公式サイト。2〜4人・約15分・8歳〜。Native Studioオンラインストアにて好評発売中！" />
+<title>おさかにゃ｜ねこたちの釣りカードゲーム - Native Studio</title>
+<meta name="description" content="『おさかにゃ』は、ねこの仲間や道具を集め、小さな魚から伝説の大物を狙う釣りカードゲーム。2〜4人・約15分・8歳以上。公式サイトで遊び方、ねこたち、購入先を紹介します。">
+<link rel="canonical" href="https://native-studio-game.github.io/osakanya/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://native-studio-game.github.io/osakanya/">
+<meta property="og:title" content="おさかにゃ｜ねこたちの釣りカードゲーム">
+<meta property="og:description" content="小さなお魚から、伝説の大物まで。ねこの仲間や道具を集めて、島いちばんのねこ漁師を目指そう！">
+<meta property="og:image" content="https://native-studio-game.github.io/osakanya/assets/package-components.png">
+<meta property="og:image:alt" content="おさかにゃのパッケージとカード">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -295,6 +304,20 @@ section{position:relative;}
 .m-box .lbl{font-size:12px;font-weight:900;color:rgba(74,53,37,.6);display:block;}
 .m-box p{margin:2px 0 0;font-size:14px;font-weight:800;line-height:1.6;}
 .m-box .div{border-top:1px solid var(--sandWarm);margin-top:12px;padding-top:12px;}
+.hero-actions,.share-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;}
+.hero-actions .btn{white-space:normal;}
+.lp-text-link{display:inline-flex;align-items:center;min-height:44px;color:var(--seaAbyss);font-weight:900;text-underline-offset:.23em;}
+#features,#characters,#product{scroll-margin-top:90px;}
+.lp-choices{display:flex;justify-content:center;margin:18px 0 0;}
+.lp-share{margin:30px auto 0;padding:18px;background:var(--paper);border-radius:24px;}
+.lp-share h3{margin:0 0 4px;font-size:1.12rem;}
+.lp-share p{margin:0 0 10px;}
+.lp-share button{font:inherit;color:var(--seaAbyss);background:white;border:2px solid var(--seaAbyss);padding:8px 16px;border-radius:999px;min-height:44px;cursor:pointer;}
+.lp-share button[hidden],.lp-share input[hidden]{display:none;}
+.lp-share input{display:block;width:min(100%,38rem);font:inherit;margin:10px auto 0;padding:8px;border:1px solid var(--seaAbyss);border-radius:8px;}
+.lp-share [role="status"]:not(:empty){margin-top:8px;}
+@media(max-width:480px){.hero-actions{gap:4px 14px;}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
 </style>
 </head>
 <body>
@@ -312,7 +335,7 @@ section{position:relative;}
       <a href="#characters">ねこたち</a>
       <a href="#product">商品情報</a>
     </nav>
-    <a class="btn btn-sm" href="https://native-studio.square.site/" target="_blank" rel="noopener">ストアで購入 ▶</a>
+    <a class="btn btn-sm" href="#product">商品・購入先 ▶</a>
   </div>
 </header>
 
@@ -337,7 +360,7 @@ section{position:relative;}
   <div class="bubble" style="width:16px;height:16px;right:28%;bottom:30px;--dur:9s;--delay:2.2s"></div>
 
   <div class="wrap center" style="position:relative;z-index:10;">
-    <div class="hero-badge animate-float">🎣 ねこたちの急成長わらしべ釣りバトル 🐟</div>
+    <div class="hero-badge animate-float">🎣 ねこたちの釣りカードゲーム 🐟</div>
     <img class="hero-logo animate-bob" src="assets/title.png" alt="おさかにゃ ロゴ">
     <h1 class="hero-catch">目指すは、島いちばんのねこ漁師！</h1>
 
@@ -345,7 +368,7 @@ section{position:relative;}
       <div class="frame"><img src="assets/hero-illustration.png" alt="おさかにゃ メインビジュアル"></div>
     </div>
 
-    <p class="hero-subcatch">さあ、一緒に大海原へ出発しよう！</p>
+    <p class="hero-subcatch">小さなお魚から、伝説の大物まで。<br>ねこの仲間と、にぎやかな釣り勝負！</p>
 
     <div class="pills">
       <div class="pill"><span class="em">👥</span>2〜4人</div>
@@ -353,36 +376,13 @@ section{position:relative;}
       <div class="pill"><span class="em">🎂</span>8歳〜</div>
     </div>
 
-    <a class="btn btn-lg" href="https://native-studio.square.site/" target="_blank" rel="noopener">
-      オンラインストアで購入する <span class="arrow">▶</span></a>
-    <p class="hero-cta-note">※ Native Studio 公式オンラインストアへ移動します</p>
+    <div class="hero-actions">
+      <a class="btn btn-lg" href="#features">どんなゲーム？ <span class="arrow" aria-hidden="true">↓</span></a>
+      <a class="lp-text-link" href="#product">商品・購入先を見る</a>
+    </div>
   </div>
 
   <div class="wave" style="bottom:0;"><svg viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0,45 C320,95 480,0 720,45 C960,90 1180,10 1440,50 L1440,90 L0,90 Z" fill="#FFFDF7"/></svg></div>
-</section>
-
-<!-- ===== STORY ===== -->
-<section class="story" id="story">
-  <div class="wrap" style="max-width:760px;">
-    <div class="center" style="margin-bottom:30px;">
-      <span class="eyebrow" style="background:rgba(255,212,59,.3);color:var(--cocoa);">📖 STORY</span>
-      <h2 class="sec-title" style="color:var(--seaDeep);">おさかにゃ の せかい</h2>
-    </div>
-    <div style="max-width:320px;margin:0 auto 28px;">
-      <img src="assets/hero-illustration-solo.png" alt="一人で釣りをするねこ" style="width:100%;border-radius:28px;box-shadow:0 10px 25px -5px rgba(11,132,184,.2),0 4px 10px -2px rgba(11,132,184,.1);">
-    </div>
-    <div class="story-card">
-      <span class="corner c-tl animate-wiggle">🏝️</span>
-      <span class="corner c-br animate-float">🐟</span>
-      <p class="title">ー ここは海にぽっかり浮かぶ小さな島 ー</p>
-      <p>しおの香りにさそわれて、今日も海にはねこたちが集まります。</p>
-      <p>目指すは、まだ誰も出会ったことのない、とびきり大きなお魚。</p>
-      <p>「1番の<span class="mark">おさかにゃ釣り</span>は誰か決めるにゃ」</p>
-      <p>そのひと言から、ねこたちのにぎやかな釣り勝負がはじまりました。</p>
-      <p>あなたは1匹のねことなり、この勝負に参加することになります。</p>
-      <p class="mid" style="font-size:19px;font-weight:900;">果たしてあなたは<span class="ul-sea">伝説の大物</span>を釣り、島いちばんのねこ漁師になることはできるでしょうか？ 🐱</p>
-    </div>
-  </div>
 </section>
 
 <!-- ===== FEATURES ===== -->
@@ -391,17 +391,18 @@ section{position:relative;}
   <div class="wrap">
     <div class="center" style="margin-bottom:12px;">
       <span class="eyebrow" style="background:#fff;color:var(--seaDeep);box-shadow:0 2px 6px rgba(0,0,0,.05);">✨ GAME POINTS</span>
-      <h2 class="sec-title" style="color:var(--seaDeep);">こんなゲームです</h2>
-      <p class="sec-sub">ルールはカンタンなのに、エサの使い方ひとつで展開が変わる</p>
+      <h2 class="sec-title" style="color:var(--seaDeep);">小さなお魚から、大物へ！</h2>
+      <p class="sec-sub">釣った魚を得点にする？ 放流して、次の釣りに使うエサを集める？</p>
     </div>
     <div class="feat-grid">
-      <div class="feat b1"><div class="ic">🐟</div><span class="no">POINT 01</span>
-        <h3>わらしべで急成長</h3><p>小さな魚から釣りはじめて、エサを集めたりねこの仲間や道具を手に入れたりしながら、どんどん大きな獲物が狙えるように――「わらしべ」式にぐんぐん急成長！</p></div>
-      <div class="feat b2"><div class="ic">🏆</div><span class="no">POINT 02</span>
-        <h3>伝説の大物を狙え</h3><p>エサを貯めて、ここぞという時に一気に大物をゲット。コツコツ派も一発逆転派も、それぞれのやり方で島いちばんを目指せます。</p></div>
-      <div class="feat b3"><div class="ic">🐱</div><span class="no">POINT 03</span>
-        <h3>かわいいねこたち</h3><p>釣りを始めたばかりのにゃんたから、伝説の釣りマスター・たつじんまで。個性ゆたかな10匹から、お気に入りのねこを見つけよう！</p></div>
+      <div class="feat b1"><div class="ic">🐟</div><span class="no">STEP 01</span>
+        <h3>まずは小さな魚を釣る</h3><p>釣った魚は得点に。放流してエサを手に入れれば、次の釣りに使えます。</p></div>
+      <div class="feat b2"><div class="ic">🐱</div><span class="no">STEP 02</span>
+        <h3>仲間や道具を集める</h3><p>ねこの仲間や道具を集めると、はじめは届かなかった大きな魚も狙えるように。</p></div>
+      <div class="feat b3"><div class="ic">🏆</div><span class="no">STEP 03</span>
+        <h3>伝説の大物に挑戦！</h3><p>得点をコツコツ重ねるか、エサを貯めて一気に大物を狙うか。自分の作戦で島いちばんを目指そう。</p></div>
     </div>
+    <div class="lp-choices"><a class="lp-text-link" href="#characters">ねこ漁師たちに会いにいく ↓</a></div>
     <div class="gallery">
       <h3>📸 プレイ風景 ＆ コンポーネント</h3>
       <div class="gal-grid">
@@ -425,6 +426,30 @@ section{position:relative;}
     </div>
     <div class="char-grid" id="char-grid"></div>
     
+  </div>
+</section>
+
+<!-- ===== STORY ===== -->
+<section class="story" id="story">
+  <div class="wrap" style="max-width:760px;">
+    <div class="center" style="margin-bottom:30px;">
+      <span class="eyebrow" style="background:rgba(255,212,59,.3);color:var(--cocoa);">📖 STORY</span>
+      <h2 class="sec-title" style="color:var(--seaDeep);">おさかにゃ の せかい</h2>
+    </div>
+    <div style="max-width:320px;margin:0 auto 28px;">
+      <img src="assets/hero-illustration-solo.png" alt="一人で釣りをするねこ" style="width:100%;border-radius:28px;box-shadow:0 10px 25px -5px rgba(11,132,184,.2),0 4px 10px -2px rgba(11,132,184,.1);">
+    </div>
+    <div class="story-card">
+      <span class="corner c-tl animate-wiggle">🏝️</span>
+      <span class="corner c-br animate-float">🐟</span>
+      <p class="title">ー ここは海にぽっかり浮かぶ小さな島 ー</p>
+      <p>しおの香りにさそわれて、今日も海にはねこたちが集まります。</p>
+      <p>目指すは、まだ誰も出会ったことのない、とびきり大きなお魚。</p>
+      <p>「1番の<span class="mark">おさかにゃ釣り</span>は誰か決めるにゃ」</p>
+      <p>そのひと言から、ねこたちのにぎやかな釣り勝負がはじまりました。</p>
+      <p>あなたは1匹のねことなり、この勝負に参加することになります。</p>
+      <p class="mid" style="font-size:19px;font-weight:900;">果たしてあなたは<span class="ul-sea">伝説の大物</span>を釣り、島いちばんのねこ漁師になることはできるでしょうか？ 🐱</p>
+    </div>
   </div>
 </section>
 
@@ -492,6 +517,17 @@ section{position:relative;}
     <a class="btn btn-lg" href="https://native-studio.square.site/" target="_blank" rel="noopener">
       オンラインストアで購入する <span class="arrow">▶</span></a>
     <p class="cta-note">※ Native Studio 公式オンラインストアへ移動します</p>
+    <section class="lp-share" id="share" aria-labelledby="share-heading">
+      <h3 id="share-heading">一緒に遊びたい人に送る</h3>
+      <p>『おさかにゃ』の紹介ページを、家族や友だちに。</p>
+      <div class="share-actions">
+        <button type="button" id="native-share" hidden>ページをシェア</button>
+        <button type="button" id="copy-share" hidden>リンクをコピー</button>
+        <a class="lp-text-link" href="https://native-studio-game.github.io/osakanya/">公式ページのリンク</a>
+      </div>
+      <input id="share-url" aria-label="公式ページのURL" readonly hidden>
+      <div id="share-status" role="status"></div>
+    </section>
     <footer class="footer">© Native Studio</footer>
   </div>
 </section>
@@ -500,7 +536,7 @@ section{position:relative;}
 <div class="sticky">
   <div class="sticky-inner">
     <div><small>カードゲーム おさかにゃ</small><span class="yen">¥2,200 <span>（税込）</span></span></div>
-    <a class="btn btn-sm" href="https://native-studio.square.site/" target="_blank" rel="noopener">ストアで購入 ▶</a>
+    <a class="btn btn-sm" href="#product">商品・購入先 ▶</a>
   </div>
 </div>
 
@@ -560,6 +596,41 @@ function closeModal(){modal.classList.remove('open');document.body.style.overflo
 document.getElementById('modal-close').addEventListener('click',closeModal);
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+</script>
+<script>
+(() => {
+  const url = document.querySelector('link[rel="canonical"]').href;
+  const nativeShare = document.getElementById('native-share');
+  const copy = document.getElementById('copy-share');
+  const field = document.getElementById('share-url');
+  const status = document.getElementById('share-status');
+  const showUrl = () => {
+    field.value = url;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    status.textContent = '表示されたリンクをコピーできます。';
+  };
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = 'リンクをコピーしました。';
+    } catch {
+      showUrl();
+    }
+  });
+  if (typeof navigator.share === 'function') {
+    nativeShare.hidden = false;
+    nativeShare.addEventListener('click', async () => {
+      try {
+        await navigator.share({ title: 'おさかにゃ｜ねこたちの釣りカードゲーム', url });
+      } catch (error) {
+        if (error.name !== 'AbortError') showUrl();
+      }
+    });
+  }
+})();
 </script>
 </body>
 </html>
