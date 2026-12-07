@@ -221,6 +221,14 @@
   #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
+  #mobileControls{position:absolute;left:2%;right:2%;bottom:1%;height:12%;display:flex;gap:2%;z-index:9;pointer-events:none;}
+  .mobileLane{flex:1;min-width:0;display:flex;align-items:stretch;gap:4%;pointer-events:none;}
+  .mobileMove,.mobileFish{touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #fff6db;border-radius:12px;color:white;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 2px 0 #163f5680;}
+  .mobileMove{flex:1;background:#16445abb;font-size:calc(var(--u)*4.6);}
+  .mobileFish{width:44%;background:var(--pc);font-size:calc(var(--u)*4.4);}
+  .mobileFish.held{filter:brightness(1.25);transform:translateY(2px);}
+  #mobileControls.solo .mobileFish{width:34%;}
+  #mobileControls.solo .mobileMove{font-size:calc(var(--u)*5);}
   #mobileStart{display:flex;gap:calc(var(--u)*2);width:94%;justify-content:center;z-index:2;pointer-events:auto;}
   #mobileStart button{flex:1;border:2px solid #fff4ca;border-radius:12px;background:#165c76;color:white;font-weight:900;font-size:calc(var(--u)*4.6);padding:calc(var(--u)*3) 0;touch-action:manipulation;}
   #mobileDuo{background:#b64b40!important;}
@@ -380,6 +388,10 @@
     <div id="entryTimer"><div id="entryFill"></div></div>
     <button class="bigbtn" id="entryGo">すぐにスタート！</button>
     <p>参加した人はボタンでもスタート</p>
+  </div>
+  <div id="mobileControls" class="hidden">
+    <div class="mobileLane" id="mobileLane1" style="--pc:#267dcc"><div class="mobileMove">← 移動 →</div><button type="button" class="mobileFish" data-fish="1">2P<br>つる</button></div>
+    <div class="mobileLane" id="mobileLane0" style="--pc:#d94747"><div class="mobileMove">← 移動 →</div><button type="button" class="mobileFish" data-fish="0">1P<br>つる</button></div>
   </div>
   <div class="overlay hidden" id="countdownScreen"><div id="countNum">3</div></div>
 
@@ -956,7 +968,7 @@
     return Math.abs(stick) < .2 ? 0 : stick;
   }
 
-  const touch = [{id:null,x:null},{id:null,x:null}];
+  const touch = [{id:null,x:null,fish:null},{id:null,x:null,fish:null}];
   const mobileTouch=matchMedia('(pointer:coarse)').matches&&!rotateRight;
   let mobileSeats=0;
   $('titleScreen').classList.toggle('touchMenu',mobileTouch);
@@ -969,33 +981,43 @@
   };
   function clearLocalInput(){
     for(const code of Object.keys(keys)) keys[code] = false;
-    touch.forEach(s => { s.id = null; s.x = null; });
+    touch.forEach(s => { s.id = null; s.x = null; s.fish=null; });
     P.forEach(p => {
       if(p.source?.startsWith('local:')) { p.charging = false; p.holding = false; p.awaitNeutral = true; }
     });
   }
   addEventListener('blur', clearLocalInput);
+  function mobileMoveX(rx,i){
+    const lane=$('mobileLane'+i).querySelector('.mobileMove').getBoundingClientRect(),stage=stageEl.getBoundingClientRect();
+    const start=(lane.left-stage.left)/stage.width,end=(lane.right-stage.left)/stage.width;
+    if(rx>=start&&rx<=end){const k=clamp((rx-start)/Math.max(.01,end-start),0,1);return mobileSeats===2?(i===1?.13+k*.34:.53+k*.34):.13+k*.74;}
+    return mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):clamp(rx,.13,.87);
+  }
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
       const rx = relX(t);
       const soloLane = P.find(p=>p.active)?.source === 'local:1' ? 1 : 0;
       const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
-      if(touch[i].id === null){ touch[i].id = t.identifier; touch[i].x = mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):rx; }
+      if(mobileSeats){
+        const fish=t.target.closest?.('[data-fish]');
+        if(fish){const lane=Number(fish.dataset.fish);if(touch[lane].fish===null)touch[lane].fish=t.identifier;continue;}
+        if(touch[i].id===null){touch[i].id=t.identifier;touch[i].x=mobileMoveX(rx,i);}
+      }else if(touch[i].id===null){touch[i].id=t.identifier;touch[i].x=rx;}
     }
     e.preventDefault();
   }, {passive:false});
   stageEl.addEventListener('touchmove', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
-    for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats===2?clamp(relX(t),i===1?.13:.53,i===1?.47:.87):relX(t); });
+    for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats?mobileMoveX(relX(t),i):relX(t); });
     e.preventDefault();
   }, {passive:false});
-  const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id === t.identifier){ s.id = null; s.x = null; } }); };
+  const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id===t.identifier){s.id=null;s.x=null;}if(s.fish===t.identifier)s.fish=null; }); };
   stageEl.addEventListener('touchend', tEnd);
   stageEl.addEventListener('touchcancel', e => {
     for(const p of P){
       const lane = Number(p.source?.split(':')[1]);
-      if(p.source?.startsWith('local:') && Array.from(e.changedTouches).some(t => t.identifier === touch[lane].id)){
+      if(p.source?.startsWith('local:') && Array.from(e.changedTouches).some(t => (t.identifier === touch[lane].id || t.identifier===touch[lane].fish))){
         p.charging = false;
         p.holding = false;
         p.awaitNeutral = true;
@@ -1081,8 +1103,8 @@
       $('gpStatus').textContent = count ? `コントローラー ${count}台 つながっています` : 'コントローラー未接続';
       // Title icons are refreshed by device identity, not only by count.
     }
-    add('local:0', !!keys.Space || touch[0].id !== null, Number(!!keys.KeyD) - Number(!!keys.KeyA), touch[0].x);
-    add('local:1', !!keys.Enter || touch[1].id !== null, Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft), touch[1].x);
+    add('local:0', !!keys.Space || (mobileSeats?touch[0].fish!==null:touch[0].id!==null), Number(!!keys.KeyD) - Number(!!keys.KeyA), touch[0].x);
+    add('local:1', !!keys.Enter || (mobileSeats?touch[1].fish!==null:touch[1].id!==null), Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft), touch[1].x);
     if(padTestMode&&performance.now()-padTestRefresh>120){
       padTestRefresh=performance.now();
       let panel=document.getElementById('padTestPanel');
@@ -2336,7 +2358,7 @@
         b.cx=a.cx+minDist;
       }
     }
-    const bottom=H*.989;
+    const bottom=mobileSeats&&mode==='playing'?H*.855:H*.989;
     for(const {p,ins,lines,bw,bh,cx} of items){
       const cy=bottom-bh/2, left=cx-bw/2, top=cy-bh/2;
       // The player ID is embedded in the caption. No arrow crosses its text.
@@ -2415,9 +2437,7 @@
     drawPops();
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
-    if(mobileSeats===2&&(mode==='playing'||mode==='countdown')){
-      ctx.save();ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=W*.003;ctx.setLineDash([W*.012,W*.012]);ctx.beginPath();ctx.moveTo(W*.5,H*.77);ctx.lineTo(W*.5,H);ctx.stroke();ctx.setLineDash([]);ctx.font='900 '+W*.036+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#16445a';ctx.lineWidth=W*.008;for(const [x,t] of [[.25,'2P タッチ'],[.75,'1P タッチ']]){ctx.strokeText(t,W*x,H*.94);ctx.fillText(t,W*x,H*.94);}ctx.restore();
-    }
+
     if(attractView==='demo' && demoPause>0) drawDemoFocus(rigs);
     $('demoGuide').style.visibility='';
     if(attractView==='demo' && demoLesson>=6){
@@ -2767,7 +2787,7 @@
     fishes=[];parts=[];pops=[];abortLock=true;toTitle();
   }
   function toTitle(){
-    mobileSeats=0;touch.forEach(s=>{s.id=null;s.x=null;});
+    mobileSeats=0;touch.forEach(s=>{s.id=null;s.x=null;s.fish=null;});
     clearTimeout(resultTimer);
     resetSeats();
     $('resultScreen').classList.add('hidden');
@@ -2808,7 +2828,7 @@
   }
   function startMobile(n){
     if(mode!=='title'||abortLock||padTestMode)return;
-    mobileSeats=n;touch.forEach(s=>{s.id=null;s.x=null;});
+    mobileSeats=n;touch.forEach(s=>{s.id=null;s.x=null;s.fish=null;});
     startCountdown({id:'local:0'});
   }
   function startCountdown(input = { id:'local:0' }){
@@ -2885,7 +2905,7 @@
     stopAllRumble();
     const players = playerCount();
     for(const p of P){ p.walk = 0; p.charging = false; p.holding = false; }
-    touch.forEach(s => { s.id = null; s.x = null; });
+    touch.forEach(s => { s.id = null; s.x = null; s.fish=null; });
     $('hud').classList.add('hidden'); clearBanners();
     $('finalScore').textContent = score;
     const total = Object.values(caughtCount).reduce((a,b) => a+b, 0);
@@ -2918,6 +2938,11 @@
     const dt = Math.min(.05, (ts - lastTs)/1000);
     lastTs = ts;
     const inputs = readInputs();
+    const showMobile=!!mobileSeats&&(mode==='playing'||mode==='countdown');
+    $('mobileControls').classList.toggle('hidden',!showMobile);
+    $('mobileControls').classList.toggle('solo',mobileSeats===1);
+    $('mobileLane1').classList.toggle('hidden',mobileSeats===1);
+    if(showMobile)for(const btn of $('mobileControls').querySelectorAll('[data-fish]'))btn.classList.toggle('held',touch[Number(btn.dataset.fish)].fish!==null);
     const perfInput=perfMode?performance.now():0;
     if(keys.Escape){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
 
