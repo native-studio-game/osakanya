@@ -224,7 +224,17 @@
   #mobileControls{position:absolute;left:2%;right:2%;bottom:1%;height:12%;display:flex;gap:2%;z-index:9;pointer-events:none;}
   .mobileLane{flex:1;min-width:0;display:flex;align-items:stretch;gap:4%;pointer-events:none;}
   .mobileMove,.mobileFish{touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #fff6db;border-radius:12px;color:white;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 2px 0 #163f5680;}
-  .mobileMove{flex:1;background:#16445abb;font-size:calc(var(--u)*4.6);}
+  .mobileMove{display:none;}
+  .mobileLane{justify-content:center;align-items:flex-start;}
+  .mobileFish{position:relative;flex:none;flex-direction:column;line-height:1.1;min-height:48px;}
+  #mobileControls .mobileFish{width:82%;height:78%;font-size:calc(var(--u)*4.2);transform:translateY(var(--pull,0px));}
+  #mobileControls.solo .mobileFish{width:64%;}
+  .mobileFish .fishHint{font-size:.65em;opacity:.9;}
+  .mobileFish[data-state="bite"]{background:#ffe16b;color:#8f2d17;animation:mobileBite .32s alternate infinite;box-shadow:0 0 0 4px #fff9d8;}
+  @keyframes mobileBite{to{scale:1.07;filter:brightness(1.18);}}
+  .mobileFish[data-state="wait"]{opacity:.78;}
+  .mobileFish[data-state="cast"]{opacity:.55;}
+  #mobileControls{bottom:3%;height:13%;}
   .mobileFish{width:44%;background:var(--pc);font-size:calc(var(--u)*4.4);}
   .mobileFish.held{filter:brightness(1.25);transform:translateY(2px);}
   #mobileControls.solo .mobileFish{width:34%;}
@@ -968,7 +978,7 @@
     return Math.abs(stick) < .2 ? 0 : stick;
   }
 
-  const touch = [{id:null,x:null,fish:null},{id:null,x:null,fish:null}];
+  const touch = Array.from({length:2},()=>({id:null,x:null,fish:null,drag:false,startY:0,pull:0,release:null}));
   const mobileTouch=matchMedia('(pointer:coarse)').matches&&!rotateRight;
   let mobileSeats=0;
   $('titleScreen').classList.toggle('touchMenu',mobileTouch);
@@ -981,18 +991,15 @@
   };
   function clearLocalInput(){
     for(const code of Object.keys(keys)) keys[code] = false;
-    touch.forEach(s => { s.id = null; s.x = null; s.fish=null; });
+    touch.forEach(s => { s.id = null; s.x = null; resetMobileAction(s); });
     P.forEach(p => {
       if(p.source?.startsWith('local:')) { p.charging = false; p.holding = false; p.awaitNeutral = true; }
     });
   }
   addEventListener('blur', clearLocalInput);
-  function mobileMoveX(rx,i){
-    const lane=$('mobileLane'+i).querySelector('.mobileMove').getBoundingClientRect(),stage=stageEl.getBoundingClientRect();
-    const start=(lane.left-stage.left)/stage.width,end=(lane.right-stage.left)/stage.width;
-    if(rx>=start&&rx<=end){const k=clamp((rx-start)/Math.max(.01,end-start),0,1);return mobileSeats===2?(i===1?.13+k*.34:.53+k*.34):.13+k*.74;}
-    return mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):clamp(rx,.13,.87);
-  }
+  function mobileMoveX(rx,i){return mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):clamp(rx,.13,.87);}
+  function pullDistance(t,s){return clamp((t.clientY-s.startY)/Math.max(36,stageEl.clientHeight*.095),0,1);}
+  function resetMobileAction(s){s.fish=null;s.drag=false;s.pull=0;s.release=null;}
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
@@ -1001,7 +1008,7 @@
       const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
       if(mobileSeats){
         const fish=t.target.closest?.('[data-fish]');
-        if(fish){const lane=Number(fish.dataset.fish);if(touch[lane].fish===null)touch[lane].fish=t.identifier;continue;}
+        if(fish){const lane=Number(fish.dataset.fish),s=touch[lane],p=P.find(p=>p.active&&p.source==='local:'+lane);if(mode==='playing'&&p&&p.joinProgress>=1&&p.st!=='cast'&&s.fish===null){s.fish=t.identifier;s.drag=p.st==='aim';s.startY=t.clientY;s.pull=0;s.release=null;}continue;}
         if(touch[i].id===null){touch[i].id=t.identifier;touch[i].x=mobileMoveX(rx,i);}
       }else if(touch[i].id===null){touch[i].id=t.identifier;touch[i].x=rx;}
     }
@@ -1009,10 +1016,10 @@
   }, {passive:false});
   stageEl.addEventListener('touchmove', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
-    for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats?mobileMoveX(relX(t),i):relX(t); });
+    for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats?mobileMoveX(relX(t),i):relX(t);if(s.fish===t.identifier&&s.drag)s.pull=pullDistance(t,s); });
     e.preventDefault();
   }, {passive:false});
-  const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id===t.identifier){s.id=null;s.x=null;}if(s.fish===t.identifier)s.fish=null; }); };
+  const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id===t.identifier){s.id=null;s.x=null;}if(s.fish===t.identifier){if(s.drag&&e.type==='touchend'){const pull=pullDistance(t,s);s.release=pull>=.10?pull:null;}else s.release=null;s.fish=null;s.drag=false;s.pull=0;} }); };
   stageEl.addEventListener('touchend', tEnd);
   stageEl.addEventListener('touchcancel', e => {
     for(const p of P){
@@ -1113,6 +1120,7 @@
       const test=$('rumbleTestButtons');const xbox=raw.filter(g=>g&&!g.diag&&g.connected&&g.vibrationActuator);const signature=xbox.map(g=>g.index+':'+g.id).join('|');if(test.dataset.sig!==signature){test.dataset.sig=signature;test.replaceChildren();for(const g of xbox){const b=document.createElement('button');b.textContent='振動テスト: #'+g.index+' ('+(assignedPadSeats.get(g.index)===1?'2P':'1P')+')';b.style.padding='10px';b.onclick=async()=>{const live=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.index===g.index&&p.id===g.id&&p.connected);const motor=live?.vibrationActuator;try{if(!motor)throw Error('振動機能なし');const result=await motor.playEffect('dual-rumble',{startDelay:0,duration:450,strongMagnitude:.75,weakMagnitude:.45});b.textContent='振動 #'+g.index+'：'+String(result??'送信済み');}catch(e){b.textContent='振動 #'+g.index+'：'+e.message;}};test.appendChild(b);}}
       panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち')+' / 振り検知: '+(g.swingCount||0)+' / 角速度: '+Math.round(g.angular||0)+' / 加速度変化: '+Math.round(g.acceleration||0):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
+    if(mobileSeats)for(let i=0;i<2;i++){const frame=frames.get('local:'+i),s=touch[i];frame.mobileDrag=s.drag;frame.mobilePull=s.pull;frame.mobileRelease=s.release;s.release=null;}
     previousInput = frames;
     return frames;
   }
@@ -1542,11 +1550,10 @@
         p.x = clamp(p.x + dx*.8*dt, DECK_LEFT, DECK_RIGHT);
         p.walk = dt > 0 ? (p.x-x0)/(.8*dt) : 0;
         if(Math.abs(p.walk) > .04) p.facing = Math.sign(p.walk);
-        if(pressed){ p.charging = true; p.charge = 0; }
-        if(p.charging){
-          if(held) p.charge = Math.min(1, p.charge + dt/CHARGE_TIME);
-          else beginCast(p);
-        }
+        if(input.mobileRelease!=null&&!p.awaitNeutral){p.charge=input.mobileRelease;beginCast(p);}
+        else if(input.mobileDrag&&!p.awaitNeutral){p.charging=true;p.charge=input.mobilePull;}
+        else if(mobileSeats&&p.source?.startsWith('local:')&&p.charging&&!held){p.charging=false;p.charge=0;}
+        else {if(pressed){p.charging=true;p.charge=0;}if(p.charging){if(held)p.charge=Math.min(1,p.charge+dt/CHARGE_TIME);else beginCast(p);}}
         break;
       }
       case 'cast': {
@@ -2787,7 +2794,7 @@
     fishes=[];parts=[];pops=[];abortLock=true;toTitle();
   }
   function toTitle(){
-    mobileSeats=0;touch.forEach(s=>{s.id=null;s.x=null;s.fish=null;});
+    mobileSeats=0;touch.forEach(s=>{s.id=null;s.x=null;resetMobileAction(s);});
     clearTimeout(resultTimer);
     resetSeats();
     $('resultScreen').classList.add('hidden');
@@ -2828,7 +2835,7 @@
   }
   function startMobile(n){
     if(mode!=='title'||abortLock||padTestMode)return;
-    mobileSeats=n;touch.forEach(s=>{s.id=null;s.x=null;s.fish=null;});
+    mobileSeats=n;touch.forEach(s=>{s.id=null;s.x=null;resetMobileAction(s);});
     startCountdown({id:'local:0'});
   }
   function startCountdown(input = { id:'local:0' }){
@@ -2905,7 +2912,7 @@
     stopAllRumble();
     const players = playerCount();
     for(const p of P){ p.walk = 0; p.charging = false; p.holding = false; }
-    touch.forEach(s => { s.id = null; s.x = null; s.fish=null; });
+    touch.forEach(s => { s.id = null; s.x = null; resetMobileAction(s); });
     $('hud').classList.add('hidden'); clearBanners();
     $('finalScore').textContent = score;
     const total = Object.values(caughtCount).reduce((a,b) => a+b, 0);
@@ -2942,7 +2949,17 @@
     $('mobileControls').classList.toggle('hidden',!showMobile);
     $('mobileControls').classList.toggle('solo',mobileSeats===1);
     $('mobileLane1').classList.toggle('hidden',mobileSeats===1);
-    if(showMobile)for(const btn of $('mobileControls').querySelectorAll('[data-fish]'))btn.classList.toggle('held',touch[Number(btn.dataset.fish)].fish!==null);
+    if(showMobile)for(const btn of $('mobileControls').querySelectorAll('[data-fish]')){
+      const i=Number(btn.dataset.fish),s=touch[i],p=P.find(p=>p.active&&p.source==='local:'+i);
+      let state='aim',label='ひっぱって なげる！',hint='↓ 下に引いて はなす';
+      if(p?.st==='aim'&&s.drag){label='はなして なげる！';hint='パワー '+Math.round(s.pull*100)+'%';}
+      else if(p?.st==='cast'){state='cast';label='とうちゃく待ち';hint='';}
+      else if(p?.st==='wait'){state=p.phase==='bite'?'bite':'wait';label=state==='bite'?'！ いま おす！':'まってね…';hint=state==='bite'?'タップ！':p.phase==='nibble'?'つんつん…':'おすと ウキを回収';}
+      else if(p?.st==='reel'){state=p.pull>0?'bite':'reel';label=p.pull>0?(p.tugReady?'！ いま おす！':'いちど はなす！'):'おして まく！';hint=p.pull>0?'グイグイ！':'長押し';}
+      else if(p?.st==='retrieve'){state='reel';label='おして まく！';hint='長押し';}
+      const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;btn.innerHTML=(mobileSeats===2?'<span class="fishHint">'+(i+1)+'P</span>':'')+'<span>'+label+'</span><span class="fishHint">'+hint+'</span>';}
+      btn.style.setProperty('--pull',(s.drag?s.pull*stageEl.clientHeight*.045:0)+'px');btn.classList.toggle('held',s.fish!==null);
+    }
     const perfInput=perfMode?performance.now():0;
     if(keys.Escape){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
 
