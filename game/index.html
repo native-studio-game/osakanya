@@ -238,9 +238,12 @@
   .mobileFish .fishHint{white-space:pre;overflow-wrap:normal;word-break:keep-all;line-height:1.12;font-size:.92em;text-align:center;}
   .mobileFish .fishSeat{font-size:.65em;line-height:1;}
   .mobileFish[data-state='charge'] .fishLabel,.mobileFish[data-state='reel'] .fishLabel,.mobileFish[data-state='release'] .fishLabel{font-size:1.25em;}
+  .mobileFish[data-state='aim']{gap:3px;}
+  .mobileFish[data-state='aim'] .fishLabel{font-size:1.55em;line-height:1.15;flex-shrink:0;}
+  .mobileFish[data-state='aim'] .fishHint{font-size:.90em;line-height:1.15;flex-shrink:0;}
   .mobileFish[data-state='aim']:not(.held) .fishLabel{animation:pullHint .85s ease-in-out infinite alternate;}
   #mobileControls .mobileFish[data-state='release']{border-color:#ffe16b;box-shadow:0 0 0 3px #ffe16b88;}
-  @keyframes pullHint{to{transform:translateY(7px);}}
+  @keyframes pullHint{from{transform:translateY(-2px);}to{transform:translateY(1px);}}
   .mobileFish .fishHint:empty,.mobileFish .fishLabel:empty{display:none;}
   .mobileFish .fishSeat:empty{display:none;}
   #mobileControls .mobileFish[data-state="charge"]{background:var(--charge-color,var(--pc));border-color:#fff8e6;filter:none;scale:var(--charge-scale,1);box-shadow:0 3px 0 #163f5680,0 0 var(--charge-glow,12px) var(--charge-color);}
