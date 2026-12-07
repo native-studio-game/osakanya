@@ -221,24 +221,20 @@
   #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
-  #mobileControls{position:absolute;left:2%;right:2%;bottom:1%;height:12%;display:flex;gap:2%;z-index:9;pointer-events:none;}
-  .mobileLane{flex:1;min-width:0;display:flex;align-items:stretch;gap:4%;pointer-events:none;}
-  .mobileMove,.mobileFish{touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #fff6db;border-radius:12px;color:white;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 2px 0 #163f5680;}
+  #mobileControls{position:absolute;left:0;right:0;bottom:5%;height:15%;display:flex;gap:0;z-index:9;pointer-events:none;}
+  .mobileLane{flex:1;min-width:0;position:relative;display:flex;justify-content:center;align-items:flex-start;pointer-events:none;}
   .mobileMove{display:none;}
-  .mobileLane{justify-content:center;align-items:flex-start;}
-  .mobileFish{position:relative;flex:none;flex-direction:column;line-height:1.1;min-height:48px;}
-  #mobileControls .mobileFish{width:82%;height:78%;font-size:calc(var(--u)*4.2);transform:translateY(var(--pull,0px));}
-  #mobileControls.solo .mobileFish{width:64%;}
-  .mobileFish .fishHint{font-size:.65em;opacity:.9;}
-  .mobileFish[data-state="bite"]{background:#ffe16b;color:#8f2d17;animation:mobileBite .32s alternate infinite;box-shadow:0 0 0 4px #fff9d8;}
+  #mobileControls .mobileFish{position:relative;flex:none;width:clamp(56px,calc(var(--u)*23),120px);max-width:68%;height:auto;aspect-ratio:1;border-radius:50%;border:3px solid #fff6db;background:var(--pc);color:white;font-weight:900;font-size:calc(var(--u)*3.7);line-height:1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;box-sizing:border-box;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #163f5680;transform:translateY(var(--pull,0px));}
+  #mobileLane1 .mobileFish{margin-left:22%;}
+  #mobileLane0 .mobileFish{margin-right:22%;}
+  #mobileControls.solo .mobileFish{margin:0;width:clamp(66px,calc(var(--u)*26),132px);max-width:40%;}
+  .mobileFish .fishHint{font-size:.68em;opacity:.95;}
+  #mobileControls .mobileFish[data-state="bite"]{background:#ffe16b;color:#8f2d17;animation:mobileBite .32s alternate infinite;box-shadow:0 0 0 4px #fff9d8;}
   @keyframes mobileBite{to{scale:1.07;filter:brightness(1.18);}}
-  .mobileFish[data-state="wait"]{opacity:.78;}
+  .mobileFish[data-state="wait"]{opacity:.88;}
   .mobileFish[data-state="cast"]{opacity:.55;}
-  #mobileControls{bottom:3%;height:13%;}
-  .mobileFish{width:44%;background:var(--pc);font-size:calc(var(--u)*4.4);}
-  .mobileFish.held{filter:brightness(1.25);transform:translateY(2px);}
-  #mobileControls.solo .mobileFish{width:34%;}
-  #mobileControls.solo .mobileMove{font-size:calc(var(--u)*5);}
+  .mobileFish.held{filter:brightness(1.25);}
+
   #mobileStart{display:flex;gap:calc(var(--u)*2);width:94%;justify-content:center;z-index:2;pointer-events:auto;}
   #mobileStart button{flex:1;border:2px solid #fff4ca;border-radius:12px;background:#165c76;color:white;font-weight:900;font-size:calc(var(--u)*4.6);padding:calc(var(--u)*3) 0;touch-action:manipulation;}
   #mobileDuo{background:#b64b40!important;}
@@ -400,8 +396,8 @@
     <p>参加した人はボタンでもスタート</p>
   </div>
   <div id="mobileControls" class="hidden">
-    <div class="mobileLane" id="mobileLane1" style="--pc:#267dcc"><div class="mobileMove">← 移動 →</div><button type="button" class="mobileFish" data-fish="1">2P<br>つる</button></div>
-    <div class="mobileLane" id="mobileLane0" style="--pc:#d94747"><div class="mobileMove">← 移動 →</div><button type="button" class="mobileFish" data-fish="0">1P<br>つる</button></div>
+    <div class="mobileLane" id="mobileLane1" style="--pc:#267dcc"><button type="button" class="mobileFish" data-fish="1">2P<br>つる</button></div>
+    <div class="mobileLane" id="mobileLane0" style="--pc:#d94747"><button type="button" class="mobileFish" data-fish="0">1P<br>つる</button></div>
   </div>
   <div class="overlay hidden" id="countdownScreen"><div id="countNum">3</div></div>
 
