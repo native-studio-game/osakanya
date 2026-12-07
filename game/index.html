@@ -228,7 +228,9 @@
   #mobileLane1 .mobileFish{margin-left:22%;}
   #mobileLane0 .mobileFish{margin-right:22%;}
   #mobileControls.solo .mobileFish{margin:0;width:clamp(66px,calc(var(--u)*26),132px);max-width:40%;}
-  .mobileFish .fishHint{font-size:.68em;opacity:.95;}
+  .mobileFish .fishHint,.mobileFish .fishSeat{font-size:.68em;opacity:.95;}
+  .mobileFish>*{pointer-events:none;}
+  .mobileFish .fishSeat:empty{display:none;}
   #mobileControls .mobileFish[data-state="charge"]{background:var(--charge-color,var(--pc));border-color:#fff8e6;filter:none;scale:var(--charge-scale,1);box-shadow:0 3px 0 #163f5680,0 0 var(--charge-glow,12px) var(--charge-color);}
   .mobileFish[data-state="charge"]::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:conic-gradient(from 0deg,#fff9dc 0deg,var(--charge-color) var(--charge-angle,0deg),#17394c66 var(--charge-angle,0deg),#17394c66 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));pointer-events:none;}
   .mobileFish[data-state="charge"].full::before{animation:chargeReady .38s ease-in-out infinite alternate;}
@@ -1016,14 +1018,14 @@
     }
     e.preventDefault();
   }, {passive:false});
-  stageEl.addEventListener('touchmove', e => {
+  window.addEventListener('touchmove', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats?mobileMoveX(relX(t),i):relX(t);if(s.fish===t.identifier&&s.drag)moveMobileStick(t,s,i); });
     e.preventDefault();
   }, {passive:false});
   const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id===t.identifier){s.id=null;s.x=null;}if(s.fish===t.identifier){if(s.drag&&e.type==='touchend'&&s.chargeAt!==null){s.release=clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1);}else s.release=null;s.fish=null;s.drag=false;s.pull=0;s.stickX=0;s.chargeAt=null;} }); };
-  stageEl.addEventListener('touchend', tEnd);
-  stageEl.addEventListener('touchcancel', e => {
+  window.addEventListener('touchend', tEnd,{capture:true,passive:true});
+  window.addEventListener('touchcancel', e => {
     for(const p of P){
       const lane = Number(p.source?.split(':')[1]);
       if(p.source?.startsWith('local:') && Array.from(e.changedTouches).some(t => (t.identifier === touch[lane].id || t.identifier===touch[lane].fish))){
@@ -1033,7 +1035,7 @@
       }
     }
     tEnd(e);
-  });
+  },{capture:true,passive:true});
 
   let gpShown = -1, previousInput = new Map(), titlePadSignature='', assignedPadSeats=new Map();
   function titleDeviceIcons(raw){
@@ -2959,7 +2961,7 @@
       else if(p?.st==='wait'){state=p.phase==='bite'?'bite':'wait';label=state==='bite'?'！ いま おす！':'まってね…';hint=state==='bite'?'タップ！':p.phase==='nibble'?'つんつん…':'おすと ウキを回収';}
       else if(p?.st==='reel'){state=p.pull>0?'bite':'reel';label=p.pull>0?(p.tugReady?'！ いま おす！':'いちど はなす！'):'おして まく！';hint=p.pull>0?'グイグイ！':'長押し';}
       else if(p?.st==='retrieve'){state='reel';label='おして まく！';hint='長押し';}
-      const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;btn.innerHTML=(mobileSeats===2?'<span class="fishHint">'+(i+1)+'P</span>':'')+'<span>'+label+'</span><span class="fishHint">'+hint+'</span>';}
+      const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;if(!btn.querySelector('.fishLabel')){btn.replaceChildren();for(const cls of ['fishSeat','fishLabel','fishHint']){const el=document.createElement('span');el.className=cls;btn.appendChild(el);}}btn.querySelector('.fishSeat').textContent=mobileSeats===2?(i+1)+'P':'';btn.querySelector('.fishLabel').textContent=label;btn.querySelector('.fishHint').textContent=hint;}
       const power=state==='charge'?s.pull:0;const base=i===0?[217,71,71]:[38,125,204];const hot=[255,155,56];btn.style.setProperty('--charge-color','rgb('+base.map((v,k)=>Math.round(v+(hot[k]-v)*power)).join(',')+')');btn.style.setProperty('--charge-angle',(power*360)+'deg');btn.style.setProperty('--charge-scale',1+power*.13);btn.style.setProperty('--charge-glow',(8+power*20)+'px');btn.classList.toggle('full',state==='charge'&&power>=1);btn.style.setProperty('--pull',(s.drag&&s.chargeAt!==null?stageEl.clientHeight*.026:0)+'px');btn.style.setProperty('--stick-x',(s.drag?s.stickX:0)+'px');btn.classList.toggle('held',s.fish!==null);
     }
     const perfInput=perfMode?performance.now():0;
