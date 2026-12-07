@@ -1003,7 +1003,7 @@
   function mobileMoveX(rx,i){return mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):clamp(rx,.13,.87);}
   function pullDistance(t,s){return clamp((t.clientY-s.startY)/Math.max(36,stageEl.clientHeight*.095),0,1);}
   function resetMobileAction(s){s.fish=null;s.drag=false;s.pull=0;s.release=null;s.stickX=0;s.chargeAt=null;}
-  function moveMobileStick(t,s,i){const dx=t.clientX-s.startX,dy=t.clientY-s.startY,w=stageEl.getBoundingClientRect().width;const threshold=Math.max(9,w*.025);if(s.chargeAt===null&&dy>threshold&&dy>Math.abs(dx)*.65)s.chargeAt=performance.now();s.stickX=clamp(dx,-w*.085,w*.085);s.pull=s.chargeAt===null?0:clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1);}
+  function moveMobileStick(t,s,i){const dx=t.clientX-s.startX,dy=t.clientY-s.startY,w=stageEl.getBoundingClientRect().width;const threshold=4;if(s.chargeAt===null&&dy>=threshold)s.chargeAt=performance.now();s.stickX=clamp(dx,-w*.085,w*.085);s.pull=s.chargeAt===null?0:clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1);}
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
@@ -1023,7 +1023,17 @@
     for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats?mobileMoveX(relX(t),i):relX(t);if(s.fish===t.identifier&&s.drag)moveMobileStick(t,s,i); });
     e.preventDefault();
   }, {passive:false});
-  const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id===t.identifier){s.id=null;s.x=null;}if(s.fish===t.identifier){if(s.drag&&e.type==='touchend'&&s.chargeAt!==null){s.release=clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1);}else s.release=null;s.fish=null;s.drag=false;s.pull=0;s.stickX=0;s.chargeAt=null;} }); };
+  function finishMobileTouch(s,i,normal){
+    const p=P.find(p=>p.active&&p.source==='local:'+i);
+    const cast=normal&&mode==='playing'&&s.drag&&s.chargeAt!==null&&p?.st==='aim'&&p.joinProgress>=1;
+    const power=cast?clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1):0;
+    resetMobileAction(s);
+    if(cast){p.awaitNeutral=false;p.charge=power;beginCast(p);}
+    else if(p?.st==='aim'){p.charging=false;p.charge=0;}
+  }
+  const tEnd = e => {for(const t of e.changedTouches)touch.forEach((s,i)=>{if(s.id===t.identifier){s.id=null;s.x=null;}if(s.fish===t.identifier){if(s.drag&&e.type==='touchend')moveMobileStick(t,s,i);finishMobileTouch(s,i,e.type==='touchend');}});};
+  // Track the real touch list as a fallback if a browser loses the end event's target.
+  window.addEventListener('touchend',e=>{if(!mobileSeats)return;const ids=new Set(Array.from(e.touches,t=>t.identifier));touch.forEach((s,i)=>{if(s.fish!==null&&!ids.has(s.fish))finishMobileTouch(s,i,true);if(s.id!==null&&!ids.has(s.id)){s.id=null;s.x=null;}});},{passive:true});
   window.addEventListener('touchend', tEnd,{capture:true,passive:true});
   window.addEventListener('touchcancel', e => {
     for(const p of P){
@@ -1554,8 +1564,7 @@
         p.x = clamp(p.x + dx*.8*dt, DECK_LEFT, DECK_RIGHT);
         p.walk = dt > 0 ? (p.x-x0)/(.8*dt) : 0;
         if(Math.abs(p.walk) > .04) p.facing = Math.sign(p.walk);
-        if(input.mobileRelease!=null&&!p.awaitNeutral){p.charge=input.mobileRelease;beginCast(p);}
-        else if(input.mobileDrag){p.charging=!!input.mobileCharging&&!p.awaitNeutral;p.charge=p.charging?input.mobilePull:0;}
+        if(input.mobileDrag){p.charging=!!input.mobileCharging;p.charge=p.charging?input.mobilePull:0;}
         else if(mobileSeats&&p.source?.startsWith('local:')&&p.charging&&!held){p.charging=false;p.charge=0;}
         else {if(pressed){p.charging=true;p.charge=0;}if(p.charging){if(held)p.charge=Math.min(1,p.charge+dt/CHARGE_TIME);else beginCast(p);}}
         break;
