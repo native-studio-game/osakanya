@@ -233,8 +233,13 @@
   #mobileControls.solo .mobileFish{margin:0;width:clamp(48px,calc(var(--u)*17),96px);max-width:40%;}
   .mobileFish .fishHint,.mobileFish .fishSeat{font-size:.68em;opacity:.95;}
   .mobileFish>*{pointer-events:none;}
-  .mobileFish .fishLabel{font-size:2.6em;line-height:1;}
+  .mobileFish .fishLabel{font-size:2.15em;line-height:1;white-space:nowrap;}
+  #mobileControls .mobileFish{padding:0;font-size:clamp(9px,calc(var(--u)*3.1),16px);}
+  .mobileFish .fishHint{white-space:pre;overflow-wrap:normal;word-break:keep-all;line-height:1.12;font-size:.92em;text-align:center;}
+  .mobileFish .fishSeat{font-size:.65em;line-height:1;}
+  .mobileFish[data-state='charge'] .fishLabel,.mobileFish[data-state='reel'] .fishLabel,.mobileFish[data-state='release'] .fishLabel{font-size:1.25em;}
   .mobileFish[data-state='aim']:not(.held) .fishLabel{animation:pullHint .85s ease-in-out infinite alternate;}
+  #mobileControls .mobileFish[data-state='release']{border-color:#ffe16b;box-shadow:0 0 0 3px #ffe16b88;}
   @keyframes pullHint{to{transform:translateY(7px);}}
   .mobileFish .fishHint:empty,.mobileFish .fishLabel:empty{display:none;}
   .mobileFish .fishSeat:empty{display:none;}
@@ -2266,7 +2271,7 @@
         angle = Math.atan2(handY-lowerGrip.y, handX-lowerGrip.x);
       }
     }
-    const by = H*(mobileSeats&&(mode==='playing'||mode==='countdown')?.805:.905) - W*(jump*.255 + Math.abs(step)*.04 + recoil*.048);
+    const by = H*(mobileSeats&&(mode==='playing'||mode==='countdown')?.86:.905) - W*(jump*.255 + Math.abs(step)*.04 + recoil*.048);
     const bx = W*p.x;
     const side = (walking && p.facing) ? p.facing : (p.x > .53 ? -1 : p.x < .47 ? 1 : (p.facing || 1));
     const size = W*.245;
@@ -2463,7 +2468,7 @@
     }
     drawPops();
     ctx.restore();
-    if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
+    if((mode === 'playing' && !mobileSeats) || attractView === 'demo') drawPlayerPrompts(active);
 
     if(attractView==='demo' && demoPause>0) drawDemoFocus(rigs);
     $('demoGuide').style.visibility='';
@@ -2972,13 +2977,13 @@
     $('mobileLane1').classList.toggle('hidden',mobileSeats===1);
     if(showMobile)for(const btn of $('mobileControls').querySelectorAll('[data-fish]')){
       const i=Number(btn.dataset.fish),s=touch[i],p=P.find(p=>p.active&&p.source==='local:'+i);
-      let state='aim',label='↓',hint='';
-      if(p?.st==='aim'&&s.drag&&s.chargeAt!==null){state='charge';label='';hint='';}
+      let state='aim',label='↓',hint='ひいて\nためる';
+      if(p?.st==='aim'&&s.drag&&s.chargeAt!==null){state='charge';label='はなす';hint='なげる';}
       else if(p?.st==='cast'){state='cast';label='…';hint='';}
-      else if(p?.st==='wait'){state=p.phase==='bite'?'bite':'wait';label=state==='bite'?'！':'●';hint='';}
-      else if(p?.st==='reel'){state=p.pull>0?'bite':'reel';label=p.pull>0?(p.tugReady?'！':'↑'):'●';hint='';}
-      else if(p?.st==='retrieve'){state='reel';label='●';hint='';}
-      const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;if(!btn.querySelector('.fishLabel')){btn.replaceChildren();for(const cls of ['fishSeat','fishLabel','fishHint']){const el=document.createElement('span');el.className=cls;btn.appendChild(el);}}btn.querySelector('.fishSeat').textContent=mobileSeats===2?(i+1)+'P':'';btn.querySelector('.fishLabel').textContent=label;btn.querySelector('.fishHint').textContent=hint;}
+      else if(p?.st==='wait'){state=p.phase==='bite'?'bite':'wait';label=state==='bite'?'！':'…';hint=state==='bite'?'いま おす':p.phase==='nibble'?'まだだよ':'まってね';}
+      else if(p?.st==='reel'){state=p.pull>0?(p.tugReady?'bite':'release'):'reel';label=p.pull>0?(p.tugReady?'！':'はなす'):'まく';hint=p.pull>0?(p.tugReady?'いま おす':'グイグイ'):'ながおし';}
+      else if(p?.st==='retrieve'){state='reel';label='まく';hint='ながおし';}
+      btn.setAttribute('aria-label',[label,hint].filter(Boolean).join(' ').replace(/\n/g,' '));const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;if(!btn.querySelector('.fishLabel')){btn.replaceChildren();for(const cls of ['fishSeat','fishLabel','fishHint']){const el=document.createElement('span');el.className=cls;btn.appendChild(el);}}btn.querySelector('.fishSeat').textContent=mobileSeats===2?(i+1)+'P':'';btn.querySelector('.fishLabel').textContent=label;btn.querySelector('.fishHint').textContent=hint;}
       const power=state==='charge'?s.pull:0;const base=i===0?[217,71,71]:[38,125,204];const hot=[255,155,56];btn.style.setProperty('--charge-color','rgb('+base.map((v,k)=>Math.round(v+(hot[k]-v)*power)).join(',')+')');btn.style.setProperty('--charge-angle',(power*360)+'deg');btn.style.setProperty('--charge-scale',1+power*.13);btn.style.setProperty('--charge-glow',(8+power*20)+'px');btn.classList.toggle('full',state==='charge'&&power>=1);btn.style.setProperty('--pull',(s.drag&&s.chargeAt!==null?stageEl.clientHeight*.017:0)+'px');btn.style.setProperty('--stick-x',(s.drag?s.stickX:0)+'px');btn.classList.toggle('held',s.fish!==null);
     }
     const perfInput=perfMode?performance.now():0;
