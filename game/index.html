@@ -221,6 +221,12 @@
   #stage:has(#titleScreen.demo.focus) #hud{ top:calc(var(--u)*12); }
   #titleScreen.demo #startBtn:active{ transform:translateX(-50%); }
 
+  #mobileStart{display:flex;gap:calc(var(--u)*2);width:94%;justify-content:center;z-index:2;pointer-events:auto;}
+  #mobileStart button{flex:1;border:2px solid #fff4ca;border-radius:12px;background:#165c76;color:white;font-weight:900;font-size:calc(var(--u)*4.6);padding:calc(var(--u)*3) 0;touch-action:manipulation;}
+  #mobileDuo{background:#b64b40!important;}
+  #titleScreen.demo #mobileStart{position:absolute;bottom:2%;left:3%;}
+  #titleScreen.touchMenu:not(.demo) #startBtn{display:none;}
+  #titleScreen.touchMenu #titleConnect{display:none;}
   #titleConnect{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);width:100%;flex:none;color:#fff;font-size:calc(var(--u)*3);font-weight:800;}
   #titleConnect button{pointer-events:auto;font:inherit;color:#16445a;background:#fff9e9;border:2px solid #16445a;border-radius:999px;padding:calc(var(--u)*.9) calc(var(--u)*1.7);white-space:nowrap;}
   #titlePadCount{display:flex;align-items:center;gap:calc(var(--u)*2);}
@@ -353,6 +359,7 @@
       <span class="startIcon" aria-hidden="true">▶</span>
       <span id="startLabel"></span>
     </button>
+    <div id="mobileStart" class="hidden"><button type="button" id="mobileSolo">ひとりで遊ぶ</button><button type="button" id="mobileDuo">ふたりで遊ぶ</button></div>
     <div id="titleConnect">
       <span id="titlePadCount" aria-label="プレイヤーの接続状況"></span>
       <button type="button" id="titleJoyConnect">Joy-Conを接続</button>
@@ -950,6 +957,10 @@
   }
 
   const touch = [{id:null,x:null},{id:null,x:null}];
+  const mobileTouch=matchMedia('(pointer:coarse)').matches&&!rotateRight;
+  let mobileSeats=0;
+  $('titleScreen').classList.toggle('touchMenu',mobileTouch);
+  $('mobileStart').classList.toggle('hidden',!mobileTouch);
   const relX = t => {
     const r = stageEl.getBoundingClientRect();
     // A clockwise quarter turn maps local horizontal coordinates to viewport Y.
@@ -965,18 +976,18 @@
   }
   addEventListener('blur', clearLocalInput);
   stageEl.addEventListener('touchstart', e => {
-    if(mode !== 'playing') return;
+    if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
       const rx = relX(t);
       const soloLane = P.find(p=>p.active)?.source === 'local:1' ? 1 : 0;
-      const i = playerCount() === 1 ? (touch[soloLane].id === null ? soloLane : 1-soloLane) : (rx < .5 ? 1 : 0);
-      if(touch[i].id === null){ touch[i].id = t.identifier; touch[i].x = rx; }
+      const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
+      if(touch[i].id === null){ touch[i].id = t.identifier; touch[i].x = mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):rx; }
     }
     e.preventDefault();
   }, {passive:false});
   stageEl.addEventListener('touchmove', e => {
-    if(mode !== 'playing') return;
-    for(const t of e.changedTouches) touch.forEach(s => { if(s.id === t.identifier) s.x = relX(t); });
+    if(mode !== 'playing' && mode !== 'countdown') return;
+    for(const t of e.changedTouches) touch.forEach((s,i) => { if(s.id === t.identifier) s.x = mobileSeats===2?clamp(relX(t),i===1?.13:.53,i===1?.47:.87):relX(t); });
     e.preventDefault();
   }, {passive:false});
   const tEnd = e => { for(const t of e.changedTouches) touch.forEach(s => { if(s.id === t.identifier){ s.id = null; s.x = null; } }); };
@@ -2404,6 +2415,9 @@
     drawPops();
     ctx.restore();
     if(mode === 'playing' || attractView === 'demo') drawPlayerPrompts(active);
+    if(mobileSeats===2&&(mode==='playing'||mode==='countdown')){
+      ctx.save();ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=W*.003;ctx.setLineDash([W*.012,W*.012]);ctx.beginPath();ctx.moveTo(W*.5,H*.77);ctx.lineTo(W*.5,H);ctx.stroke();ctx.setLineDash([]);ctx.font='900 '+W*.036+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#16445a';ctx.lineWidth=W*.008;for(const [x,t] of [[.25,'2P タッチ'],[.75,'1P タッチ']]){ctx.strokeText(t,W*x,H*.94);ctx.fillText(t,W*x,H*.94);}ctx.restore();
+    }
     if(attractView==='demo' && demoPause>0) drawDemoFocus(rigs);
     $('demoGuide').style.visibility='';
     if(attractView==='demo' && demoLesson>=6){
@@ -2630,6 +2644,7 @@
     $('tRibbon').classList.toggle('hidden', view !== 'title');
     $('titleMain').classList.toggle('hidden', view !== 'title');
     $('titleConnect').classList.toggle('hidden',view!=='title');
+    $('mobileStart').classList.toggle('hidden',!mobileTouch||view==='rank');
     $('titleRank').classList.toggle('hidden', view !== 'rank');
     if(view === 'rank'){
       $('titleRank').innerHTML = attractRankHTML();
@@ -2752,6 +2767,7 @@
     fishes=[];parts=[];pops=[];abortLock=true;toTitle();
   }
   function toTitle(){
+    mobileSeats=0;touch.forEach(s=>{s.id=null;s.x=null;});
     clearTimeout(resultTimer);
     resetSeats();
     $('resultScreen').classList.add('hidden');
@@ -2790,6 +2806,11 @@
       else {p.x=x;p.joinX=x;p.entryX=x;p.walk=0;}
     }
   }
+  function startMobile(n){
+    if(mode!=='title'||abortLock||padTestMode)return;
+    mobileSeats=n;touch.forEach(s=>{s.id=null;s.x=null;});
+    startCountdown({id:'local:0'});
+  }
   function startCountdown(input = { id:'local:0' }){
     if(mode === 'countdown' || mode === 'playing' || mode === 'finishing') return;
     if(mode === 'result' && performance.now() - resultAt < 1500) return;
@@ -2809,6 +2830,7 @@
     $('resultScreen').classList.add('hidden');
     $('countdownScreen').classList.remove('hidden');
     mode = 'countdown';
+    if(mobileSeats===2&&input.id==='local:0'){for(const p of P){p.active=true;bindInput(p,{id:'local:'+p.i});}}
     const joining=P.filter(p=>p.active&&p.source);
     for(const p of joining)beginEntrance(p,joining.length===1?.5:p.i===0?.70:.30);
     const seq = ['3','2','1','スタート！'];
@@ -3081,6 +3103,8 @@
       if(e.shiftKey && e.code==='KeyV' && !e.repeat){e.preventDefault();if(reelSession)stopReel();else startReel();}
     });
   }
+  $('mobileSolo').addEventListener('click',()=>startMobile(1));
+  $('mobileDuo').addEventListener('click',()=>startMobile(2));
   $('startBtn').addEventListener('click', () => {if(!abortLock&&!padTestMode&&!joyPairing)beginEntry(Array.from(previousInput.values()).find(i=>i.gp)||{id:'local:0'});});
   $('entryGo').addEventListener('click',()=>{if(mode==='entry')startCountdown();});
   $('retryBtn').addEventListener('click', () => startCountdown({id:P.find(p=>p.active&&p.source)?.source||'local:0'}));
