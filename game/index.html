@@ -268,7 +268,8 @@
   #mobileDuo{background:#b64b40!important;}
   #titleScreen.demo #mobileStart{position:absolute;bottom:2%;left:3%;}
   #titleScreen.touchMenu:not(.demo) #startBtn{display:none;}
-  #titleScreen.touchMenu #titleConnect{display:none;}
+  #titleScreen.touchMenu:not(.hasController) #titleConnect{display:none;}
+  #titleScreen.touchMenu.hasController #titleConnect{flex-wrap:wrap;}
   #titleConnect{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);width:100%;flex:none;color:#fff;font-size:calc(var(--u)*3);font-weight:800;}
   #titleConnect button{pointer-events:auto;font:inherit;color:#16445a;background:#fff9e9;border:2px solid #16445a;border-radius:999px;padding:calc(var(--u)*.9) calc(var(--u)*1.7);white-space:nowrap;}
   #titlePadCount{display:flex;align-items:center;gap:calc(var(--u)*2);}
@@ -1003,7 +1004,7 @@
   }
 
   const touch = Array.from({length:2},()=>({id:null,x:null,fish:null,drag:false,startY:0,startX:0,baseX:0,stickX:0,chargeAt:null,pull:0,release:null}));
-  const mobileTouch=matchMedia('(pointer:coarse)').matches&&!rotateRight;
+  const mobileTouch=matchMedia('(pointer:coarse)').matches&&!rotateRight&&!sidewaysJoy;
   let mobileSeats=0;
   $('titleScreen').classList.toggle('touchMenu',mobileTouch);
   $('mobileStart').classList.toggle('hidden',!mobileTouch);
@@ -1090,6 +1091,7 @@
   let gpShown = -1, previousInput = new Map(), titlePadSignature='', assignedPadSeats=new Map();
   function titleDeviceIcons(raw){
     const pads=raw.filter(g=>g&&g.connected!==false&&(!g.diag||g.fullReport));
+    $('titleScreen').classList.toggle('hasController',!!navigator.hid||pads.length>0||sidewaysJoy);
     const seats=[null,null],rest=[];
     for(const gp of pads){const pref=physicalJoySeat(gp);if(pref!==null&&!seats[pref])seats[pref]=gp;else rest.push(gp);}
     for(let i=0;i<2;i++)if(!seats[i])seats[i]=rest.shift()||null;
