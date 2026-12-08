@@ -2184,6 +2184,11 @@
       catSprites[2][name]={image:outlinedCat(tile,[0,0,440,440]),footX:v(fx),footY:v(fy),gripX:v(gx),gripY:v(gy),lowerX:v(lx),lowerY:v(ly)};
     });
   });
+  // Separate relaxed rear-facing idle pose; the rod is drawn by the existing rig.
+  loadImg('monpen-idle.webp', image=>{
+    if(image.naturalWidth!==440||image.naturalHeight!==440)return;
+    catSprites[2].idleBack={image:outlinedCat(image,[0,0,440,440]),footX:220,footY:404,gripX:332,gripY:246,lowerX:317,lowerY:284};
+  });
   function outlinedCat(image, region){
     const [x,y,w,h] = region;
     const art = Object.assign(document.createElement('canvas'), { width:w, height:h });
@@ -2237,7 +2242,7 @@
     else if(p.st === 'cast') frame = 'cast';
     else if(p.charging) frame = 'charge';
     else if(walking) frame = step < 0 ? 'walkA' : 'walkB';
-    else if(p.monpen) frame = 'reel'; // Resting with the rod held in the raised flippers.
+    else if(p.monpen) frame = catSprites[2].idleBack ? 'idleBack' : 'reel';
     const sprites = catSprites[p.monpen ? 2 : p.i];
     return sprites[frame] || sprites.idle || (p.i === 0 && nyantaIdle.image ? nyantaIdle : null);
   }
