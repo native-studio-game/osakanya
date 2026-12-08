@@ -2233,7 +2233,6 @@
       footX:194, footY:395, gripX:309, gripY:179 };
   });
   function catFrame(p, walking, step){
-    if(p.i === 0 && ready(p.cat) && !nyantaIdle.image) nyantaIdle.image = outlinedCat(p.cat,[0,0,400,400]);
     let frame = 'idle';
     if(p.jump > 0 && p.jump <= .61 && p.st === 'aim' && !p.charging) frame = 'catch';
     else if(p.st === 'reel' || p.st === 'retrieve') frame = p.pull > 0 ? 'brace' : 'reel';
@@ -2244,7 +2243,7 @@
     else if(walking) frame = p.monpen ? (step < 0 ? 'cast' : 'bite') : (step < 0 ? 'walkA' : 'walkB'); // Existing rear-oblique rod-holding poses with alternating raised feet.
     else if(p.monpen) frame = catSprites[2].idleBack ? 'idleBack' : 'reel';
     const sprites = catSprites[p.monpen ? 2 : p.i];
-    return sprites[frame] || sprites.idle || (p.i === 0 && nyantaIdle.image ? nyantaIdle : null);
+    return sprites[frame] || sprites.idle || null;
   }
 
   const catSpriteScale = .00242;
@@ -2345,7 +2344,7 @@
   }
 
   function drawRigLine(p, pose, f){
-    if(pose.sprite?.hideRod)return;
+    if(!pose.sprite||pose.sprite.hideRod)return;
     const { bx, by, side, size, tipX, tipY } = pose;
     const x = bx + side*size*tipX, y = by + size*tipY;
     const endX = f ? f.x : x, endY = f ? f.attach : y+size*.163;
@@ -2362,7 +2361,7 @@
 
   function drawRig(p, pose, now){
     // Never substitute the obsolete procedural body for Nekosuke.
-    if(p.i===1 && !pose.sprite) return;
+    if(!pose.sprite) return;
     if(mode==='playing'||mode==='countdown'){ctx.save();ctx.beginPath();ctx.ellipse(pose.bx,H*(mobileSeats?.865:.91),pose.size*.34,pose.size*.085,0,0,Math.PI*2);ctx.fillStyle=p.color+'55';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=W*.012;ctx.stroke();ctx.strokeStyle=p.color;ctx.lineWidth=W*.007;ctx.stroke();ctx.restore();}
     const { bx, by, side, size, handX, handY, angle, tipX, tipY, lowerGrip } = pose;
     const colors = catColors[p.i] || catColors[0];
@@ -2885,6 +2884,7 @@
     resetSeats();
     $('resultScreen').classList.add('hidden');
     $('entryScreen').classList.add('hidden');
+    $('countdownScreen').classList.add('hidden');
     $('titleScreen').classList.remove('hidden');
     showPlayCount();
     mode = 'title';
@@ -2947,11 +2947,18 @@
     const joining=P.filter(p=>p.active&&p.source);
     for(const p of joining)beginEntrance(p,joining.length===1?.5:p.i===0?.70:.30);
     const seq = ['3','2','1','スタート！'];
-    let i = 0;
-    $('countNum').textContent = seq[0];
-    sfx('count');
+    let i = -1;
+    const requiredFrames=['idle','walkA','walkB','charge','cast','bite','reel','brace','catch'];
+    const spritesReady=()=>[0,1].every(seat=>requiredFrames.every(key=>!!catSprites[seat][key]?.image));
+    $('countNum').textContent = 'よみこみ中…';
     clearInterval(cdTimer);
-    cdTimer = setInterval(() => {
+    const loadStarted=performance.now();
+    const advanceCountdown=()=>{
+      if(mode!=='countdown'){clearInterval(cdTimer);return;}
+      if(i<0&&!spritesReady()){
+        if(performance.now()-loadStarted>15000){clearInterval(cdTimer);$('countdownScreen').classList.add('hidden');toTitle();alert('キャラクター画像を読み込めませんでした。ページを再読み込みしてください。');}
+        return;
+      }
       i++;
       if(i >= seq.length){
         clearInterval(cdTimer);
@@ -2961,7 +2968,9 @@
       }
       $('countNum').textContent = seq[i];
       sfx(i === seq.length-1 ? 'go' : 'count');
-    }, 600);
+    };
+    cdTimer=setInterval(advanceCountdown,600);
+    advanceCountdown();
   }
   function startPlaying(){
     stopAllRumble();
