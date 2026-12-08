@@ -234,7 +234,8 @@
   .mobileFish .fishHint,.mobileFish .fishSeat{font-size:.68em;opacity:.95;}
   .mobileFish>*{pointer-events:none;}
   .mobileFish .fishLabel{font-size:2.15em;line-height:1;white-space:nowrap;}
-  #mobileControls .mobileFish{padding:0;font-size:clamp(9px,calc(var(--u)*3.1),16px);}
+  #mobileControls .mobileFish{padding:0;font-size:clamp(9px,calc(var(--u)*3.1),16px);position:absolute;margin:0!important;left:var(--anchor-x,50%);top:var(--anchor-y,0px);transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--pull,0px)));}
+  #mobileControls .mobileFish.floatingHidden{visibility:hidden;pointer-events:none;}
   .mobileFish .fishHint{white-space:pre;overflow-wrap:normal;word-break:keep-all;line-height:1.12;font-size:.92em;text-align:center;}
   .mobileFish .fishSeat{font-size:.65em;line-height:1;}
   .mobileFish[data-state='charge'] .fishLabel,.mobileFish[data-state='reel'] .fishLabel,.mobileFish[data-state='release'] .fishLabel{font-size:1.25em;}
@@ -1027,7 +1028,8 @@
       const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
       if(mobileSeats){
         const fish=t.target.closest?.('[data-fish]');
-        if(fish){const lane=Number(fish.dataset.fish),s=touch[lane],p=P.find(p=>p.active&&p.source==='local:'+lane);if(mode==='playing'&&p&&p.joinProgress>=1&&p.st!=='cast'&&s.fish===null){s.fish=t.identifier;s.drag=p.st==='aim';s.startY=t.clientY;s.startX=t.clientX;s.baseX=p.x;s.stickX=0;s.chargeAt=null;s.pull=0;s.release=null;}continue;}
+        const rect=stageEl.getBoundingClientRect();
+        if(fish||t.clientY>=rect.top+rect.height*.76){const lane=fish?Number(fish.dataset.fish):i,s=touch[lane],p=P.find(p=>p.active&&p.source==='local:'+lane);if(mode==='playing'&&p&&p.joinProgress>=1&&p.st!=='cast'&&s.fish===null){s.fish=t.identifier;s.drag=p.st==='aim';s.startY=t.clientY;s.startX=t.clientX;s.baseX=p.x;s.stickX=0;s.chargeAt=null;s.pull=0;s.release=null;const laneRect=$('mobileLane'+lane).getBoundingClientRect();s.anchorX=t.clientX-laneRect.left;s.anchorY=t.clientY-laneRect.top;s.anchorVisible=true;}continue;}
         if(touch[i].id===null){touch[i].id=t.identifier;touch[i].x=mobileMoveX(rx,i);}
       }else if(touch[i].id===null){touch[i].id=t.identifier;touch[i].x=rx;}
     }
@@ -2980,6 +2982,9 @@
     $('mobileLane1').classList.toggle('hidden',mobileSeats===1);
     if(showMobile)for(const btn of $('mobileControls').querySelectorAll('[data-fish]')){
       const i=Number(btn.dataset.fish),s=touch[i],p=P.find(p=>p.active&&p.source==='local:'+i);
+      if(!p||mode!=='playing'||p.st==='aim'&&s.fish===null)s.anchorVisible=false;
+      const visible=!!s.anchorVisible&&!!p&&mode==='playing';btn.classList.toggle('floatingHidden',!visible);
+      if(visible){const lane=btn.parentElement.getBoundingClientRect(),stage=stageEl.getBoundingClientRect(),radius=btn.offsetWidth/2;btn.style.setProperty('--anchor-x',clamp(s.anchorX,radius,Math.max(radius,lane.width-radius))+'px');btn.style.setProperty('--anchor-y',clamp(s.anchorY,stage.top-lane.top+stage.height*.76,Math.max(stage.top-lane.top+stage.height*.76,stage.bottom-lane.top-radius-8))+'px');}
       let state='aim',label='↓',hint='ひいて\nためる';
       if(p?.st==='aim'&&s.drag&&s.chargeAt!==null){state='charge';label='はなす';hint='なげる';}
       else if(p?.st==='cast'){state='cast';label='…';hint='';}
