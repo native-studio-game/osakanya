@@ -1022,12 +1022,12 @@
   function trackSecretTouches(e){
     if(!mobileSeats||mode!=='playing'){clearMobileSecret();return;}
     const rect=stageEl.getBoundingClientRect();
-    for(const t of e.touches){if(!secretTouches.has(t.identifier)&&t.clientX>=rect.left&&t.clientX<=rect.right&&t.clientY>=rect.top&&t.clientY<=rect.bottom)secretTouches.set(t.identifier,{x:t.clientX,y:t.clientY,side:relX(t)<.5?0:1,moved:false});const q=secretTouches.get(t.identifier);if(q&&(Math.hypot(t.clientX-q.x,t.clientY-q.y)>18||(relX(t)<.5?0:1)!==q.side))q.moved=true;}
+    for(const t of e.touches){if(!secretTouches.has(t.identifier)&&t.clientX>=rect.left&&t.clientX<=rect.right&&t.clientY>=rect.top&&t.clientY<=rect.bottom)secretTouches.set(t.identifier,{x:t.clientX,y:t.clientY,side:mobileSeats===1?0:relX(t)<.5?0:1,moved:false});const q=secretTouches.get(t.identifier);if(q&&(Math.hypot(t.clientX-q.x,t.clientY-q.y)>18||(mobileSeats!==1&&(relX(t)<.5?0:1)!==q.side)))q.moved=true;}
     const live=new Set(Array.from(e.touches,t=>t.identifier));
     for(const id of secretTouches.keys())if(!live.has(id)){secretTouches.delete(id);secretBlocked.delete(id);}
     for(let i=0;i<2;i++){const ids=Array.from(secretTouches).filter(([id,q])=>q.side===i&&!q.moved).map(([id])=>id);const old=mobileSecret[i];if(old&&old.ids.some(id=>!ids.includes(id)))mobileSecret[i]=null;if(ids.length<3)continue;if(!mobileSecret[i]&&!ids.some(id=>secretBlocked.has(id))){mobileSecret[i]={ids:ids.slice(0,3),at:performance.now(),done:false};const block=new Set(ids);for(const id of block)secretBlocked.add(id);cancelGestureInputs(block);}}
   }
-  function pollMobileSecret(){if(!mobileSeats||mode!=='playing')return;for(let i=0;i<2;i++){const g=mobileSecret[i];if(g&&!g.done&&performance.now()-g.at>=1000){g.done=true;const p=P[i];if(p?.active&&p.source?.startsWith('local:'))secretPending.add(p.source);}}}
+  function pollMobileSecret(){if(!mobileSeats||mode!=='playing')return;for(let i=0;i<2;i++){const g=mobileSecret[i];if(g&&!g.done&&performance.now()-g.at>=1000){g.done=true;const p=mobileSeats===1?P.find(p=>p.active&&p.source?.startsWith('local:')):P[i];if(p?.active&&p.source?.startsWith('local:'))secretPending.add(p.source);}}}
   for(const ev of ['touchstart','touchmove','touchend','touchcancel'])window.addEventListener(ev,trackSecretTouches,{capture:true,passive:true});
   function clearLocalInput(){
     clearMobileSecret();
