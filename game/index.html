@@ -2990,7 +2990,7 @@
       if(!p||mode!=='playing'||p.st==='aim'&&s.fish===null)s.anchorVisible=false;
       const visible=!!s.anchorVisible&&!!p&&mode==='playing';btn.classList.toggle('floatingHidden',!visible);
       if(visible){const lane=btn.parentElement.getBoundingClientRect(),stage=stageEl.getBoundingClientRect(),radius=btn.offsetWidth/2;btn.style.setProperty('--anchor-x',clamp(s.anchorX,radius,Math.max(radius,lane.width-radius))+'px');btn.style.setProperty('--anchor-y',clamp(s.anchorY,stage.top-lane.top+stage.height*.76,Math.max(stage.top-lane.top+stage.height*.76,stage.bottom-lane.top-radius-8))+'px');}
-      let state='aim',label='↓',hint='ひいて\nためる';
+      let state='aim',label='↓',hint='ひいてためる';
       if(p?.st==='aim'&&s.drag&&s.chargeAt!==null){state='charge';label='はなす';hint='なげる';}
       else if(p?.st==='cast'){state='cast';label='…';hint='';}
       else if(p?.st==='wait'){state=p.phase==='bite'?'bite':'wait';label=state==='bite'?'！':'…';hint=state==='bite'?'いま おす':p.phase==='nibble'?'まだだよ':'まってね';}
