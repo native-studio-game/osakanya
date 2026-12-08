@@ -234,8 +234,13 @@
   .mobileFish .fishHint,.mobileFish .fishSeat{font-size:.68em;opacity:.95;}
   .mobileFish>*{pointer-events:none;}
   .mobileFish .fishLabel{font-size:2.15em;line-height:1;white-space:nowrap;}
-  #mobileControls .mobileFish{padding:0;font-size:clamp(9px,calc(var(--u)*3.1),16px);position:absolute;margin:0!important;left:var(--anchor-x,50%);top:var(--anchor-y,0px);transform:translate(calc(-50% + var(--stick-x,0px)),calc(-100% - 16px + var(--pull,0px)));}
+  #mobileControls .mobileFish{padding:0;font-size:clamp(9px,calc(var(--u)*3.1),16px);position:absolute;margin:0!important;left:var(--anchor-x,50%);top:var(--anchor-y,0px);transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--pull,0px)));}
   #mobileControls .mobileFish.floatingHidden{visibility:hidden;pointer-events:none;}
+  #mobileControls .mobileFish .fishGuide{position:absolute;left:50%;bottom:calc(100% + 16px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;min-width:max-content;padding:5px 9px;border-radius:9px;background:#17394ce8;color:#fff9e6;box-shadow:0 2px 4px #0003;pointer-events:none;text-shadow:0 1px 2px #0005;}
+  #mobileControls .mobileFish .fishGuide .fishLabel{font-size:1.35em;line-height:1.15;}
+  #mobileControls .mobileFish .fishGuide .fishHint{font-size:1em;line-height:1.2;}
+  #mobileControls .mobileFish[data-state="bite"] .fishGuide{background:#ffe16b;color:#8f2d17;text-shadow:none;}
+
   .mobileFish .fishHint{white-space:pre;overflow-wrap:normal;word-break:keep-all;line-height:1.12;font-size:.92em;text-align:center;}
   .mobileFish .fishSeat{font-size:.65em;line-height:1;}
   .mobileFish[data-state='charge'] .fishLabel,.mobileFish[data-state='reel'] .fishLabel,.mobileFish[data-state='release'] .fishLabel{font-size:1.25em;}
@@ -2984,14 +2989,14 @@
       const i=Number(btn.dataset.fish),s=touch[i],p=P.find(p=>p.active&&p.source==='local:'+i);
       if(!p||mode!=='playing'||p.st==='aim'&&s.fish===null)s.anchorVisible=false;
       const visible=!!s.anchorVisible&&!!p&&mode==='playing';btn.classList.toggle('floatingHidden',!visible);
-      if(visible){const lane=btn.parentElement.getBoundingClientRect(),stage=stageEl.getBoundingClientRect(),radius=btn.offsetWidth/2;btn.style.setProperty('--anchor-x',clamp(s.anchorX,radius,Math.max(radius,lane.width-radius))+'px');btn.style.setProperty('--anchor-y',clamp(s.anchorY,stage.top-lane.top+stage.height*.76,stage.bottom-lane.top)+'px');}
+      if(visible){const lane=btn.parentElement.getBoundingClientRect(),stage=stageEl.getBoundingClientRect(),radius=btn.offsetWidth/2;btn.style.setProperty('--anchor-x',clamp(s.anchorX,radius,Math.max(radius,lane.width-radius))+'px');btn.style.setProperty('--anchor-y',clamp(s.anchorY,stage.top-lane.top+stage.height*.76,Math.max(stage.top-lane.top+stage.height*.76,stage.bottom-lane.top-radius-8))+'px');}
       let state='aim',label='↓',hint='ひいて\nためる';
       if(p?.st==='aim'&&s.drag&&s.chargeAt!==null){state='charge';label='はなす';hint='なげる';}
       else if(p?.st==='cast'){state='cast';label='…';hint='';}
       else if(p?.st==='wait'){state=p.phase==='bite'?'bite':'wait';label=state==='bite'?'！':'…';hint=state==='bite'?'いま おす':p.phase==='nibble'?'まだだよ':'まってね';}
       else if(p?.st==='reel'){state=p.pull>0?(p.tugReady?'bite':'release'):'reel';label=p.pull>0?(p.tugReady?'！':'はなす'):'まく';hint=p.pull>0?(p.tugReady?'いま おす':'グイグイ'):'ながおし';}
       else if(p?.st==='retrieve'){state='reel';label='まく';hint='ながおし';}
-      btn.setAttribute('aria-label',[label,hint].filter(Boolean).join(' ').replace(/\n/g,' '));const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;if(!btn.querySelector('.fishLabel')){btn.replaceChildren();for(const cls of ['fishSeat','fishLabel','fishHint']){const el=document.createElement('span');el.className=cls;btn.appendChild(el);}}btn.querySelector('.fishSeat').textContent='';btn.querySelector('.fishLabel').textContent=label;btn.querySelector('.fishHint').textContent=hint;}
+      btn.setAttribute('aria-label',[label,hint].filter(Boolean).join(' ').replace(/\n/g,' '));const sig=state+label+hint+mobileSeats;if(btn.dataset.sig!==sig){btn.dataset.sig=sig;btn.dataset.state=state;if(!btn.querySelector('.fishLabel')){btn.replaceChildren();const guide=document.createElement('span');guide.className='fishGuide';for(const cls of ['fishSeat','fishLabel','fishHint']){const el=document.createElement('span');el.className=cls;guide.appendChild(el);}btn.appendChild(guide);}btn.querySelector('.fishSeat').textContent='';btn.querySelector('.fishLabel').textContent=label;btn.querySelector('.fishHint').textContent=hint;}
       const power=state==='charge'?s.pull:0;const base=i===0?[217,71,71]:[38,125,204];const hot=[255,155,56];btn.style.setProperty('--charge-color','rgb('+base.map((v,k)=>Math.round(v+(hot[k]-v)*power)).join(',')+')');btn.style.setProperty('--charge-angle',(power*360)+'deg');btn.style.setProperty('--charge-scale',1+power*.13);btn.style.setProperty('--charge-glow',(8+power*20)+'px');btn.classList.toggle('full',state==='charge'&&power>=1);btn.style.setProperty('--pull',(s.drag&&s.chargeAt!==null?stageEl.clientHeight*.017:0)+'px');btn.style.setProperty('--stick-x',(s.drag?s.stickX:0)+'px');btn.classList.toggle('held',s.fish!==null);
     }
     const perfInput=perfMode?performance.now():0;
