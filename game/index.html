@@ -1013,7 +1013,24 @@
     const x = rotateRight ? (t.clientY-r.top)/r.height : (t.clientX-r.left)/r.width;
     return clamp(x, 0, 1);
   };
+  const mobileSecret=[null,null];
+  const secretBlocked=new Set();
+  const secretTouches=new Map();
+  const secretPending=new Set();
+  function clearMobileSecret(){mobileSecret.fill(null);secretBlocked.clear();secretTouches.clear();secretPending.clear();}
+  function cancelGestureInputs(ids){for(let i=0;i<2;i++){const t=touch[i];if(ids.has(t.id)){t.id=null;t.x=null;}if(ids.has(t.fish)){const p=P.find(p=>p.active&&p.source==='local:'+i);if(p){p.charging=false;p.charge=0;p.holding=false;p.awaitNeutral=true;}resetMobileAction(t);t.anchorVisible=false;}}}
+  function trackSecretTouches(e){
+    if(!mobileSeats||mode!=='playing'){clearMobileSecret();return;}
+    const rect=stageEl.getBoundingClientRect();
+    for(const t of e.touches){if(!secretTouches.has(t.identifier)&&t.clientX>=rect.left&&t.clientX<=rect.right&&t.clientY>=rect.top&&t.clientY<=rect.bottom)secretTouches.set(t.identifier,{x:t.clientX,y:t.clientY,side:relX(t)<.5?0:1,moved:false});const q=secretTouches.get(t.identifier);if(q&&(Math.hypot(t.clientX-q.x,t.clientY-q.y)>18||(relX(t)<.5?0:1)!==q.side))q.moved=true;}
+    const live=new Set(Array.from(e.touches,t=>t.identifier));
+    for(const id of secretTouches.keys())if(!live.has(id)){secretTouches.delete(id);secretBlocked.delete(id);}
+    for(let i=0;i<2;i++){const ids=Array.from(secretTouches).filter(([id,q])=>q.side===i&&!q.moved).map(([id])=>id);const old=mobileSecret[i];if(old&&old.ids.some(id=>!ids.includes(id)))mobileSecret[i]=null;if(ids.length<3)continue;if(!mobileSecret[i]&&!ids.some(id=>secretBlocked.has(id))){mobileSecret[i]={ids:ids.slice(0,3),at:performance.now(),done:false};const block=new Set(ids);for(const id of block)secretBlocked.add(id);cancelGestureInputs(block);}}
+  }
+  function pollMobileSecret(){if(!mobileSeats||mode!=='playing')return;for(let i=0;i<2;i++){const g=mobileSecret[i];if(g&&!g.done&&performance.now()-g.at>=1000){g.done=true;const p=P[i];if(p?.active&&p.source?.startsWith('local:'))secretPending.add(p.source);}}}
+  for(const ev of ['touchstart','touchmove','touchend','touchcancel'])window.addEventListener(ev,trackSecretTouches,{capture:true,passive:true});
   function clearLocalInput(){
+    clearMobileSecret();
     for(const code of Object.keys(keys)) keys[code] = false;
     touch.forEach(s => { s.id = null; s.x = null; resetMobileAction(s); });
     P.forEach(p => {
@@ -1028,6 +1045,7 @@
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
+      if(secretBlocked.has(t.identifier))continue;
       const rx = relX(t);
       const soloLane = P.find(p=>p.active)?.source === 'local:1' ? 1 : 0;
       const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
@@ -1089,6 +1107,7 @@
   function padDiagnostics(g){const q=g.diag;if(!q)return '';const n=q.intervals.length,mean=n?q.intervals.reduce((a,b)=>a+b,0)/n:0;return '\n受信: '+q.reports+' / '+(mean?(1000/mean).toFixed(1):'—')+' Hz / 最終 '+(q.last?Math.round(performance.now()-q.last)+' ms':'未受信')+'\n100ms超の間隔: '+q.gaps+' / 最大 '+Math.round(q.maxGap)+' ms\n生スティック: '+q.rawX+', '+q.rawY+' / 中心: '+q.cx+', '+q.cy+'\nボタン生値: 0x'+q.bits.toString(16).padStart(2,'0');}
 
   function readInputs(){
+    pollMobileSecret();
     const frames = new Map();
     function add(id, held, ax, tx = null, gp = null, secret=false){
       const was = previousInput.get(id);
@@ -1157,6 +1176,8 @@
       panel.textContent=joyMeasurementText()+'\n\n入力テスト：'+count+'台\n'+Array.from(raw).filter(g=>g&&g.connected!==false).map(g=>g.id+'\nButtons: '+Array.from(g.buttons).map((b,i)=>buttonDown(g,i)?i:null).filter(i=>i!==null).join(', ')+'\nAxes: '+Array.from(g.axes).map(v=>v.toFixed(2)).join(', ')+'\n下方向の釣り入力: '+(frames.get('pad:'+g.index)?.stickFishing?'ON':'OFF')+(gyroTrial?'\n傾き: '+(g.tilt==null?'未受信':g.tilt.toFixed(0)+'°')+' / '+(g.tiltHeld?'ため':'水平待ち')+' / 振り検知: '+(g.swingCount||0)+' / 角速度: '+Math.round(g.angular||0)+' / 加速度変化: '+Math.round(g.acceleration||0):'')+padDiagnostics(g)).join('\n\n')+(count?'':'Joy-Conのボタンを押してください');
     }
     if(mobileSeats)for(let i=0;i<2;i++){const frame=frames.get('local:'+i),s=touch[i];frame.mobileDrag=s.drag;frame.mobileCharging=s.drag&&s.chargeAt!==null;frame.mobilePull=frame.mobileCharging?clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1):0; s.pull=frame.mobilePull;frame.mobileRelease=s.release;if(s.drag){frame.tx=null;frame.ax=clamp(s.stickX/Math.max(12,stageEl.clientWidth*.065),-1,1);}s.release=null;}
+    for(const id of secretPending){const frame=frames.get(id);if(frame){frame.secret=true;frame.secretPressed=true;frame.held=false;frame.pressed=false;frame.ax=0;frame.tx=null;}}
+    secretPending.clear();
     previousInput = frames;
     return frames;
   }
@@ -2829,6 +2850,7 @@
     fishes=[];parts=[];pops=[];abortLock=true;toTitle();
   }
   function toTitle(){
+    clearMobileSecret();
     mobileSeats=0;touch.forEach(s=>{s.id=null;s.x=null;resetMobileAction(s);});
     clearTimeout(resultTimer);
     resetSeats();
