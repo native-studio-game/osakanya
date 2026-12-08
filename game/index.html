@@ -2162,7 +2162,7 @@
   const catSprites = [{}, {}, {}];
   // Watercolor sprite atlas: 3 columns by 3 rows, 128px per frame.
   // Scale into the existing character rig's 440px coordinate space.
-  loadImg('monpen-watercolor.webp', image=>{
+  loadImg('monpen-watercolor.webp?v=walk2', image=>{
     if(image.naturalWidth!==384||image.naturalHeight!==384)return;
     const frames=[
       ['idle',64,120,95,78,89,91],
@@ -2181,7 +2181,7 @@
       const c=tile.getContext('2d');c.imageSmoothingQuality='high';
       c.drawImage(image,(i%3)*128,Math.floor(i/3)*128,128,128,offset,offset,128*scale,128*scale);
       const v=n=>offset+n*scale;
-      catSprites[2][name]={image:outlinedCat(tile,[0,0,440,440]),footX:v(fx),footY:v(fy),gripX:v(gx),gripY:v(gy),lowerX:v(lx),lowerY:v(ly)};
+      catSprites[2][name]={image:outlinedCat(tile,[0,0,440,440]),footX:v(fx),footY:v(fy),gripX:v(gx),gripY:v(gy),lowerX:v(lx),lowerY:v(ly),hideRod:name==='walkA'||name==='walkB'};
     });
   });
   // Separate relaxed rear-facing idle pose; the rod is drawn by the existing rig.
@@ -2345,6 +2345,7 @@
   }
 
   function drawRigLine(p, pose, f){
+    if(pose.sprite?.hideRod)return;
     const { bx, by, side, size, tipX, tipY } = pose;
     const x = bx + side*size*tipX, y = by + size*tipY;
     const endX = f ? f.x : x, endY = f ? f.attach : y+size*.163;
@@ -2375,6 +2376,7 @@
     }
     ctx.save(); ctx.translate(bx, by); ctx.scale(size*side,size);
     if(!pose.sprite) drawCat(p, pose, colors);
+    if(!pose.sprite?.hideRod){
     const angleX = Math.cos(angle), angleY = Math.sin(angle);
     const handleX = lowerGrip ? lowerGrip.x-angleX*.135 : handX-angleX*.22;
     const handleY = lowerGrip ? lowerGrip.y-angleY*.135 : handY-angleY*.22;
@@ -2386,6 +2388,7 @@
     const handle = new Path2D();
     handle.moveTo(handleX,handleY); handle.lineTo(handX,handY);
     catStroke(handle, '#5b453a', .07); catStroke(handle, '#a07759', .045);
+    }
     if(pose.sprite) drawCatSprite(pose);
     else {
       catPaw(handX,handY,.067,colors.fur);
