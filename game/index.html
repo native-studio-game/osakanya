@@ -1018,7 +1018,7 @@
   function mobileMoveX(rx,i){return mobileSeats===2?clamp(rx,i===1?.13:.53,i===1?.47:.87):clamp(rx,.13,.87);}
   function pullDistance(t,s){return clamp((t.clientY-s.startY)/Math.max(36,stageEl.clientHeight*.095),0,1);}
   function resetMobileAction(s){s.fish=null;s.drag=false;s.pull=0;s.release=null;s.stickX=0;s.chargeAt=null;}
-  function moveMobileStick(t,s,i){const dx=t.clientX-s.startX,dy=t.clientY-s.startY,w=stageEl.getBoundingClientRect().width;const threshold=4;if(s.chargeAt===null&&dy>=threshold)s.chargeAt=performance.now();s.stickX=clamp(dx,-w*.085,w*.085);s.pull=s.chargeAt===null?0:clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1);}
+  function moveMobileStick(t,s,i){const dx=t.clientX-s.startX,dy=t.clientY-s.startY,w=stageEl.getBoundingClientRect().width;const threshold=Math.max(14,w*.04);if(s.chargeAt===null&&dy>=threshold&&dy>Math.abs(dx)*1.5)s.chargeAt=performance.now();s.stickX=clamp(dx,-w*.085,w*.085);s.pull=s.chargeAt===null?0:clamp((performance.now()-s.chargeAt)/(CHARGE_TIME*1000),0,1);}
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
