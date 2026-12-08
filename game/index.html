@@ -2241,7 +2241,7 @@
     else if(p.monpen && p.st === 'wait') frame = 'reel';
     else if(p.st === 'cast') frame = 'cast';
     else if(p.charging) frame = 'charge';
-    else if(walking) frame = step < 0 ? 'walkA' : 'walkB';
+    else if(walking) frame = p.monpen ? 'walkB' : (step < 0 ? 'walkA' : 'walkB');
     else if(p.monpen) frame = catSprites[2].idleBack ? 'idleBack' : 'reel';
     const sprites = catSprites[p.monpen ? 2 : p.i];
     return sprites[frame] || sprites.idle || (p.i === 0 && nyantaIdle.image ? nyantaIdle : null);
