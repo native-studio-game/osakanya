@@ -2241,7 +2241,7 @@
     else if(p.monpen && p.st === 'wait') frame = 'reel';
     else if(p.st === 'cast') frame = 'cast';
     else if(p.charging) frame = 'charge';
-    else if(walking) frame = p.monpen ? (step < 0 ? 'cast' : 'reel') : (step < 0 ? 'walkA' : 'walkB');
+    else if(walking) frame = p.monpen ? (step < 0 ? 'cast' : 'bite') : (step < 0 ? 'walkA' : 'walkB'); // Existing rear-oblique rod-holding poses with alternating raised feet.
     else if(p.monpen) frame = catSprites[2].idleBack ? 'idleBack' : 'reel';
     const sprites = catSprites[p.monpen ? 2 : p.i];
     return sprites[frame] || sprites.idle || (p.i === 0 && nyantaIdle.image ? nyantaIdle : null);
