@@ -3092,7 +3092,7 @@
     const resetPads=Array.from(inputs.values()).filter(i=>i.gp&&!i.stale&&/joy.?con|057e.*200[67]|pro controller|nintendo switch/i.test(i.gp.id));
     const minus=resetPads.some(({gp})=>gp.diag?/joy.?con.*\(l\)|joy.?con.*left|2006/i.test(gp.id)&&buttonDown(gp,8):buttonDown(gp,8));
     const plus=resetPads.some(({gp})=>gp.diag?/joy.?con.*\(r\)|joy.?con.*right|2007/i.test(gp.id)&&buttonDown(gp,8):buttonDown(gp,9));
-    if(keys.Escape||(minus&&plus)){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
+    if(keys.Escape||(minus&&plus)){abortHold+=dt;if(abortHold>=(keys.Escape?1:2)&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
 
     if(mode === 'playing'){
       const before = Math.ceil(timeLeft);
