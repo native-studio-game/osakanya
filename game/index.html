@@ -2689,7 +2689,15 @@
   // Daily starting targets, generated automatically and kept separate from real plays.
   function seedRanks(players){
     const scores=players===1?[25,20,15,10,5]:[40,30,25,15,10];
-    return scores.map((score,i)=>({players,score,at:-(players*10000+i+1),seed:true}));
+    // Deterministic daily variation: stable during play and across reloads.
+    const day=dayOf(Date.now());
+    return scores.map((base,i)=>{
+      let hash=2166136261;
+      for(const ch of day+'|'+players+'|'+i)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+      hash^=hash>>>16;hash=Math.imul(hash,0x45d9f3b);hash^=hash>>>16;
+      const score=base+((hash>>>0)%7)-3;
+      return {players,score,at:-(players*10000+i+1),seed:true};
+    });
   }
   function queueRank(op){
     if(!useRankingServer) return;
