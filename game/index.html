@@ -2775,12 +2775,12 @@
       if(!e){ rows += `<div class="rankRow empty"><span class="pos">${i+1}位</span><span class="sc">--</span><span class="wd"></span></div>`; continue; }
       const words = Array.isArray(e.words) ? e.words.filter(w => typeof w === 'string').join('・').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') : '';
       rows += `<div class="rankRow${e.at === meAt ? ' me' : ''}"><span class="pos">${medal[i]||''}${i+1}位</span><span class="sc">${e.score}<small>点</small></span>`
-        + `<span class="wd">${words}${e.seed ? ' <small>（目標記録）</small>' : ''}</span></div>`;
+        + `<span class="wd">${words}</span></div>`;
     }
     return `<div class="rankBox"><h2>${rankLabel(players)}</h2>${rows}</div>`;
   }
   function attractRankHTML(){
-    return `<h2 class="rankPageTitle">今日のランキング</h2><div class="rankBoards">${rankHTML(loadRank(1), undefined, 1)}${rankHTML(loadRank(2), undefined, 2)}</div>`;
+    return `<h2 class="rankPageTitle">今日のチャレンジランキング</h2><div class="rankBoards">${rankHTML(loadRank(1), undefined, 1)}${rankHTML(loadRank(2), undefined, 2)}</div>`;
   }
   const attractSequence = [
     { view:'title', seconds:8 },
@@ -3073,7 +3073,7 @@
     $('rank').innerHTML = (pos >= 0 && MEDALS[pos]) ? `<span class="medal">${MEDALS[pos].medal}</span>${praise} ${MEDALS[pos].label}` : praise;
     $('rankIn').classList.toggle('hidden', pos < 0);
     if(pos >= 0){ $('rankIn').textContent = pos === 0 ? '👑 きょうの 1位！' : `ランクイン！ ${pos+1}位`; if(RK.scope !== 'day' && pos === 0) $('rankIn').textContent = '👑 さいこう記録！'; confetti(pos === 0 ? 'title' : 'normal'); sfx(pos === 0 ? 'special' : 'word'); }
-    $('resultRank').innerHTML = '<h2 class="resultRankTitle">今日のランキング</h2>' + rankHTML(loadRank(players), entry.at, players);
+    $('resultRank').innerHTML = '<h2 class="resultRankTitle">今日のチャレンジランキング</h2>' + rankHTML(loadRank(players), entry.at, players);
     $('resultScreen').classList.remove('hidden');
     resultAt = performance.now();
     resultTimer = setTimeout(toTitle, 20000); // nobody there → back to the attract screen
