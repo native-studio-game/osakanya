@@ -362,7 +362,6 @@
   @keyframes pop{ 0%{ transform:scale(.65); } 65%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
   @keyframes noticeIn{ from{ transform:translateY(calc(var(--u)*1.5)); opacity:0; } to{ opacity:1; } }
   @media (prefers-reduced-motion:reduce){ .pulse,#timer.hurry,.fadeIn,.bn,.slot.pop,.card.done,#score.bump{ animation:none; } }
-  #rankSetup{position:absolute;z-index:40;right:2%;bottom:1%;font:700 calc(var(--u)*2.8) sans-serif;color:#fff;background:#16445acc;border:1px solid #ffffff99;border-radius:6px;padding:calc(var(--u)*1.2);cursor:pointer;touch-action:manipulation;}
 </style>
 </head>
 <body>
@@ -383,7 +382,6 @@
 
   <div id="banner"></div>
   <div id="staffMsg" class="hidden"></div>
-  <button id="rankSetup" class="hidden" type="button">初期記録設定</button>
 
   <div class="overlay" id="titleScreen">
     <div class="ribbon" id="tRibbon"></div>
@@ -1048,7 +1046,7 @@
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
-      if(secretBlocked.has(t.identifier)||t.target.closest?.('#rankSetup'))continue;
+      if(secretBlocked.has(t.identifier))continue;
       const rx = relX(t);
       const soloLane = P.find(p=>p.active)?.source === 'local:1' ? 1 : 0;
       const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
@@ -2688,23 +2686,10 @@
     return playLog.filter(e => e.ruleset === RANK_RULESET && rankPlayers(e) === players && (RK.scope !== 'day' || dayOf(e.at) === today)).concat(rotateRight?seedRanks(players):[])
       .sort((a,b) => b.score - a.score || Number(!!a.seed)-Number(!!b.seed) || a.at - b.at).slice(0, RK.size);
   }
-  // Staff-entered starting targets are separate from actual play records.
-  const seedKey=()=>LOCAL_KEY+'-seeds-'+RANK_RULESET+'-'+(RK.scope==='day'?dayOf(Date.now()):'all');
+  // Daily starting targets, generated automatically and kept separate from real plays.
   function seedRanks(players){
-    return readRankingStorage(seedKey()).filter(e=>e.players===players&&Number.isSafeInteger(e.score)&&e.score>0).map((e,i)=>({...e,at:-(players*10000+i+1),seed:true}));
-  }
-  function setupRanks(){
-    if(mode!=='title')return;
-    const old=readRankingStorage(seedKey());
-    const next=[];
-    for(const players of [1,2]){
-      const raw=prompt(rankLabel(players)+'の初期目標点（カンマ区切り、最大'+RK.size+'件。空欄でなし）',old.filter(e=>e.players===players).map(e=>e.score).join(','));
-      if(raw===null)return;
-      const values=raw.trim()?raw.trim().split(/[,、，\s]+/).map(Number):[];
-      if(values.length>RK.size||values.some(n=>!Number.isSafeInteger(n)||n<=0)){staffMsg('正の整数を入力してください');return;}
-      next.push(...values.map(score=>({players,score})));
-    }
-    saveRankingStorage(seedKey(),next);refreshBoards();staffMsg('初期記録を設定しました');
+    const scores=players===1?[25,20,15,10,5]:[40,30,25,15,10];
+    return scores.map((score,i)=>({players,score,at:-(players*10000+i+1),seed:true}));
   }
   function queueRank(op){
     if(!useRankingServer) return;
@@ -2720,7 +2705,6 @@
     return loadRank(rankPlayers(entry)).indexOf(entry);
   }
   function resetRanking(){
-    saveRankingStorage(seedKey(),[]);
     playLog = [];
     saveRankingStorage(LOCAL_KEY, playLog);
     queueRank({reset:true});
@@ -3055,9 +3039,7 @@
   let perfPanel=null, perfSamples=[], perfLast=0;
   let frozenDrawKey='',frozenDrawAt=-Infinity;
   if(perfMode){perfPanel=document.createElement('pre');perfPanel.style.cssText='position:fixed;left:8px;bottom:8px;z-index:100005;background:#142731e8;color:white;padding:8px;font:12px monospace;pointer-events:none;margin:0';document.body.appendChild(perfPanel);}
-  $('rankSetup').addEventListener('click',setupRanks);
   function loop(ts){
-    $('rankSetup').classList.toggle('hidden',!rotateRight||mode!=='title'||attractView!=='rank');
     const perfStart=perfMode?performance.now():0;
     if(lastTs === null) lastTs = ts;
     const frameInterval=ts-lastTs;
