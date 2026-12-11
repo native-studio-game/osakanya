@@ -362,7 +362,7 @@
   @keyframes pop{ 0%{ transform:scale(.65); } 65%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
   @keyframes noticeIn{ from{ transform:translateY(calc(var(--u)*1.5)); opacity:0; } to{ opacity:1; } }
   @media (prefers-reduced-motion:reduce){ .pulse,#timer.hurry,.fadeIn,.bn,.slot.pop,.card.done,#score.bump{ animation:none; } }
-  #roundReset,#rankSetup{position:absolute;z-index:40;right:2%;bottom:1%;font:700 calc(var(--u)*2.8) sans-serif;color:#fff;background:#16445acc;border:1px solid #ffffff99;border-radius:6px;padding:calc(var(--u)*1.2);cursor:pointer;touch-action:manipulation;}
+  #rankSetup{position:absolute;z-index:40;right:2%;bottom:1%;font:700 calc(var(--u)*2.8) sans-serif;color:#fff;background:#16445acc;border:1px solid #ffffff99;border-radius:6px;padding:calc(var(--u)*1.2);cursor:pointer;touch-action:manipulation;}
 </style>
 </head>
 <body>
@@ -383,7 +383,6 @@
 
   <div id="banner"></div>
   <div id="staffMsg" class="hidden"></div>
-  <button id="roundReset" class="hidden" type="button">リセット</button>
   <button id="rankSetup" class="hidden" type="button">初期記録設定</button>
 
   <div class="overlay" id="titleScreen">
@@ -1049,7 +1048,7 @@
   stageEl.addEventListener('touchstart', e => {
     if(mode !== 'playing' && mode !== 'countdown') return;
     for(const t of e.changedTouches){
-      if(secretBlocked.has(t.identifier)||t.target.closest?.('#roundReset,#rankSetup'))continue;
+      if(secretBlocked.has(t.identifier)||t.target.closest?.('#rankSetup'))continue;
       const rx = relX(t);
       const soloLane = P.find(p=>p.active)?.source === 'local:1' ? 1 : 0;
       const i = mobileSeats===1?soloLane:mobileSeats===2?(rx<.5?1:0):playerCount()===1?(touch[soloLane].id===null?soloLane:1-soloLane):(rx<.5?1:0);
@@ -3056,10 +3055,8 @@
   let perfPanel=null, perfSamples=[], perfLast=0;
   let frozenDrawKey='',frozenDrawAt=-Infinity;
   if(perfMode){perfPanel=document.createElement('pre');perfPanel.style.cssText='position:fixed;left:8px;bottom:8px;z-index:100005;background:#142731e8;color:white;padding:8px;font:12px monospace;pointer-events:none;margin:0';document.body.appendChild(perfPanel);}
-  $('roundReset').addEventListener('click',()=>{if(rotateRight&&['countdown','playing','finishing'].includes(mode)&&confirm('今回のプレイを中止してタイトルに戻りますか？'))abortRound();});
   $('rankSetup').addEventListener('click',setupRanks);
   function loop(ts){
-    $('roundReset').classList.toggle('hidden',!rotateRight||!['countdown','playing','finishing'].includes(mode));
     $('rankSetup').classList.toggle('hidden',!rotateRight||mode!=='title'||attractView!=='rank');
     const perfStart=perfMode?performance.now():0;
     if(lastTs === null) lastTs = ts;
