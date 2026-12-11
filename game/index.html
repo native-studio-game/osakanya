@@ -2687,17 +2687,54 @@
       .sort((a,b) => b.score - a.score || Number(!!a.seed)-Number(!!b.seed) || a.at - b.at).slice(0, RK.size);
   }
   // Daily starting targets, generated automatically and kept separate from real plays.
+  let seedCacheDay='', seedCache=new Map();
   function seedRanks(players){
-    const scores=players===1?[25,20,15,10,5]:[40,30,25,15,10];
-    // Deterministic daily variation: stable during play and across reloads.
     const day=dayOf(Date.now());
-    return scores.map((base,i)=>{
+    if(seedCacheDay!==day){seedCacheDay=day;seedCache.clear();}
+    if(seedCache.has(players))return seedCache.get(players);
+    if(!ALL_WORDS_MODE)return [];
+    const scores=players===1?[25,20,15,10,5]:[40,30,25,15,10];
+    const rows=scores.map((base,i)=>{
       let hash=2166136261;
       for(const ch of day+'|'+players+'|'+i)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
       hash^=hash>>>16;hash=Math.imul(hash,0x45d9f3b);hash^=hash>>>16;
-      const score=base+((hash>>>0)%7)-3;
-      return {players,score,at:-(players*10000+i+1),seed:true};
-    });
+      const target=base+((hash>>>0)%7)-3;
+      let state=hash>>>0;
+      const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+      let best=null,bestCost=Infinity;
+      // Simulate actual catches, including all unlocked words and order bonuses.
+      for(let trial=0;trial<1800;trial++){
+        const counts=new Map(),letters=[],words=[],done=new Set(),fishIds=[];
+        let fishPoints=0,bonus=0;
+        const maxFish=players===1?12:20;
+        for(let n=0;n<maxFish;n++){
+          const fish=CFG.fish[Math.floor(random()*CFG.fish.length)];
+          fishIds.push(fish.id);letters.push(fish.letter);
+          counts.set(fish.letter,(counts.get(fish.letter)||0)+1);
+          fishPoints+=CFG.classes[fish.cls].points;
+          const earned=WORDS.filter(def=>{
+            if(done.has(def.text))return false;
+            const used=new Map();
+            return def.chars.every(ch=>{const count=(used.get(ch)||0)+1;used.set(ch,count);return (counts.get(ch)||0)>=count;});
+          });
+          earned.push(...ORDERED_WORDS.filter(def=>{
+            if(done.has(def.text))return false;
+            let j=0;for(const ch of letters)if(ch===def.chars[j]&&++j===def.chars.length)return true;
+            return false;
+          }));
+          for(const def of earned){if(done.has(def.text))continue;done.add(def.text);words.push(def.text);bonus+=def.bonus;}
+          const score=fishPoints+bonus;
+          if(words.length&&Math.abs(score-base)<=3){
+            const cost=Math.abs(score-target);
+            if(cost<bestCost){bestCost=cost;best={players,score,words:[...words],fish:fishIds.length,fishIds:[...fishIds],fishPoints,bonus,at:-(players*10000+i+1),seed:true};}
+          }
+          if(score>=base+3||bestCost===0)break;
+        }
+        if(bestCost===0)break;
+      }
+      return best;
+    }).filter(Boolean);
+    seedCache.set(players,rows);return rows;
   }
   function queueRank(op){
     if(!useRankingServer) return;
@@ -2736,9 +2773,9 @@
     for(let i=0;i<RK.size;i++){
       const e = list[i];
       if(!e){ rows += `<div class="rankRow empty"><span class="pos">${i+1}位</span><span class="sc">--</span><span class="wd"></span></div>`; continue; }
-      const words = e.seed ? "目標記録" : Array.isArray(e.words) ? e.words.filter(w => typeof w === 'string').join('・').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') : '';
+      const words = Array.isArray(e.words) ? e.words.filter(w => typeof w === 'string').join('・').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') : '';
       rows += `<div class="rankRow${e.at === meAt ? ' me' : ''}"><span class="pos">${medal[i]||''}${i+1}位</span><span class="sc">${e.score}<small>点</small></span>`
-        + `<span class="wd">${words}</span></div>`;
+        + `<span class="wd">${words}${e.seed ? ' <small>（目標記録）</small>' : ''}</span></div>`;
     }
     return `<div class="rankBox"><h2>${rankLabel(players)}</h2>${rows}</div>`;
   }
