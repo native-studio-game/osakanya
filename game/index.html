@@ -3087,7 +3087,12 @@
       const power=state==='charge'?s.pull:0;const base=i===0?[217,71,71]:[38,125,204];const hot=[255,155,56];btn.style.setProperty('--charge-color','rgb('+base.map((v,k)=>Math.round(v+(hot[k]-v)*power)).join(',')+')');btn.style.setProperty('--charge-angle',(power*360)+'deg');btn.style.setProperty('--charge-scale',1+power*.13);btn.style.setProperty('--charge-glow',(8+power*20)+'px');btn.classList.toggle('full',state==='charge'&&power>=1);btn.style.setProperty('--pull',(s.drag&&s.chargeAt!==null?stageEl.clientHeight*.017:0)+'px');btn.style.setProperty('--stick-x',(s.drag?s.stickX:0)+'px');btn.classList.toggle('held',s.fish!==null);
     }
     const perfInput=perfMode?performance.now():0;
-    if(keys.Escape){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
+    // WebHID maps each single Joy-Con's +/- button to index 8.
+    // Standard mapped pads use Back/Start (8/9); leave Xbox unchanged.
+    const resetPads=Array.from(inputs.values()).filter(i=>i.gp&&!i.stale&&/joy.?con|057e.*200[67]|pro controller|nintendo switch/i.test(i.gp.id));
+    const minus=resetPads.some(({gp})=>gp.diag?/joy.?con.*\(l\)|joy.?con.*left|2006/i.test(gp.id)&&buttonDown(gp,8):buttonDown(gp,8));
+    const plus=resetPads.some(({gp})=>gp.diag?/joy.?con.*\(r\)|joy.?con.*right|2007/i.test(gp.id)&&buttonDown(gp,8):buttonDown(gp,9));
+    if(keys.Escape||(minus&&plus)){abortHold+=dt;if(abortHold>=1&&!abortLock)abortRound();}else{abortHold=0;if(!Array.from(inputs.values()).some(i=>i.held))abortLock=false;}
 
     if(mode === 'playing'){
       const before = Math.ceil(timeLeft);
