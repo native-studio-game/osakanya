@@ -17,3 +17,7 @@ https://native-studio-game.github.io/osakanya/
 Native Studio
 
 © Native Studio. All Rights Reserved.
+
+## 商品版アプリ
+
+[ソロ版の設計と進捗](app/README.md) ｜ [2027年1月末の発売計画](app/PLAN-2027-01.md) ｜ [審査準備ゲート](app/RELEASE.md)
