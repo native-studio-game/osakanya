@@ -1,0 +1,8 @@
+{
+  "name": "osakanya-app-foundation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
